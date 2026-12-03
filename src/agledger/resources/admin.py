@@ -465,6 +465,48 @@ class AdminResource:
         """Revoke a single ephemeral signing cert by ID."""
         return self._http.post(f"/v1/admin/ephemeral-certs/{seg(cert_id)}/revoke", json={})
 
+    def list_ephemeral_certs(self, **params: Any) -> dict[str, Any]:
+        """List the ephemeral certs issued by the OIDC exchange, newest first. By
+        default only certs that still authenticate; ``includeExpired`` and
+        ``includeRevoked`` add the others. Filters: ``agentId``,
+        ``trustedIssuerId``; cursor-paged with ``limit`` and ``cursor``. Rows
+        carry identifiers and instants only, including who revoked a cert and
+        why (``revocationReason``)."""
+        return self._http.get_page("/v1/admin/ephemeral-certs", params=params)
+
+    def revoke_agent_certs(self, agent_id: str) -> dict[str, Any]:
+        """Revoke every live ephemeral cert of one agent in a single transaction.
+        The agent stays active and can exchange a fresh OIDC token at once;
+        :meth:`deactivate_agent` refuses that too. An agent with no live cert
+        answers ``revokedCount: 0``."""
+        return self._http.post(f"/v1/admin/agents/{seg(agent_id)}/revoke-certs", json={})
+
+    def get_issuer(self) -> dict[str, Any]:
+        """Read the issuer this Server signs under, as the database recorded it,
+        beside the value this process is configured with, any pending change and
+        the last completed one. Platform key with ``admin:system``."""
+        return self._http.get("/v1/admin/issuer")
+
+    def announce_issuer_change(self, *, issuer: str, note: str | None = None) -> dict[str, Any]:
+        """Announce a change of the Server issuer: the named procedure for moving
+        to a new ``AGLEDGER_EXTERNAL_URL``. Call it on a Server still running
+        under the current issuer; it signs the announcement and records the
+        successor as pending. Then restart every process with
+        ``AGLEDGER_EXTERNAL_URL`` set to exactly ``issuer``. Nothing else changes
+        until that restart. Platform key with ``admin:system``."""
+        body: dict[str, Any] = {"issuer": issuer}
+        if note is not None:
+            body["note"] = note
+        return self._http.post("/v1/admin/issuer/change", json=body)
+
+    def withdraw_issuer_change(self, *, note: str | None = None) -> dict[str, Any]:
+        """Withdraw a pending issuer change before any process has booted under
+        it. Refused with 422 when nothing is pending."""
+        body: dict[str, Any] = {}
+        if note is not None:
+            body["note"] = note
+        return self._http.post("/v1/admin/issuer/change/withdraw", json=body)
+
     # --- Orgs ---
 
     def list_orgs(self, **params: Any) -> dict[str, Any]:
@@ -1235,6 +1277,27 @@ class AsyncAdminResource:
         return await self._http.post(
             f"/v1/admin/ephemeral-certs/{seg(cert_id)}/revoke", json={}
         )
+
+    async def list_ephemeral_certs(self, **params: Any) -> dict[str, Any]:
+        return await self._http.get_page("/v1/admin/ephemeral-certs", params=params)
+
+    async def revoke_agent_certs(self, agent_id: str) -> dict[str, Any]:
+        return await self._http.post(f"/v1/admin/agents/{seg(agent_id)}/revoke-certs", json={})
+
+    async def get_issuer(self) -> dict[str, Any]:
+        return await self._http.get("/v1/admin/issuer")
+
+    async def announce_issuer_change(self, *, issuer: str, note: str | None = None) -> dict[str, Any]:
+        body: dict[str, Any] = {"issuer": issuer}
+        if note is not None:
+            body["note"] = note
+        return await self._http.post("/v1/admin/issuer/change", json=body)
+
+    async def withdraw_issuer_change(self, *, note: str | None = None) -> dict[str, Any]:
+        body: dict[str, Any] = {}
+        if note is not None:
+            body["note"] = note
+        return await self._http.post("/v1/admin/issuer/change/withdraw", json=body)
 
     async def list_orgs(self, **params: Any) -> dict[str, Any]:
         return await self._http.get_page("/v1/admin/orgs", params=params)

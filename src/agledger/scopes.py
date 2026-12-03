@@ -35,6 +35,10 @@ class Scopes:
 
     # Agents
     AGENTS_READ: str = "agents:read"
+    # Writes the caller's own agent row: its descriptive fields, external
+    # references and capability declaration. ``agents:manage`` implies it
+    # (see ``SCOPE_IMPLICATIONS``).
+    AGENTS_SELF: str = "agents:self"
     AGENTS_MANAGE: str = "agents:manage"
 
     # Disputes. ``disputes:read`` views a dispute; ``disputes:write`` opens one,
@@ -55,6 +59,15 @@ class Scopes:
     ADMIN_KEYS: str = "admin:keys"
     ADMIN_SYSTEM: str = "admin:system"
     ADMIN_BACKFILL: str = "admin:backfill"
+
+
+SCOPE_IMPLICATIONS: dict[str, tuple[str, ...]] = {
+    Scopes.AGENTS_MANAGE: (Scopes.AGENTS_SELF,),
+}
+"""Scopes a held scope carries with it (``scopeImplications`` on
+``GET /v1/scope-profiles``). A key holding the key of an entry holds every
+scope it lists on every scope check, though its stored list does not name
+them."""
 
 
 class ScopeProfile(TypedDict):
@@ -158,7 +171,8 @@ SCOPE_PROFILES: dict[ScopeProfileName, ScopeProfile] = {
         "name": "agent-full",
         "description": (
             "Full agent; record lifecycle, completions, disputes, events, schemas, self-audit of own records, "
-            "and self-introspection of own drift"
+            "self-introspection of own drift, and writes to its own agent row (agentClass, ownerRef, orgUnit, "
+            "description, agentCardUrl; external references; capability declaration; never the oidcIss/oidcSub binding)"
         ),
         "allowed_roles": ("agent",),
         "scopes": (
@@ -167,6 +181,7 @@ SCOPE_PROFILES: dict[ScopeProfileName, ScopeProfile] = {
             Scopes.COMPLETIONS_READ,
             Scopes.COMPLETIONS_WRITE,
             Scopes.AGENTS_READ,
+            Scopes.AGENTS_SELF,
             Scopes.DISPUTES_READ,
             Scopes.DISPUTES_WRITE,
             Scopes.EVENTS_READ,

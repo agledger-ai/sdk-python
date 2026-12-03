@@ -8,10 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Added
 
+- **A performer can hand a Record back or answer a notarized one.** `records.decline(id, reason)` moves a Record to REJECTED with `terminalReason: "PERFORMER_DECLINE"`; `records.performer_response(id, "ACKNOWLEDGED" | "CONTESTED", statement)` signs the answer onto the Record's chain and leaves it RECORDED. `RecordRow` reads `performer_decline` and `performer_response`. The webhook and event types gain `record.declined`, `record.federation_declined` and `record.performer_responded`.
+- **Federation operations.** `federation_admin.get_dlq_entry()`, `discard_dlq()`, `list_legs()`, `list_peer_records()`, `pause_peer()`, `resume_peer()` and `resend_to_peer()`. `list_dlq()` and `recover_dlq()` take `peerHubId` and `recordId`. `FederationPeer` reads `held_legs`, `paused_at`, `paused_by`, `pause_reason`, `last_inbound_at` and `last_inbound_kind`, and a peer's status can be `paused`. `records.search()` and `records.counts()` take `shared_with_peer`.
+- **Certificates and issuer.** `admin.list_ephemeral_certs()`, `admin.revoke_agent_certs()`, `admin.get_issuer()`, `admin.announce_issuer_change()` and `admin.withdraw_issuer_change()`.
+- **Per-version schema retirement.** `schemas.disable_version()` and `schemas.enable_version()`; `schemas.get_manifest()` takes `version`.
+- **SCITT monitoring.** `scitt.list_checkpoints()` and `scitt.get_consistency_proof()`.
+- **`compliance.export_schema_chain()`** reads an org's schema-registry chain (or the Server-wide one with `serverWide`). An audit export reads `schema_binding`, `schema_ref` and `checkpoint_evidence`, `RecordIntegrity` reads `content_binding` and `schema_binding`, and `AuditChainIntegrityReasonCode` and `AuditChainFailureCode` add `content_field_drift`, `content_hash_mismatch`, `content_row_missing`, `content_row_record_mismatch`, `content_row_unsigned` and `schema_ref_drift`. `AuditChainIntegrityDetail` reads the content-binding fields that name the row.
+- `AccountProfile` reads `implied_scopes` and `oidc_bearer`; `Webhook` reads `owner_deactivated`. The `agents:self` scope (implied by `agents:manage`, see `SCOPE_IMPLICATIONS`) is in `Scopes` and held by the `agent-full` profile.
+- **`compliance.export_audit_vault_all()`** walks the bulk audit export. A page the Server holds back (`heldBack`, `holdbackSeconds`, `retryAfterSeconds`, which can be empty) is waited out and its cursor resent. `StreamHeldBackError` carries the cursor to resume from when the Server asks for more than 300 seconds or holds the stream back for 20 pages in a row. The generic pagination behind every `list_all` does the same.
 - `agledger-verify <file>` reads the HTML audit export (`?format=html`): it verifies the JSON export the page embeds. A page with no embedded export, or with more than one, cannot be verified (exit 2).
 
 ### Changed
 
+- `AGLedger-On-Behalf-Of` rides only the routes the Server takes it on, and `on_behalf_of=` is now accepted by every method for them: Record bulk create, update, cancel, revision, accept and reject; references; disputes (open, evidence, withdraw, resolve); and compliance filings. No other method offers it.
+- `OrgAdminRead.caller_key_id` is `str | None`: an OIDC bearer has no key, and `caller_oidc` names it.
 - An OIDC cert credential serves one Server. Passed to a client for a second Server, it raises `ConfigurationError` instead of handing that Server the first one's certificate, which was refused and re-exchanged on every alternation. The README says to build one credential per process for each Server, since the Server budgets cert exchanges per source address.
 - `LICENSE` section 7 names AGLedger as the only trademark of AGLedger LLC.
 

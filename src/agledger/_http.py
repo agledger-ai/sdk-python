@@ -42,6 +42,7 @@ from agledger._errors import (
     PaginationLimitError,
     PermissionDeniedError,
     RateLimitError,
+    StreamHeldBackError,
     UnprocessableError,
 )
 
@@ -59,6 +60,13 @@ MAX_RETRY_AFTER = MAX_BACKOFF
 # Runaway guard on an unbounded auto-paginating walk. Hitting it is an error,
 # not a stopping point: see HttpClient.paginate.
 DEFAULT_MAX_PAGES = 100
+# A walk waits out a held-back page (``heldBack: true``, the bulk audit export)
+# and resends its cursor. It raises StreamHeldBackError, carrying the cursor to
+# resume from, when the Server asks for more than this many seconds or after
+# this many held-back pages in a row. As @agledger/sdk does.
+HELD_BACK_MAX_WAIT_SECONDS = 300
+HELD_BACK_MAX_PAGES = 20
+HELD_BACK_DEFAULT_WAIT_SECONDS = 5
 # Single source of truth for the SDK version: the installed package metadata
 # (pyproject `version`). Used in the User-Agent header and re-exported as
 # `agledger.__version__`, so neither can drift from the published distribution.
@@ -484,6 +492,26 @@ def _ndjson_headers(extra: Mapping[str, str] | None) -> dict[str, str]:
     return headers
 
 
+def _held_back(
+    page: Mapping[str, Any], cursor: str | None, path: str, held_pages: int, yielded: int
+) -> tuple[str | None, float]:
+    """For a held-back page: the cursor to resend and the seconds to wait first.
+
+    Raises :class:`StreamHeldBackError` instead when the Server asks for more
+    than :data:`HELD_BACK_MAX_WAIT_SECONDS`, or the stream has been held back
+    more than :data:`HELD_BACK_MAX_PAGES` pages in a row. An empty held-back
+    page hands back the cursor it was sent, so it is not the end of the walk."""
+    next_cursor = page.get("nextCursor")
+    resume = str(next_cursor) if next_cursor else cursor
+    raw = page.get("retryAfterSeconds")
+    wait = float(raw) if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw >= 0 else float(
+        HELD_BACK_DEFAULT_WAIT_SECONDS
+    )
+    if wait > HELD_BACK_MAX_WAIT_SECONDS or held_pages > HELD_BACK_MAX_PAGES:
+        raise StreamHeldBackError(path, resume, wait, held_pages, yielded)
+    return resume, wait
+
+
 def _next_cursor(page: Mapping[str, Any], path: str, pages_read: int, yielded: int) -> str | None:
     """The cursor that continues a walk, or None when the listing is complete.
 
@@ -878,11 +906,24 @@ class HttpClient:
         ceiling = _check_max_pages(max_pages)
         p = dict(params or {})
         pages_read = 0
+        held_pages = 0
         yielded = 0
-        for _ in range(ceiling):
+        while pages_read < ceiling:
             page = self.get_page(path, params=p)
-            pages_read += 1
             rows = page.get("data", [])
+            if page.get("heldBack") is True:
+                # Stopped short of entries a long transaction still holds: not
+                # the end of the listing, and not a page against the ceiling.
+                held_pages += 1
+                yield from rows
+                yielded += len(rows)
+                resume, wait = _held_back(page, p.get("cursor"), path, held_pages, yielded)
+                time.sleep(wait)
+                if resume is not None:
+                    p["cursor"] = resume
+                continue
+            held_pages = 0
+            pages_read += 1
             yield from rows
             yielded += len(rows)
             cursor = _next_cursor(page, path, pages_read, yielded)
@@ -1171,11 +1212,23 @@ class AsyncHttpClient:
         ceiling = _check_max_pages(max_pages)
         p = dict(params or {})
         pages_read = 0
+        held_pages = 0
         yielded = 0
-        for _ in range(ceiling):
+        while pages_read < ceiling:
             page = await self.get_page(path, params=p)
-            pages_read += 1
             rows = page.get("data", [])
+            if page.get("heldBack") is True:
+                held_pages += 1
+                for item in rows:
+                    yield item
+                yielded += len(rows)
+                resume, wait = _held_back(page, p.get("cursor"), path, held_pages, yielded)
+                await asyncio.sleep(wait)
+                if resume is not None:
+                    p["cursor"] = resume
+                continue
+            held_pages = 0
+            pages_read += 1
             for item in rows:
                 yield item
             yielded += len(rows)

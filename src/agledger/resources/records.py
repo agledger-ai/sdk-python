@@ -14,6 +14,7 @@ from agledger.types import (
     BulkCreateResult,
     DisputeStatus,
     Page,
+    PerformerResponseKind,
     ProducedByInput,
     RecordAuditExport,
     RecordCountGroupBy,
@@ -108,6 +109,7 @@ def _build_search_params(
     imported: bool | None, source: str | None, ref_system: str | None,
     ref_type: str | None, ref_id: str | None, trace_id: str | None,
     origin_record_id: str | None, produced_by: dict[str, str] | None,
+    shared_with_peer: str | None,
     criteria_gt: dict[str, int | float | str] | None,
     criteria_gte: dict[str, int | float | str] | None,
     criteria_lt: dict[str, int | float | str] | None,
@@ -150,6 +152,7 @@ def _build_search_params(
     if ref_id is not None: params["ref.id"] = ref_id
     if trace_id is not None: params["traceId"] = trace_id
     if origin_record_id is not None: params["originRecordId"] = origin_record_id
+    if shared_with_peer is not None: params["sharedWithPeer"] = shared_with_peer
     if produced_by is not None: params["producedBy"] = produced_by
     for name, bound in (
         ("criteriaGt", criteria_gt), ("criteriaGte", criteria_gte),
@@ -513,6 +516,7 @@ class RecordsResource:
         ref_id: str | None = None,
         trace_id: str | None = None,
         origin_record_id: str | None = None,
+        shared_with_peer: str | None = None,
         produced_by: dict[str, str] | None = None,
         criteria_gt: dict[str, int | float | str] | None = None,
         criteria_gte: dict[str, int | float | str] | None = None,
@@ -562,6 +566,7 @@ class RecordsResource:
         ref_id: str | None = None,
         trace_id: str | None = None,
         origin_record_id: str | None = None,
+        shared_with_peer: str | None = None,
         produced_by: dict[str, str] | None = None,
         criteria_gt: dict[str, int | float | str] | None = None,
         criteria_gte: dict[str, int | float | str] | None = None,
@@ -610,6 +615,7 @@ class RecordsResource:
         ref_id: str | None = None,
         trace_id: str | None = None,
         origin_record_id: str | None = None,
+        shared_with_peer: str | None = None,
         produced_by: dict[str, str] | None = None,
         criteria_gt: dict[str, int | float | str] | None = None,
         criteria_gte: dict[str, int | float | str] | None = None,
@@ -642,7 +648,9 @@ class RecordsResource:
         ``trace_id`` is a W3C trace id (32 lowercase hex), matched against the
         version-00 ``metadata.traceparent`` the Record was created with.
         ``origin_record_id`` finds the Records received from a peer under that
-        id, whichever local ``id`` each holds. ``produced_by`` filters on up to
+        id, whichever local ``id`` each holds. ``shared_with_peer`` finds the
+        Records shared with the peer of that ``peerHubId``, in any delivery state;
+        a hub id that names no peer and no leg is a 400. ``produced_by`` filters on up to
         two of its keys, each an exact match: ``produced_by={"modelId": "..."}``.
 
         ``criteria_gt``, ``criteria_gte``, ``criteria_lt`` and ``criteria_lte``
@@ -664,7 +672,7 @@ class RecordsResource:
             supersedes_record_id=supersedes_record_id, criteria=criteria, metadata=metadata,
             has_dispute=has_dispute, dispute_status=dispute_status, imported=imported, source=source,
             ref_system=ref_system, ref_type=ref_type, ref_id=ref_id, trace_id=trace_id,
-            origin_record_id=origin_record_id, produced_by=produced_by,
+            origin_record_id=origin_record_id, shared_with_peer=shared_with_peer, produced_by=produced_by,
             criteria_gt=criteria_gt, criteria_gte=criteria_gte, criteria_lt=criteria_lt,
             criteria_lte=criteria_lte, metadata_gt=metadata_gt, metadata_gte=metadata_gte,
             metadata_lt=metadata_lt, metadata_lte=metadata_lte,
@@ -708,6 +716,7 @@ class RecordsResource:
         ref_id: str | None = None,
         trace_id: str | None = None,
         origin_record_id: str | None = None,
+        shared_with_peer: str | None = None,
         produced_by: dict[str, str] | None = None,
         criteria_gt: dict[str, int | float | str] | None = None,
         criteria_gte: dict[str, int | float | str] | None = None,
@@ -746,7 +755,7 @@ class RecordsResource:
             supersedes_record_id=supersedes_record_id, criteria=criteria, metadata=metadata,
             has_dispute=has_dispute, dispute_status=dispute_status, imported=imported, source=source,
             ref_system=ref_system, ref_type=ref_type, ref_id=ref_id, trace_id=trace_id,
-            origin_record_id=origin_record_id, produced_by=produced_by,
+            origin_record_id=origin_record_id, shared_with_peer=shared_with_peer, produced_by=produced_by,
             criteria_gt=criteria_gt, criteria_gte=criteria_gte, criteria_lt=criteria_lt,
             criteria_lte=criteria_lte, metadata_gt=metadata_gt, metadata_gte=metadata_gte,
             metadata_lt=metadata_lt, metadata_lte=metadata_lte,
@@ -756,9 +765,12 @@ class RecordsResource:
         if limit is not None: params["limit"] = limit
         return RecordCounts.model_validate(self._http.get("/v1/records/counts", params=params))
 
-    def update(self, record_id: str, **params: Any) -> RecordRow:
-        """Update a Record's mutable fields."""
-        return RecordRow.model_validate(self._http.patch(f"/v1/records/{seg(record_id)}", json=params))
+    def update(self, record_id: str, *, on_behalf_of: str | None = None, **params: Any) -> RecordRow:
+        """Update a Record's mutable fields. ``on_behalf_of`` is sent as the
+        ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
+        return RecordRow.model_validate(
+            self._http.patch(f"/v1/records/{seg(record_id)}", json=params, headers=on_behalf_of_headers(on_behalf_of))
+        )
 
     def transition(
         self, record_id: str, action: str, reason: str | None = None, *, on_behalf_of: str | None = None
@@ -775,28 +787,79 @@ class RecordsResource:
             )
         )
 
-    def cancel(self, record_id: str, reason: str | None = None) -> RecordRow:
-        """Cancel a Record."""
-        body = {"reason": reason} if reason else {}
-        return RecordRow.model_validate(self._http.post(f"/v1/records/{seg(record_id)}/cancel", json=body))
+    def cancel(self, record_id: str, reason: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
+        """Cancel a Record.
 
-    def accept(self, record_id: str, message: str | None = None) -> RecordRow:
+        ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
+        body = {"reason": reason} if reason else {}
+        return RecordRow.model_validate(self._http.post(
+                f"/v1/records/{seg(record_id)}/cancel", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
+
+    def accept(self, record_id: str, message: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
         """Accept a PROPOSED Record (as performer). The optional ``message``
         explains the acceptance (max 2000 chars; the API also accepts
-        ``reason``/``notes`` as wire-level aliases of the same field)."""
+        ``reason``/``notes`` as wire-level aliases of the same field). ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
         body = {"message": message} if message else {}
-        return RecordRow.model_validate(self._http.post(f"/v1/records/{seg(record_id)}/accept", json=body))
+        return RecordRow.model_validate(self._http.post(
+                f"/v1/records/{seg(record_id)}/accept", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
 
-    def reject(self, record_id: str, message: str | None = None) -> RecordRow:
+    def reject(self, record_id: str, message: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
         """Reject a PROPOSED Record (as performer). The optional ``message``
-        explains the rejection (``reason``/``notes`` are wire-level aliases)."""
+        explains the rejection (``reason``/``notes`` are wire-level aliases). ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
         body = {"message": message} if message else {}
-        return RecordRow.model_validate(self._http.post(f"/v1/records/{seg(record_id)}/reject", json=body))
+        return RecordRow.model_validate(self._http.post(
+                f"/v1/records/{seg(record_id)}/reject", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
 
-    def request_revision(self, record_id: str, reason: str | None = None) -> RecordRow:
-        """Request revision after principal rejection (rework loop)."""
+    def decline(self, record_id: str, reason: str, *, on_behalf_of: str | None = None) -> RecordRow:
+        """Hand a Record back as its performer: work the performer cannot or will
+        not do. Taken at CREATED (once the proposal is accepted or the Record
+        registered), at ACTIVE and at REVISION_REQUESTED, including on a Record
+        created with ``auto_activate``. The Record moves to REJECTED and reads
+        ``performer_decline`` (the status it was declined from, the reason, the
+        instant) and ``terminal_reason == "PERFORMER_DECLINE"``. ``reason`` is
+        required (max 2000 chars). Backed by ``POST /v1/records/{id}/decline``. ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
+        return RecordRow.model_validate(
+            self._http.post(
+                f"/v1/records/{seg(record_id)}/decline", json={"reason": reason}, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
+
+    def performer_response(
+        self,
+        record_id: str,
+        response: PerformerResponseKind,
+        statement: str | None = None,
+        *,
+        on_behalf_of: str | None = None,
+    ) -> RecordRow:
+        """Answer a notarized Record as the performer it names: ``ACKNOWLEDGED``
+        or ``CONTESTED``, with an optional ``statement`` (max 2000 chars). The
+        answer is a signed entry on the Record's own chain and
+        ``performer_response`` reads the latest. The Record stays RECORDED: this
+        is not a state transition, a dispute or a verdict. Backed by
+        ``POST /v1/records/{id}/performer-response``. ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
+        body: dict[str, Any] = {"response": response}
+        if statement is not None:
+            body["statement"] = statement
+        return RecordRow.model_validate(
+            self._http.post(
+                f"/v1/records/{seg(record_id)}/performer-response", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
+
+    def request_revision(self, record_id: str, reason: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
+        """Request revision after principal rejection (rework loop). ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
         body = {"reason": reason} if reason else {}
-        return RecordRow.model_validate(self._http.post(f"/v1/records/{seg(record_id)}/revision", json=body))
+        return RecordRow.model_validate(self._http.post(
+                f"/v1/records/{seg(record_id)}/revision", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
 
     def get_chain(self, record_id: str, *, max_pages: int | None = None) -> list[RecordRow]:
         """Get the full delegation chain for a Record.
@@ -836,12 +899,15 @@ class RecordsResource:
         kwargs["parent_record_id"] = record_id
         return self.create(**kwargs)
 
-    def bulk_create(self, records: list[dict[str, Any]]) -> BulkCreateResult:
+    def bulk_create(
+        self, records: list[dict[str, Any]], *, on_behalf_of: str | None = None
+    ) -> BulkCreateResult:
         """Create multiple Records in a single request. Each item may carry an
         ``idempotencyKey`` for replay-safe high-volume ingest, and a
-        ``producedBy`` object (wire keys, as on ``create``)."""
+        ``producedBy`` object (wire keys, as on ``create``). ``on_behalf_of`` is
+        sent as the ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
         return BulkCreateResult.model_validate(
-            self._http.post("/v1/records/bulk", json={"records": records})
+            self._http.post("/v1/records/bulk", json={"records": records}, headers=on_behalf_of_headers(on_behalf_of))
         )
 
     def batch_get(self, ids: list[str]) -> dict[str, Any]:
@@ -1308,6 +1374,7 @@ class AsyncRecordsResource:
         ref_id: str | None = None,
         trace_id: str | None = None,
         origin_record_id: str | None = None,
+        shared_with_peer: str | None = None,
         produced_by: dict[str, str] | None = None,
         criteria_gt: dict[str, int | float | str] | None = None,
         criteria_gte: dict[str, int | float | str] | None = None,
@@ -1357,6 +1424,7 @@ class AsyncRecordsResource:
         ref_id: str | None = None,
         trace_id: str | None = None,
         origin_record_id: str | None = None,
+        shared_with_peer: str | None = None,
         produced_by: dict[str, str] | None = None,
         criteria_gt: dict[str, int | float | str] | None = None,
         criteria_gte: dict[str, int | float | str] | None = None,
@@ -1405,6 +1473,7 @@ class AsyncRecordsResource:
         ref_id: str | None = None,
         trace_id: str | None = None,
         origin_record_id: str | None = None,
+        shared_with_peer: str | None = None,
         produced_by: dict[str, str] | None = None,
         criteria_gt: dict[str, int | float | str] | None = None,
         criteria_gte: dict[str, int | float | str] | None = None,
@@ -1443,7 +1512,7 @@ class AsyncRecordsResource:
             supersedes_record_id=supersedes_record_id, criteria=criteria, metadata=metadata,
             has_dispute=has_dispute, dispute_status=dispute_status, imported=imported, source=source,
             ref_system=ref_system, ref_type=ref_type, ref_id=ref_id, trace_id=trace_id,
-            origin_record_id=origin_record_id, produced_by=produced_by,
+            origin_record_id=origin_record_id, shared_with_peer=shared_with_peer, produced_by=produced_by,
             criteria_gt=criteria_gt, criteria_gte=criteria_gte, criteria_lt=criteria_lt,
             criteria_lte=criteria_lte, metadata_gt=metadata_gt, metadata_gte=metadata_gte,
             metadata_lt=metadata_lt, metadata_lte=metadata_lte,
@@ -1487,6 +1556,7 @@ class AsyncRecordsResource:
         ref_id: str | None = None,
         trace_id: str | None = None,
         origin_record_id: str | None = None,
+        shared_with_peer: str | None = None,
         produced_by: dict[str, str] | None = None,
         criteria_gt: dict[str, int | float | str] | None = None,
         criteria_gte: dict[str, int | float | str] | None = None,
@@ -1509,7 +1579,7 @@ class AsyncRecordsResource:
             supersedes_record_id=supersedes_record_id, criteria=criteria, metadata=metadata,
             has_dispute=has_dispute, dispute_status=dispute_status, imported=imported, source=source,
             ref_system=ref_system, ref_type=ref_type, ref_id=ref_id, trace_id=trace_id,
-            origin_record_id=origin_record_id, produced_by=produced_by,
+            origin_record_id=origin_record_id, shared_with_peer=shared_with_peer, produced_by=produced_by,
             criteria_gt=criteria_gt, criteria_gte=criteria_gte, criteria_lt=criteria_lt,
             criteria_lte=criteria_lte, metadata_gt=metadata_gt, metadata_gte=metadata_gte,
             metadata_lt=metadata_lt, metadata_lte=metadata_lte,
@@ -1519,8 +1589,12 @@ class AsyncRecordsResource:
         if limit is not None: params["limit"] = limit
         return RecordCounts.model_validate(await self._http.get("/v1/records/counts", params=params))
 
-    async def update(self, record_id: str, **params: Any) -> RecordRow:
-        return RecordRow.model_validate(await self._http.patch(f"/v1/records/{seg(record_id)}", json=params))
+    async def update(self, record_id: str, *, on_behalf_of: str | None = None, **params: Any) -> RecordRow:
+        return RecordRow.model_validate(
+            await self._http.patch(
+                f"/v1/records/{seg(record_id)}", json=params, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
 
     async def transition(
         self, record_id: str, action: str, reason: str | None = None, *, on_behalf_of: str | None = None
@@ -1533,32 +1607,64 @@ class AsyncRecordsResource:
             )
         )
 
-    async def cancel(self, record_id: str, reason: str | None = None) -> RecordRow:
+    async def cancel(self, record_id: str, reason: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
         body = {"reason": reason} if reason else {}
         return RecordRow.model_validate(
-            await self._http.post(f"/v1/records/{seg(record_id)}/cancel", json=body)
+            await self._http.post(
+                f"/v1/records/{seg(record_id)}/cancel", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
         )
 
-    async def accept(self, record_id: str, message: str | None = None) -> RecordRow:
+    async def accept(self, record_id: str, message: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
         """Accept a PROPOSED Record (as performer). The optional ``message``
-        explains the acceptance (``reason``/``notes`` are wire-level aliases)."""
+        explains the acceptance (``reason``/``notes`` are wire-level aliases). ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
         body = {"message": message} if message else {}
         return RecordRow.model_validate(
-            await self._http.post(f"/v1/records/{seg(record_id)}/accept", json=body)
+            await self._http.post(
+                f"/v1/records/{seg(record_id)}/accept", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
         )
 
-    async def reject(self, record_id: str, message: str | None = None) -> RecordRow:
+    async def reject(self, record_id: str, message: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
         """Reject a PROPOSED Record (as performer). The optional ``message``
-        explains the rejection (``reason``/``notes`` are wire-level aliases)."""
+        explains the rejection (``reason``/``notes`` are wire-level aliases). ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
         body = {"message": message} if message else {}
         return RecordRow.model_validate(
-            await self._http.post(f"/v1/records/{seg(record_id)}/reject", json=body)
+            await self._http.post(
+                f"/v1/records/{seg(record_id)}/reject", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
         )
 
-    async def request_revision(self, record_id: str, reason: str | None = None) -> RecordRow:
+    async def decline(self, record_id: str, reason: str, *, on_behalf_of: str | None = None) -> RecordRow:
+        return RecordRow.model_validate(
+            await self._http.post(
+                f"/v1/records/{seg(record_id)}/decline", json={"reason": reason}, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
+
+    async def performer_response(
+        self,
+        record_id: str,
+        response: PerformerResponseKind,
+        statement: str | None = None,
+        *,
+        on_behalf_of: str | None = None,
+    ) -> RecordRow:
+        body: dict[str, Any] = {"response": response}
+        if statement is not None:
+            body["statement"] = statement
+        return RecordRow.model_validate(
+            await self._http.post(
+                f"/v1/records/{seg(record_id)}/performer-response", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
+
+    async def request_revision(self, record_id: str, reason: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
         body = {"reason": reason} if reason else {}
         return RecordRow.model_validate(
-            await self._http.post(f"/v1/records/{seg(record_id)}/revision", json=body)
+            await self._http.post(
+                f"/v1/records/{seg(record_id)}/revision", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
         )
 
     async def get_chain(self, record_id: str, *, max_pages: int | None = None) -> list[RecordRow]:
@@ -1587,9 +1693,13 @@ class AsyncRecordsResource:
         kwargs["parent_record_id"] = record_id
         return await self.create(**kwargs)
 
-    async def bulk_create(self, records: list[dict[str, Any]]) -> BulkCreateResult:
+    async def bulk_create(
+        self, records: list[dict[str, Any]], *, on_behalf_of: str | None = None
+    ) -> BulkCreateResult:
         return BulkCreateResult.model_validate(
-            await self._http.post("/v1/records/bulk", json={"records": records})
+            await self._http.post(
+                "/v1/records/bulk", json={"records": records}, headers=on_behalf_of_headers(on_behalf_of)
+            )
         )
 
     async def batch_get(self, ids: list[str]) -> dict[str, Any]:

@@ -284,6 +284,8 @@
       "parentRecordId",
       "pastDeadline",
       "performerAgentId",
+      "performerDecline",
+      "performerResponse",
       "platform",
       "platformRef",
       "principalAgentId",
@@ -374,6 +376,8 @@
       "parentRecordId",
       "pastDeadline",
       "performerAgentId",
+      "performerDecline",
+      "performerResponse",
       "platform",
       "platformRef",
       "principalAgentId",
@@ -435,6 +439,7 @@
       "lastSuccessfulAt",
       "managedBy",
       "nextSteps",
+      "ownerDeactivated",
       "recordTypes",
       "secret",
       "secretGraceActive",
@@ -443,7 +448,7 @@
       "url"
     ]
   },
-  "enumCount": 56,
+  "enumCount": 71,
   "enums": {
     "AgentClass": {
       "values": [
@@ -466,12 +471,18 @@
         "cert_missing",
         "cert_window_drift",
         "checkpoint_anchor_mismatch",
+        "content_field_drift",
+        "content_hash_mismatch",
+        "content_row_missing",
+        "content_row_record_mismatch",
+        "content_row_unsigned",
         "key_expired",
         "key_not_yet_active",
         "oidc_actor_drift",
         "payload_drift",
         "payload_hash_mismatch",
         "previous_hash_mismatch",
+        "schema_ref_drift",
         "signature_invalid",
         "signature_missing",
         "signing_key_distrusted",
@@ -505,10 +516,16 @@
         "checkpoint_key_unknown",
         "checkpoint_signature_invalid",
         "checkpoint_unsigned",
+        "content_field_drift",
+        "content_hash_mismatch",
+        "content_row_missing",
+        "content_row_record_mismatch",
+        "content_row_unsigned",
         "key_expired",
         "key_not_yet_active",
         "oidc_actor_drift",
         "payload_drift",
+        "schema_ref_drift",
         "signature_invalid",
         "signature_missing",
         "signing_key_distrusted",
@@ -522,6 +539,20 @@
       "specSites": [
         "paths//v1/records/{recordId}/audit-export/get/responses/200/content/application/json/schema/properties/chainIntegrityReason",
         "paths//v1/records/{recordId}/audit-export/get/responses/200/content/application/json/schema/properties/exportMetadata/properties/chainIntegrityReason"
+      ]
+    },
+    "AuditEntryContentBinding": {
+      "values": [
+        "content_field_drift",
+        "content_hash_mismatch",
+        "content_row_missing",
+        "content_row_record_mismatch",
+        "not_checked",
+        "unbound",
+        "verified"
+      ],
+      "specSites": [
+        "paths//v1/records/{recordId}/audit-export/get/responses/200/content/application/json/schema/properties/entries/items/properties/integrity/properties/contentBinding"
       ]
     },
     "AuditExportFormat": {
@@ -545,6 +576,41 @@
       "specSites": [
         "paths//v1/admin/trusted-issuers/post/requestBody/content/application/json/schema/properties/autoProvisionScopeProfile",
         "paths//v1/admin/trusted-issuers/{id}/get/responses/200/content/application/json/schema/properties/autoProvisionScopeProfile"
+      ]
+    },
+    "BackupSource": {
+      "values": [
+        "compose",
+        "helm_cronjob",
+        "helm_pre_upgrade"
+      ],
+      "specSites": [
+        "paths//v1/admin/ops-summary/get/responses/200/content/application/json/schema/properties/backup/properties/source",
+        "paths//v1/admin/system-health/get/responses/200/content/application/json/schema/properties/backup/properties/source"
+      ]
+    },
+    "BackupStatus": {
+      "values": [
+        "none",
+        "not_assessed",
+        "ok",
+        "stale",
+        "unread"
+      ],
+      "specSites": [
+        "paths//v1/admin/ops-summary/get/responses/200/content/application/json/schema/properties/backup/properties/status",
+        "paths//v1/admin/system-health/get/responses/200/content/application/json/schema/properties/backup/properties/status"
+      ]
+    },
+    "CheckpointCoverage": {
+      "values": [
+        "chain_short_of_checkpoint",
+        "no_checkpoint",
+        "tip_covered",
+        "tip_uncovered"
+      ],
+      "specSites": [
+        "paths//v1/records/{recordId}/audit-export/get/responses/200/content/application/json/schema/properties/exportMetadata/properties/checkpointEvidence/properties/coverage"
       ]
     },
     "CoSignStatus": {
@@ -655,6 +721,29 @@
         "paths//v1/admin/orgs/{id}/config/get/responses/200/content/application/json/schema/properties/enforcementSource/properties/toleranceEnforcement"
       ]
     },
+    "EphemeralCertRevocationReason": {
+      "values": [
+        "account_deactivated",
+        "agent_certs_revoked",
+        "cert_revoked",
+        "issuer_certs_revoked",
+        "provisioning_prune",
+        "signing_key_retired"
+      ],
+      "specSites": [
+        "paths//v1/admin/ephemeral-certs/{id}/revoke/post/responses/200/content/application/json/schema/properties/revocationReason"
+      ]
+    },
+    "EphemeralCertStatus": {
+      "values": [
+        "active",
+        "expired",
+        "revoked"
+      ],
+      "specSites": [
+        "paths//v1/admin/ephemeral-certs/get/responses/200/content/application/json/schema/allOf/1/properties/data/items/properties/status"
+      ]
+    },
     "EuAiActDomain": {
       "values": [
         "biometrics",
@@ -699,11 +788,13 @@
         "record.completion_submitted",
         "record.compliance_attestation_filed",
         "record.created",
+        "record.declined",
         "record.delegated",
         "record.expired",
         "record.failed",
         "record.federation_activated",
         "record.federation_cancelled",
+        "record.federation_declined",
         "record.federation_expired",
         "record.federation_failed",
         "record.federation_fulfilled",
@@ -713,6 +804,7 @@
         "record.fulfilled",
         "record.gate_complete",
         "record.gate_held",
+        "record.performer_responded",
         "record.proposal_accepted",
         "record.proposal_rejected",
         "record.proposed",
@@ -740,6 +832,20 @@
       ],
       "specSites": [
         "paths//v1/records/{recordId}/dispute/evidence/post/requestBody/content/application/json/schema/properties/evidenceType"
+      ]
+    },
+    "FederationDlqState": {
+      "values": [
+        "abandoned",
+        "completed",
+        "discarded",
+        "recovered",
+        "requeued",
+        "superseded",
+        "waiting"
+      ],
+      "specSites": [
+        "paths//federation/v1/admin/dlq/{id}/get/responses/200/content/application/json/schema/properties/state"
       ]
     },
     "FederationLegErrorReason": {
@@ -770,6 +876,26 @@
         "components/schemas/RecordRow/properties/federationLegs/items/properties/kind"
       ]
     },
+    "FederationLegReason": {
+      "values": [
+        "co_sign_peer_terminal_reject",
+        "dlq_retention",
+        "operator_discarded",
+        "peer_holds_terminal",
+        "peer_inactive",
+        "peer_not_applied",
+        "peer_not_found",
+        "peer_terminal_reject",
+        "retry_exhausted",
+        "signal_expired",
+        "stale_dispatch",
+        "superseded",
+        "unrecorded"
+      ],
+      "specSites": [
+        "paths//federation/v1/admin/legs/get/responses/200/content/application/json/schema/properties/data/items/properties/reason"
+      ]
+    },
     "FederationLegStatus": {
       "values": [
         "delivered",
@@ -780,9 +906,22 @@
         "components/schemas/RecordRow/properties/federationLegs/items/properties/status"
       ]
     },
+    "FederationPeerInboundKind": {
+      "values": [
+        "co-sign-request",
+        "dispute",
+        "other",
+        "signal",
+        "state-transition"
+      ],
+      "specSites": [
+        "paths//federation/v1/admin/peers/{peerHubId}/get/responses/200/content/application/json/schema/properties/lastInboundKind"
+      ]
+    },
     "FederationPeerStatus": {
       "values": [
         "active",
+        "paused",
         "revoked"
       ],
       "specSites": [
@@ -793,10 +932,61 @@
     "FederationPeerStatusFilter": {
       "values": [
         "active",
+        "paused",
         "revoked"
       ],
       "specSites": [
         "paths//federation/v1/admin/peers/get/parameters/status/schema"
+      ]
+    },
+    "FederationResendBasis": {
+      "values": [
+        "expired_signal",
+        "failed_leg",
+        "missing_leg",
+        "stale_leg"
+      ],
+      "specSites": [
+        "paths//federation/v1/admin/peers/{peerHubId}/resend/post/responses/200/content/application/json/schema/properties/items/items/properties/basis"
+      ]
+    },
+    "FederationResendEntitledSource": {
+      "values": [
+        "operator",
+        "peer_history"
+      ],
+      "specSites": [
+        "paths//federation/v1/admin/peers/{peerHubId}/resend/post/responses/200/content/application/json/schema/properties/entitledSinceSource"
+      ]
+    },
+    "FederationResendOutcome": {
+      "values": [
+        "pending_recovery",
+        "sent",
+        "skipped",
+        "would_send"
+      ],
+      "specSites": [
+        "paths//federation/v1/admin/peers/{peerHubId}/resend/post/responses/200/content/application/json/schema/properties/items/items/properties/outcome"
+      ]
+    },
+    "FederationResendSkipReason": {
+      "values": [
+        "leg_in_flight",
+        "no_local_identity",
+        "not_owned",
+        "not_published",
+        "not_shared",
+        "nothing_to_send",
+        "org_deactivated_at_publish",
+        "peer_not_active",
+        "record_not_found",
+        "share_off_at_publish",
+        "superseded",
+        "up_to_date"
+      ],
+      "specSites": [
+        "paths//federation/v1/admin/peers/{peerHubId}/resend/post/responses/200/content/application/json/schema/properties/items/items/properties/skipReason"
       ]
     },
     "FederationSettlementSignal": {
@@ -911,6 +1101,15 @@
         "paths//v1/audit/org-reads/checkpoints/get/responses/200/content/application/json/schema/properties/checkpointing/properties/source"
       ]
     },
+    "PerformerResponseKind": {
+      "values": [
+        "ACKNOWLEDGED",
+        "CONTESTED"
+      ],
+      "specSites": [
+        "components/schemas/RecordRow/properties/performerResponse/properties/response"
+      ]
+    },
     "RecordCountGroupBy": {
       "values": [
         "category",
@@ -938,6 +1137,17 @@
       "specSites": [
         "components/schemas/RecordRow/properties/federationStatus",
         "components/schemas/RecordRowCompact/properties/federationStatus"
+      ]
+    },
+    "RecordSchemaBinding": {
+      "values": [
+        "not_checked",
+        "not_signed",
+        "schema_ref_drift",
+        "verified"
+      ],
+      "specSites": [
+        "components/schemas/RecordRow/properties/integrity/properties/schemaBinding"
       ]
     },
     "RecordStatus": {
@@ -1234,11 +1444,13 @@
         "record.completion_submitted",
         "record.compliance_attestation_filed",
         "record.created",
+        "record.declined",
         "record.delegated",
         "record.expired",
         "record.failed",
         "record.federation_activated",
         "record.federation_cancelled",
+        "record.federation_declined",
         "record.federation_expired",
         "record.federation_failed",
         "record.federation_fulfilled",
@@ -1248,6 +1460,7 @@
         "record.fulfilled",
         "record.gate_complete",
         "record.gate_held",
+        "record.performer_responded",
         "record.proposal_accepted",
         "record.proposal_rejected",
         "record.proposed",

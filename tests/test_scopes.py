@@ -36,7 +36,7 @@ EXPECTED: dict[str, tuple[str, ...]] = {
     "admin-schema": ("schemas:read", "schemas:write", "schemas:admin"),
     "agent-full": (
         "records:read", "records:write", "completions:read", "completions:write",
-        "agents:read", "disputes:read", "disputes:write", "events:read", "schemas:read",
+        "agents:read", "agents:self", "disputes:read", "disputes:write", "events:read", "schemas:read",
         "audit:read", "compliance:read", "drift:read",
     ),
     "agent-readonly": ("records:read", "completions:read", "audit:read", "compliance:read"),

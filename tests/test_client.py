@@ -83,6 +83,8 @@ def test_records_get_integrity():
                     "entries": 3,
                     "projectionChecked": True,
                     "driftFields": [],
+                    "contentBinding": {"verified": 0, "unbound": 3},
+                    "schemaBinding": "verified",
                 },
             },
         )

@@ -13,6 +13,11 @@ SCHEMA_REF = {
     "manifestDigest": "sha256:" + "0" * 64,
 }
 
+PEER_STATE = {
+    "heldLegs": 0, "pausedAt": None, "pausedBy": None, "pauseReason": None,
+    "lastInboundAt": None, "lastInboundKind": None,
+}
+
 
 class TestFederationResource:
     @respx.mock
@@ -239,6 +244,7 @@ class TestFederationAdminResource:
                             "lastDeliveryAt": None,
                             "lastDeliveryError": None,
                             "lastSyncAt": None,
+                            **PEER_STATE,
                         }
                     ],
                     "hasMore": False,
@@ -270,6 +276,7 @@ class TestFederationAdminResource:
                     "lastDeliveryAt": "2026-03-02T00:00:00Z",
                     "lastDeliveryError": "503 from peer",
                     "consecutiveDeliveryFailures": 3,
+                    **PEER_STATE,
                 },
             )
         )

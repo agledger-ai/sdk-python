@@ -169,8 +169,13 @@ and pass it to `verify_export(..., agent_keys=[jwk])` (see below).
 
 Work done for a person or another party rather than for the agent itself takes
 `on_behalf_of=`: an RFC 8693 delegation token your provider issued, sent as the
-`AGLedger-On-Behalf-Of` header on `records.create`, `records.transition`,
-`records.submit_verdict`, `completions.submit` and `a2a.call`.
+`AGLedger-On-Behalf-Of` header on the methods for the routes the Server takes
+it on, and only those: `records.create`, `bulk_create`, `update`, `transition`,
+`cancel`, `request_revision`, `accept`, `reject`, `decline`,
+`performer_response` and `submit_verdict`; `references.add_record_references`;
+`completions.submit`; `disputes.create`, `submit_evidence`, `withdraw` and
+`resolve`; `compliance.create_record` and `create_assessment`; and the `a2a`
+calls. The Server refuses it with a 400 anywhere else.
 
 ## Async Support
 
@@ -206,6 +211,23 @@ asyncio.run(main())
 `capabilities`, `discovery`, `references`, `federation`, `federation_admin`,
 `verification_keys`, `scitt` (SCITT/SCRAPI entries + Transparency Service keys),
 `predicates` (predicate schema discovery).
+
+A performer hands a Record back with `records.decline(id, reason)` or answers a
+notarized one with `records.performer_response(id, "ACKNOWLEDGED" | "CONTESTED")`;
+`record.performer_decline` and `record.performer_response` read the result.
+Federation operators have `federation_admin.get_dlq_entry`, `discard_dlq`,
+`list_legs`, `list_peer_records`, `pause_peer`, `resume_peer` and
+`resend_to_peer`. `schemas.disable_version` and `enable_version` retire one
+version of a type, `scitt.list_checkpoints` and `get_consistency_proof` serve a
+monitor, and `compliance.export_schema_chain` reads an org's schema-registry
+chain.
+
+`compliance.export_audit_vault_all()` walks the bulk audit export. A page the
+Server holds back (`heldBack`, `retryAfterSeconds`, possibly empty) is waited
+out and its cursor resent. When the Server asks for more than 300 seconds, or
+holds the stream back for 20 pages in a row, the walk raises
+`StreamHeldBackError`, whose `cursor` is where to resume. Every `list_all`
+walk behaves the same way.
 
 ### Provenance, search bounds and counts
 

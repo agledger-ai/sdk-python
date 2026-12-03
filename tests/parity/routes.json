@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-23T13:31:27.841Z",
+  "generatedAt": "2026-12-03T08:13:58.694Z",
   "sourceKind": "local",
   "apiVersion": "3.0.0",
-  "count": 192,
+  "count": 211,
   "routes": [
     {
       "method": "DELETE",
@@ -309,7 +309,9 @@
       "bodyFields": [],
       "queryFields": [
         "cursor",
-        "limit"
+        "limit",
+        "peerHubId",
+        "recordId"
       ],
       "pathParams": [],
       "responseCodes": [
@@ -317,6 +319,30 @@
         400,
         401,
         403,
+        414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/federation/v1/admin/dlq/{id}",
+      "operationId": "getFederationDlqEntry",
+      "tag": "Federation Admin",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [],
+      "pathParams": [
+        "id"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
         414,
         429,
         431,
@@ -335,6 +361,34 @@
       "pathParams": [],
       "responseCodes": [
         200,
+        401,
+        403,
+        414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/federation/v1/admin/legs",
+      "operationId": "listFederationLegs",
+      "tag": "Federation Admin",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [
+        "cursor",
+        "kind",
+        "limit",
+        "peerHubId",
+        "reason",
+        "recordId"
+      ],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        400,
         401,
         403,
         414,
@@ -387,6 +441,35 @@
         401,
         403,
         404,
+        414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/federation/v1/admin/peers/{peerHubId}/records",
+      "operationId": "listPeerRecords",
+      "tag": "Federation Admin",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [
+        "cursor",
+        "kind",
+        "limit",
+        "recordId",
+        "status"
+      ],
+      "pathParams": [
+        "peerHubId"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
         414,
         429,
         431,
@@ -661,6 +744,54 @@
       "method": "GET",
       "path": "/v1/admin/auth-cache/stats",
       "operationId": "adminAuthCacheStats",
+      "tag": "Admin",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        401,
+        403,
+        414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/ephemeral-certs",
+      "operationId": "adminListEphemeralCerts",
+      "tag": "Admin",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [
+        "agentId",
+        "cursor",
+        "includeExpired",
+        "includeRevoked",
+        "limit",
+        "trustedIssuerId"
+      ],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/issuer",
+      "operationId": "adminGetServerIssuer",
       "tag": "Admin",
       "requiredFields": [],
       "bodyFields": [],
@@ -1333,6 +1464,34 @@
         400,
         401,
         403,
+        414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/audit-vault/schema-chain/export",
+      "operationId": "exportSchemaChain",
+      "tag": "Compliance",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [
+        "cursor",
+        "format",
+        "limit",
+        "orgId",
+        "serverWide"
+      ],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
         414,
         429,
         431,
@@ -2088,6 +2247,7 @@
         "ref.system",
         "ref.type",
         "role",
+        "sharedWithPeer",
         "source",
         "status",
         "superseded",
@@ -2171,6 +2331,7 @@
         "ref.system",
         "ref.type",
         "role",
+        "sharedWithPeer",
         "sort",
         "source",
         "status",
@@ -2324,7 +2485,6 @@
         401,
         403,
         404,
-        409,
         414,
         422,
         429,
@@ -2342,7 +2502,8 @@
       "bodyFields": [],
       "queryFields": [
         "orgId",
-        "publisher"
+        "publisher",
+        "version"
       ],
       "pathParams": [
         "type"
@@ -2466,7 +2627,6 @@
         401,
         403,
         404,
-        409,
         414,
         422,
         429,
@@ -2503,6 +2663,53 @@
       "requiredFields": [],
       "bodyFields": [],
       "queryFields": [],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/scitt/checkpoints",
+      "operationId": "scrapiListCheckpoints",
+      "tag": "SCITT",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [
+        "cursor",
+        "limit",
+        "treeSize"
+      ],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/scitt/consistency-proof",
+      "operationId": "scrapiGetConsistencyProof",
+      "tag": "SCITT",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [
+        "first",
+        "second"
+      ],
       "pathParams": [],
       "responseCodes": [
         200,
@@ -2994,6 +3201,64 @@
     },
     {
       "method": "PATCH",
+      "path": "/v1/schemas/{type}/versions/{version}/disable",
+      "operationId": "disableSchemaVersion",
+      "tag": "Schemas",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [
+        "orgId",
+        "publisher"
+      ],
+      "pathParams": [
+        "type",
+        "version"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        414,
+        422,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/schemas/{type}/versions/{version}/enable",
+      "operationId": "enableSchemaVersion",
+      "tag": "Schemas",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [
+        "orgId",
+        "publisher"
+      ],
+      "pathParams": [
+        "type",
+        "version"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        414,
+        422,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "PATCH",
       "path": "/v1/webhooks/{webhookId}",
       "operationId": "updateWebhook",
       "tag": "Webhooks",
@@ -3051,13 +3316,42 @@
     },
     {
       "method": "POST",
+      "path": "/federation/v1/admin/dlq/{id}/discard",
+      "operationId": "discardFederationDlqEntry",
+      "tag": "Federation Admin",
+      "requiredFields": [],
+      "bodyFields": [
+        "reason"
+      ],
+      "queryFields": [],
+      "pathParams": [
+        "id"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        414,
+        422,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/federation/v1/admin/dlq/recover",
       "operationId": "recoverFederationDlq",
       "tag": "Federation Admin",
       "requiredFields": [],
       "bodyFields": [
         "dryRun",
-        "limit"
+        "limit",
+        "peerHubId",
+        "recordId"
       ],
       "queryFields": [],
       "pathParams": [],
@@ -3097,6 +3391,90 @@
         404,
         409,
         414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/federation/v1/admin/peers/{peerHubId}/pause",
+      "operationId": "pausePeerServer",
+      "tag": "Federation Admin",
+      "requiredFields": [],
+      "bodyFields": [
+        "reason"
+      ],
+      "queryFields": [],
+      "pathParams": [
+        "peerHubId"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        409,
+        414,
+        422,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/federation/v1/admin/peers/{peerHubId}/resend",
+      "operationId": "resendFederationLegs",
+      "tag": "Federation Admin",
+      "requiredFields": [],
+      "bodyFields": [
+        "cursor",
+        "dryRun",
+        "limit",
+        "recordId",
+        "since"
+      ],
+      "queryFields": [],
+      "pathParams": [
+        "peerHubId"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        409,
+        414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/federation/v1/admin/peers/{peerHubId}/resume",
+      "operationId": "resumePeerServer",
+      "tag": "Federation Admin",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [],
+      "pathParams": [
+        "peerHubId"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        414,
+        422,
         429,
         431,
         500,
@@ -3427,6 +3805,30 @@
     },
     {
       "method": "POST",
+      "path": "/v1/admin/agents/{id}/revoke-certs",
+      "operationId": "adminRevokeAgentCerts",
+      "tag": "Admin",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [],
+      "pathParams": [
+        "id"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/v1/admin/api-keys",
       "operationId": "adminCreateApiKey",
       "tag": "Admin",
@@ -3528,6 +3930,57 @@
         403,
         404,
         414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/issuer/change",
+      "operationId": "adminAnnounceIssuerChange",
+      "tag": "Admin",
+      "requiredFields": [
+        "issuer"
+      ],
+      "bodyFields": [
+        "issuer",
+        "note"
+      ],
+      "queryFields": [],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        414,
+        422,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/admin/issuer/change/withdraw",
+      "operationId": "adminWithdrawIssuerChange",
+      "tag": "Admin",
+      "requiredFields": [],
+      "bodyFields": [
+        "note"
+      ],
+      "queryFields": [],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        414,
+        422,
         429,
         431,
         500,
@@ -4220,6 +4673,36 @@
     },
     {
       "method": "POST",
+      "path": "/v1/records/{id}/decline",
+      "operationId": "declineRecord",
+      "tag": "Agent-to-Agent",
+      "requiredFields": [
+        "reason"
+      ],
+      "bodyFields": [
+        "reason"
+      ],
+      "queryFields": [],
+      "pathParams": [
+        "id"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        409,
+        414,
+        422,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/v1/records/{id}/evaluate",
       "operationId": "evaluateGate",
       "tag": "Gate",
@@ -4238,6 +4721,37 @@
         403,
         404,
         414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/records/{id}/performer-response",
+      "operationId": "recordPerformerResponse",
+      "tag": "Agent-to-Agent",
+      "requiredFields": [
+        "response"
+      ],
+      "bodyFields": [
+        "response",
+        "statement"
+      ],
+      "queryFields": [],
+      "pathParams": [
+        "id"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        409,
+        414,
+        422,
         429,
         431,
         500,
@@ -4265,6 +4779,7 @@
         401,
         403,
         404,
+        409,
         414,
         429,
         431,

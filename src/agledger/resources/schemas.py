@@ -39,6 +39,25 @@ def _scope(publisher: str | None) -> dict[str, Any] | None:
     return None if publisher is None else {"publisher": publisher}
 
 
+def _manifest_params(publisher: str | None, version: int | None) -> dict[str, Any] | None:
+    params: dict[str, Any] = {}
+    if publisher is not None:
+        params["publisher"] = publisher
+    if version is not None:
+        params["version"] = version
+    return params or None
+
+
+def _version_scope(publisher: str | None, org_id: str | None) -> dict[str, Any] | None:
+    """Like :func:`_scope`, with the ``orgId`` a platform key names."""
+    params: dict[str, Any] = {}
+    if publisher is not None:
+        params["publisher"] = publisher
+    if org_id is not None:
+        params["orgId"] = org_id
+    return params or None
+
+
 class SchemasResource:
     def __init__(self, http: HttpClient) -> None:
         self._http = http
@@ -71,15 +90,18 @@ class SchemasResource:
         """Get the verification rules for a Type."""
         return self._http.get(f"/v1/schemas/{seg(type)}/rules", params=_scope(publisher))
 
-    def get_manifest(self, type: str, *, publisher: str | None = None) -> dict[str, Any]:
+    def get_manifest(
+        self, type: str, *, publisher: str | None = None, version: int | None = None
+    ) -> dict[str, Any]:
         """Get this Server's canonical manifest for a Type.
 
         Returns ``{"manifest": ..., "manifestDigest": ...}``, shaped exactly as
         ``import_()`` accepts: pass it whole to a peer's ``import_()`` and the
         peer's Server checks the digest. The bytes are JCS-canonicalized before
-        hashing, so the digest matches what a peer computes on import.
+        hashing, so the digest matches what a peer computes on import. Pass
+        ``version`` to export that registered version rather than the latest.
         """
-        return self._http.get(f"/v1/schemas/{seg(type)}/manifest", params=_scope(publisher))
+        return self._http.get(f"/v1/schemas/{seg(type)}/manifest", params=_manifest_params(publisher, version))
 
     def validate_completion(
         self, type: str, evidence: dict[str, Any], *, publisher: str | None = None
@@ -205,6 +227,34 @@ class SchemasResource:
             f"/v1/schemas/{seg(type)}/enable", json={}, params=_scope(publisher)
         )
 
+    def disable_version(
+        self, type: str, version: int, *, publisher: str | None = None, org_id: str | None = None
+    ) -> dict[str, Any]:
+        """Retire one version of a Type, leaving its other versions as they are.
+        A create that pins the version (``contract_version``) is refused; one
+        that omits it binds the highest ACTIVE version. Records already created
+        under it are unaffected. The retirement outlasts a type-level
+        :meth:`disable` and :meth:`enable`: only :meth:`enable_version` ends it.
+        Pin ``publisher`` on a type two publishers offer; platform keys name the
+        owning org with ``org_id``. Returns ``type``, ``version``, ``publisher``,
+        ``status``, ``versionDisabled``, ``typeStatus``, ``activeVersions`` and
+        ``defaultVersion``."""
+        return self._http.patch(
+            f"/v1/schemas/{seg(type)}/versions/{seg(str(version))}/disable",
+            json={},
+            params=_version_scope(publisher, org_id),
+        )
+
+    def enable_version(
+        self, type: str, version: int, *, publisher: str | None = None, org_id: str | None = None
+    ) -> dict[str, Any]:
+        """End the retirement :meth:`disable_version` made, so creates may pin the version again."""
+        return self._http.patch(
+            f"/v1/schemas/{seg(type)}/versions/{seg(str(version))}/enable",
+            json={},
+            params=_version_scope(publisher, org_id),
+        )
+
 
 class AsyncSchemasResource:
     def __init__(self, http: AsyncHttpClient) -> None:
@@ -224,9 +274,13 @@ class AsyncSchemasResource:
     async def get_rules(self, type: str, *, publisher: str | None = None) -> dict[str, Any]:
         return await self._http.get(f"/v1/schemas/{seg(type)}/rules", params=_scope(publisher))
 
-    async def get_manifest(self, type: str, *, publisher: str | None = None) -> dict[str, Any]:
+    async def get_manifest(
+        self, type: str, *, publisher: str | None = None, version: int | None = None
+    ) -> dict[str, Any]:
         """See the sync ``get_manifest`` docstring."""
-        return await self._http.get(f"/v1/schemas/{seg(type)}/manifest", params=_scope(publisher))
+        return await self._http.get(
+            f"/v1/schemas/{seg(type)}/manifest", params=_manifest_params(publisher, version)
+        )
 
     async def validate_completion(
         self, type: str, evidence: dict[str, Any], *, publisher: str | None = None
@@ -299,4 +353,23 @@ class AsyncSchemasResource:
     async def enable(self, type: str, *, publisher: str | None = None) -> dict[str, Any]:
         return await self._http.patch(
             f"/v1/schemas/{seg(type)}/enable", json={}, params=_scope(publisher)
+        )
+
+    async def disable_version(
+        self, type: str, version: int, *, publisher: str | None = None, org_id: str | None = None
+    ) -> dict[str, Any]:
+        """See the sync ``disable_version`` docstring."""
+        return await self._http.patch(
+            f"/v1/schemas/{seg(type)}/versions/{seg(str(version))}/disable",
+            json={},
+            params=_version_scope(publisher, org_id),
+        )
+
+    async def enable_version(
+        self, type: str, version: int, *, publisher: str | None = None, org_id: str | None = None
+    ) -> dict[str, Any]:
+        return await self._http.patch(
+            f"/v1/schemas/{seg(type)}/versions/{seg(str(version))}/enable",
+            json={},
+            params=_version_scope(publisher, org_id),
         )

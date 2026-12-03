@@ -21,6 +21,17 @@ from agledger._http import AsyncHttpClient, HttpClient
 from agledger._paths import seg
 
 
+def _checkpoint_params(tree_size: int | None, limit: int | None, cursor: str | None) -> dict[str, Any]:
+    params: dict[str, Any] = {}
+    if tree_size is not None:
+        params["treeSize"] = tree_size
+    if limit is not None:
+        params["limit"] = limit
+    if cursor is not None:
+        params["cursor"] = cursor
+    return params
+
+
 class ScittEntriesResource:
     def __init__(self, http: HttpClient) -> None:
         self._http = http
@@ -83,6 +94,26 @@ class ScittResource:
         covers a canonical input prefixed by ``logId``. Returns JSON."""
         return self._http.get("/v1/scitt/checkpoint")
 
+    def list_checkpoints(
+        self, *, tree_size: int | None = None, limit: int | None = None, cursor: str | None = None
+    ) -> dict[str, Any]:
+        """List the signed tree heads the org's log has published, oldest first:
+        one per tree size each registration reached, plus one per size and key
+        that :meth:`get_checkpoint` signed. ``tree_size`` narrows to the heads
+        at one size, which is how a monitor fetches the head at a past size to
+        check a consistency proof against. Keyset-paged: returns the page
+        envelope (``data``, ``hasMore``, ``nextCursor``)."""
+        return self._http.get_page("/v1/scitt/checkpoints", params=_checkpoint_params(tree_size, limit, cursor))
+
+    def get_consistency_proof(self, *, first: int, second: int) -> dict[str, Any]:
+        """Fetch the RFC 9162 section 2.1.4 consistency proof that the tree of
+        size ``first`` is a prefix of the tree of size ``second``, for a monitor
+        holding two signed heads. Needs ``0 < first <= second <=`` the current
+        tree size. Verify ``consistencyPath`` against the ``rootHex`` of the
+        heads you hold (:meth:`list_checkpoints`), not against the roots in the
+        response."""
+        return self._http.get("/v1/scitt/consistency-proof", params={"first": first, "second": second})
+
 
 class AsyncScittEntriesResource:
     def __init__(self, http: AsyncHttpClient) -> None:
@@ -133,3 +164,17 @@ class AsyncScittResource:
         """Fetch the org's signed SCITT log checkpoint (tree head). The signature
         covers a canonical input prefixed by ``logId``. Returns JSON."""
         return await self._http.get("/v1/scitt/checkpoint")
+
+    async def list_checkpoints(
+        self, *, tree_size: int | None = None, limit: int | None = None, cursor: str | None = None
+    ) -> dict[str, Any]:
+        """See the sync ``list_checkpoints`` docstring."""
+        return await self._http.get_page(
+            "/v1/scitt/checkpoints", params=_checkpoint_params(tree_size, limit, cursor)
+        )
+
+    async def get_consistency_proof(self, *, first: int, second: int) -> dict[str, Any]:
+        """See the sync ``get_consistency_proof`` docstring."""
+        return await self._http.get(
+            "/v1/scitt/consistency-proof", params={"first": first, "second": second}
+        )

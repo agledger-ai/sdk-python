@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agledger._http import AsyncHttpClient, HttpClient
+from agledger._http import AsyncHttpClient, HttpClient, on_behalf_of_headers
 from agledger._paths import seg
 from agledger.types import (
     Dispute,
@@ -51,12 +51,15 @@ class DisputesResource:
         raw["data"] = [Dispute.model_validate(d) for d in raw.get("data", [])]
         return Page[Dispute].model_validate(raw)
 
-    def create(self, record_id: str, *, grounds: DisputeGrounds, context: str | None = None) -> Dispute:
-        """Initiate a dispute on a Record. Returns the dispute object (from the create envelope)."""
+    def create(self, record_id: str, *, grounds: DisputeGrounds, context: str | None = None, on_behalf_of: str | None = None) -> Dispute:
+        """Initiate a dispute on a Record. Returns the dispute object (from the create envelope).
+
+        ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on
+        ``records.create``."""
         body: dict[str, Any] = {"grounds": grounds}
         if context is not None:
             body["context"] = context
-        response = self._http.post(f"/v1/records/{seg(record_id)}/dispute", json=body)
+        response = self._http.post(f"/v1/records/{seg(record_id)}/dispute", json=body, headers=on_behalf_of_headers(on_behalf_of))
         # The create 201 is a { dispute, autoReadjudication } envelope. Read the
         # envelope through ``client.request()`` when you need the
         # auto-readjudication result alongside the dispute: ``autoResolved``,
@@ -76,6 +79,7 @@ class DisputesResource:
         *,
         outcome: DisputeOutcome,
         rationale: str | None = None,
+        on_behalf_of: str | None = None,
     ) -> Dispute:
         """Render the outcome on a dispute. The dispute id goes in the path, not
         the record id.
@@ -93,6 +97,9 @@ class DisputesResource:
         :class:`~agledger.UnprocessableError` carrying ``currentState`` and
         ``allowedActions``.
 
+        ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on
+        ``records.create``.
+
         The rendering is the caller's: AGLedger holds and serves the signed
         decision and never makes it. Authorized for the principal of the
         disputed record, or an org admin.
@@ -100,12 +107,16 @@ class DisputesResource:
         body: dict[str, Any] = {"outcome": outcome}
         if rationale is not None:
             body["rationale"] = rationale
-        return Dispute.model_validate(self._http.post(f"/v1/disputes/{seg(dispute_id)}/resolve", json=body))
+        return Dispute.model_validate(self._http.post(f"/v1/disputes/{seg(dispute_id)}/resolve", json=body, headers=on_behalf_of_headers(on_behalf_of)))
 
-    def withdraw(self, record_id: str, reason: str | None = None) -> Dispute:
+    def withdraw(
+        self, record_id: str, reason: str | None = None, *, on_behalf_of: str | None = None
+    ) -> Dispute:
         """Withdraw an open dispute. Optional ``reason`` is recorded in the audit trail."""
         body = {"reason": reason} if reason else {}
-        return Dispute.model_validate(self._http.post(f"/v1/records/{seg(record_id)}/dispute/withdraw", json=body))
+        return Dispute.model_validate(self._http.post(
+                f"/v1/records/{seg(record_id)}/dispute/withdraw", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            ))
 
     def submit_evidence(
         self,
@@ -113,11 +124,13 @@ class DisputesResource:
         *,
         evidence_type: EvidenceType,
         payload: dict[str, Any],
+        on_behalf_of: str | None = None,
     ) -> dict[str, Any]:
         """Submit additional evidence for a dispute."""
         return self._http.post(
             f"/v1/records/{seg(record_id)}/dispute/evidence",
             json={"evidenceType": evidence_type, "payload": payload},
+            headers=on_behalf_of_headers(on_behalf_of),
         )
 
 
@@ -145,11 +158,11 @@ class AsyncDisputesResource:
         raw["data"] = [Dispute.model_validate(d) for d in raw.get("data", [])]
         return Page[Dispute].model_validate(raw)
 
-    async def create(self, record_id: str, *, grounds: DisputeGrounds, context: str | None = None) -> Dispute:
+    async def create(self, record_id: str, *, grounds: DisputeGrounds, context: str | None = None, on_behalf_of: str | None = None) -> Dispute:
         body: dict[str, Any] = {"grounds": grounds}
         if context is not None:
             body["context"] = context
-        response = await self._http.post(f"/v1/records/{seg(record_id)}/dispute", json=body)
+        response = await self._http.post(f"/v1/records/{seg(record_id)}/dispute", json=body, headers=on_behalf_of_headers(on_behalf_of))
         # The create 201 is a { dispute, autoReadjudication } envelope.
         if isinstance(response, dict) and "dispute" in response:
             return Dispute.model_validate(response["dispute"])
@@ -164,6 +177,7 @@ class AsyncDisputesResource:
         *,
         outcome: DisputeOutcome,
         rationale: str | None = None,
+        on_behalf_of: str | None = None,
     ) -> Dispute:
         """Render the outcome on a dispute. The dispute id goes in the path, not
         the record id."""
@@ -171,13 +185,17 @@ class AsyncDisputesResource:
         if rationale is not None:
             body["rationale"] = rationale
         return Dispute.model_validate(
-            await self._http.post(f"/v1/disputes/{seg(dispute_id)}/resolve", json=body)
+            await self._http.post(f"/v1/disputes/{seg(dispute_id)}/resolve", json=body, headers=on_behalf_of_headers(on_behalf_of))
         )
 
-    async def withdraw(self, record_id: str, reason: str | None = None) -> Dispute:
+    async def withdraw(
+        self, record_id: str, reason: str | None = None, *, on_behalf_of: str | None = None
+    ) -> Dispute:
         """Withdraw an open dispute. Optional ``reason`` is recorded in the audit trail."""
         body = {"reason": reason} if reason else {}
-        return Dispute.model_validate(await self._http.post(f"/v1/records/{seg(record_id)}/dispute/withdraw", json=body))
+        return Dispute.model_validate(await self._http.post(
+                f"/v1/records/{seg(record_id)}/dispute/withdraw", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            ))
 
     async def submit_evidence(
         self,
@@ -185,8 +203,10 @@ class AsyncDisputesResource:
         *,
         evidence_type: EvidenceType,
         payload: dict[str, Any],
+        on_behalf_of: str | None = None,
     ) -> dict[str, Any]:
         return await self._http.post(
             f"/v1/records/{seg(record_id)}/dispute/evidence",
             json={"evidenceType": evidence_type, "payload": payload},
+            headers=on_behalf_of_headers(on_behalf_of),
         )

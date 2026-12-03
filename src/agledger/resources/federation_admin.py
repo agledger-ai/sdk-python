@@ -16,6 +16,10 @@ def _peering_token_body(peer_hub_id: str, bound_org_id: str, label: str | None) 
     return body
 
 
+def _reason(reason: str | None) -> dict[str, Any]:
+    return {} if reason is None else {"reason": reason}
+
+
 class FederationAdminResource:
     """Federation admin operations (API key auth, admin:system scope)."""
 
@@ -80,7 +84,8 @@ class FederationAdminResource:
         long a message has been stuck is readable without diffing two listings.
         ``attempts``, ``lastAttemptedAt`` and ``lastError`` (at most 500
         characters) are read from the leg's delivery row, and are ``None`` when
-        this Server holds no delivery row for the leg the job names."""
+        this Server holds no delivery row for the leg the job names. Filter by
+        ``peerHubId`` and ``recordId``."""
         return self._http.get_page("/federation/v1/admin/dlq", params=params)
 
     def recover_dlq(self, **params: Any) -> dict[str, Any]:
@@ -93,7 +98,10 @@ class FederationAdminResource:
         ``recovered: 0``; the number a real call would try to replay is in
         ``inspected``, and ``inspected: 0`` means nothing is eligible. This is
         also the only call that moves a leg the background sweep abandoned at
-        its 24-hour horizon, for any leg that first failed within 30 days."""
+        its 24-hour horizon, for any leg that first failed within 30 days.
+        ``peerHubId`` and ``recordId`` narrow the replay to one peer or record;
+        ``superseded`` in the result counts jobs a newer dispatch of the same
+        leg replaced."""
         return self._http.post("/federation/v1/admin/dlq/recover", json=params)
 
     def get_instance(self) -> dict[str, Any]:
@@ -101,6 +109,57 @@ class FederationAdminResource:
         a peer's ``peerHubId``), ``signingPublicKey``, and ``configured``, which
         is true only when a handshake can complete."""
         return self._http.get("/federation/v1/admin/instance")
+
+    def get_dlq_entry(self, dlq_id: str) -> dict[str, Any]:
+        """Read one dead-lettered outbound job by id: its leg's attempts and last
+        error, whether it still waits, and once settled what settled it."""
+        return self._http.get(f"/federation/v1/admin/dlq/{seg(dlq_id)}")
+
+    def discard_dlq(self, dlq_id: str, *, reason: str | None = None) -> dict[str, Any]:
+        """Rule one dead-lettered job out of delivery. The legs it names are given
+        up with reason ``operator_discarded``, a signed
+        ``FEDERATION_DELIVERY_FAILED`` entry with ``abandoned: true`` goes on the
+        record's chain, and the entry leaves the DLQ. ``reason`` is optional (max
+        500 characters)."""
+        return self._http.post(f"/federation/v1/admin/dlq/{seg(dlq_id)}/discard", json=_reason(reason))
+
+    def list_legs(self, **params: Any) -> dict[str, Any]:
+        """List outbound legs that did not reach their peer (one record, one peer,
+        one kind), oldest first: legs out of retries, legs the peer refused for
+        good, legs dropped with a revoked peer, expired signals and given-up dead
+        letters. Filter by ``peerHubId``, ``recordId``, ``kind`` and ``reason``.
+        ``total`` is the unfiltered count."""
+        return self._http.get_page("/federation/v1/admin/legs", params=params)
+
+    def list_peer_records(self, peer_hub_id: str, **params: Any) -> dict[str, Any]:
+        """List what this Server shared with one peer: every leg it wrote for it,
+        with its delivery status, oldest first. Filter by ``status``, ``kind``
+        and ``recordId``. A record with no leg here was never sent to the peer."""
+        return self._http.get_page(
+            f"/federation/v1/admin/peers/{seg(peer_hub_id)}/records", params=params
+        )
+
+    def pause_peer(self, peer_hub_id: str, *, reason: str | None = None) -> FederationPeer:
+        """Hold outbound delivery to an active peer, for maintenance on either
+        side. Held legs spend no retries and do not dead-letter. ``reason`` is
+        optional (max 500 characters). End it with :meth:`resume_peer`."""
+        return FederationPeer.model_validate(
+            self._http.post(f"/federation/v1/admin/peers/{seg(peer_hub_id)}/pause", json=_reason(reason))
+        )
+
+    def resume_peer(self, peer_hub_id: str) -> FederationPeer:
+        """End a pause. Held legs are delivered within about 300 seconds, each
+        record's in its original order. Only a paused peer can be resumed."""
+        return FederationPeer.model_validate(
+            self._http.post(f"/federation/v1/admin/peers/{seg(peer_hub_id)}/resume", json={})
+        )
+
+    def resend_to_peer(self, peer_hub_id: str, **params: Any) -> dict[str, Any]:
+        """Re-send to one active or paused peer what each record it is owed holds
+        now and the peer does not: the current status, the latest Settlement
+        Signal and the latest dispute. ``dryRun=True`` lists what would be sent.
+        Other params: ``recordId``, ``limit``, ``since``; page with ``cursor``."""
+        return self._http.post(f"/federation/v1/admin/peers/{seg(peer_hub_id)}/resend", json=params)
 
 
 class AsyncFederationAdminResource:
@@ -143,3 +202,30 @@ class AsyncFederationAdminResource:
 
     async def get_instance(self) -> dict[str, Any]:
         return await self._http.get("/federation/v1/admin/instance")
+
+    async def get_dlq_entry(self, dlq_id: str) -> dict[str, Any]:
+        return await self._http.get(f"/federation/v1/admin/dlq/{seg(dlq_id)}")
+
+    async def discard_dlq(self, dlq_id: str, *, reason: str | None = None) -> dict[str, Any]:
+        return await self._http.post(f"/federation/v1/admin/dlq/{seg(dlq_id)}/discard", json=_reason(reason))
+
+    async def list_legs(self, **params: Any) -> dict[str, Any]:
+        return await self._http.get_page("/federation/v1/admin/legs", params=params)
+
+    async def list_peer_records(self, peer_hub_id: str, **params: Any) -> dict[str, Any]:
+        return await self._http.get_page(
+            f"/federation/v1/admin/peers/{seg(peer_hub_id)}/records", params=params
+        )
+
+    async def pause_peer(self, peer_hub_id: str, *, reason: str | None = None) -> FederationPeer:
+        return FederationPeer.model_validate(
+            await self._http.post(f"/federation/v1/admin/peers/{seg(peer_hub_id)}/pause", json=_reason(reason))
+        )
+
+    async def resume_peer(self, peer_hub_id: str) -> FederationPeer:
+        return FederationPeer.model_validate(
+            await self._http.post(f"/federation/v1/admin/peers/{seg(peer_hub_id)}/resume", json={})
+        )
+
+    async def resend_to_peer(self, peer_hub_id: str, **params: Any) -> dict[str, Any]:
+        return await self._http.post(f"/federation/v1/admin/peers/{seg(peer_hub_id)}/resend", json=params)

@@ -78,6 +78,105 @@ RecordTransitionAction = Literal["register", "propose", "activate", "cancel"]
 
 OperatingMode = Literal["cleartext", "encrypted"]
 GateMode = Literal["auto", "principal"]
+PerformerResponseKind = Literal["ACKNOWLEDGED", "CONTESTED"]
+"""What a performer answers to a notarized Record (``performer_response``)."""
+RecordSchemaBinding = (
+    Literal["not_checked", "not_signed", "schema_ref_drift", "verified"] | str
+)
+"""Whether a Record's signed ``schemaRef`` still matches the registration it
+names: ``verified``; ``not_signed`` (the chain carries no ``schemaRef``);
+``not_checked``; or ``schema_ref_drift`` (the registration no longer matches
+what was signed)."""
+AuditEntryContentBinding = (
+    Literal[
+        "content_field_drift",
+        "content_hash_mismatch",
+        "content_row_missing",
+        "content_row_record_mismatch",
+        "not_checked",
+        "unbound",
+        "verified",
+    ]
+    | str
+)
+"""Per-entry content binding on an audit export: whether the content row (an AI
+impact assessment or compliance record) an entry signs a hash of still matches
+it. ``unbound``: the entry signs no content hash."""
+CheckpointCoverage = (
+    Literal["chain_short_of_checkpoint", "no_checkpoint", "tip_covered", "tip_uncovered"] | str
+)
+"""Whether the newest signed checkpoint covers the tip of a chain
+(``checkpointEvidence.coverage``)."""
+EphemeralCertRevocationReason = (
+    Literal[
+        "account_deactivated",
+        "agent_certs_revoked",
+        "cert_revoked",
+        "issuer_certs_revoked",
+        "provisioning_prune",
+        "signing_key_retired",
+    ]
+    | str
+)
+"""Why an ephemeral cert was revoked."""
+EphemeralCertStatus = Literal["active", "expired", "revoked"] | str
+"""A row of ``admin.list_ephemeral_certs()``: ``active``, ``expired`` or ``revoked``."""
+FederationDlqState = (
+    Literal["abandoned", "completed", "discarded", "recovered", "requeued", "superseded", "waiting"]
+    | str
+)
+"""Where a federation outbound DLQ entry stands, as ``federation_admin.get_dlq_entry()`` reads it."""
+FederationLegReason = (
+    Literal[
+        "co_sign_peer_terminal_reject",
+        "dlq_retention",
+        "operator_discarded",
+        "peer_holds_terminal",
+        "peer_inactive",
+        "peer_not_applied",
+        "peer_not_found",
+        "peer_terminal_reject",
+        "retry_exhausted",
+        "signal_expired",
+        "stale_dispatch",
+        "superseded",
+        "unrecorded",
+    ]
+    | str
+)
+"""Why a federation leg failed for good."""
+FederationPeerInboundKind = (
+    Literal["co-sign-request", "dispute", "other", "signal", "state-transition"] | str
+)
+"""The kind of the last message a peer sent this Server."""
+FederationResendBasis = Literal["expired_signal", "failed_leg", "missing_leg", "stale_leg"] | str
+"""Why ``federation_admin.resend_to_peer()`` considered a record."""
+FederationResendOutcome = Literal["pending_recovery", "sent", "skipped", "would_send"] | str
+"""What ``federation_admin.resend_to_peer()`` did with one record."""
+FederationResendSkipReason = (
+    Literal[
+        "leg_in_flight",
+        "no_local_identity",
+        "not_owned",
+        "not_published",
+        "not_shared",
+        "nothing_to_send",
+        "org_deactivated_at_publish",
+        "peer_not_active",
+        "record_not_found",
+        "share_off_at_publish",
+        "superseded",
+        "up_to_date",
+    ]
+    | str
+)
+"""Why ``federation_admin.resend_to_peer()`` skipped a record."""
+FederationResendEntitledSource = Literal["operator", "peer_history"] | str
+"""Where the entitlement window of a resend starts: the operator's ``since``, or the peer's own history."""
+BackupStatus = Literal["none", "not_assessed", "ok", "stale", "unread"] | str
+"""Backup health on ``admin.get_ops_summary()`` and ``get_system_health()``."""
+BackupSource = Literal["compose", "helm_cronjob", "helm_pre_upgrade"] | str
+"""Which mechanism wrote the newest database backup."""
 VaultCheckpointChain = Literal["record", "schema", "admin"] | str
 """Which chain a vault checkpoint anchors (API v1.3.4). All three are the
 same signed-checkpoint construction over a different chain; only ``record`` is
@@ -459,6 +558,12 @@ class RecordIntegrity(BaseModel):
     so on a record whose chain asserts no outcome (a dispute-overturned one)
     ``verified is True`` is silent about the served ``verdict``. Read this before
     treating a clean ``verified`` as covering the field you care about."""
+    content_binding: dict[str, int] = Field(alias="contentBinding")
+    """How many chain entries that carry a content row (an AI impact assessment
+    or a compliance record) are bound to it by a signed content hash
+    (``verified``) and how many are not (``unbound``)."""
+    schema_binding: RecordSchemaBinding = Field(alias="schemaBinding")
+    """Whether the Record's signed ``schemaRef`` still matches the registration it names."""
 
 
 RecordFederationStatus = Literal["pending", "delivered", "partial", "failed", "inbound"]
@@ -466,6 +571,31 @@ RecordFederationStatus = Literal["pending", "delivered", "partial", "failed", "i
 federation (``pending``, ``delivered``, ``partial``, ``failed``), or
 ``inbound`` on a Record received from a peer. Fields that carry it add
 ``| str`` so a status a newer Server adds parses instead of raising."""
+
+
+class RecordPerformerResponse(BaseModel):
+    """The performer's latest answer to a notarized Record."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    response: PerformerResponseKind
+    statement: str | None
+    responded_at: str = Field(alias="respondedAt")
+
+
+class RecordPerformerDecline(BaseModel):
+    """A performer's hand-back of a Record (``records.decline()``)."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    declined_from: RecordStatus = Field(alias="declinedFrom")
+    """The status the Record held when the performer declined it."""
+    reason: str | None
+    declined_at: str = Field(alias="declinedAt")
 
 
 class _RecordRowFields(BaseModel):
@@ -482,6 +612,16 @@ class _RecordRowFields(BaseModel):
     """Org that owns this Record."""
     performer_agent_id: str | None = Field(None, alias="performerAgentId")
     """Agent assigned as performer, or null if unassigned."""
+    performer_response: RecordPerformerResponse | None = Field(
+        None, alias="performerResponse"
+    )
+    """The performer's latest answer to a notarized Record
+    (``records.performer_response()``), or None while it has given none."""
+    performer_decline: RecordPerformerDecline | None = Field(
+        None, alias="performerDecline"
+    )
+    """Set when the performer handed the Record back (``records.decline()``):
+    the status it was declined from, the reason and the instant."""
     principal_agent_id: str | None = Field(None, alias="principalAgentId")
     """Agent ID of the principal."""
     created_by_key_id: str | None = Field(None, alias="createdByKeyId")
@@ -1149,6 +1289,10 @@ WebhookEventType = (
         "record.federation_cancelled",
         "record.federation_expired",
         "record.federation_proposal_rejected",
+        "record.federation_declined",
+        # Performer hands work back, or answers a notarized record
+        "record.declined",
+        "record.performer_responded",
         # Entity references
         "record.reference_added",
         "agent.reference_added",
@@ -1215,6 +1359,10 @@ EventType = Literal[
     "record.federation_cancelled",
     "record.federation_expired",
     "record.federation_proposal_rejected",
+    "record.federation_declined",
+    # Performer hands work back, or answers a notarized record
+    "record.declined",
+    "record.performer_responded",
     # Entity references
     "record.reference_added",
     "agent.reference_added",
@@ -1254,6 +1402,8 @@ class Webhook(BaseModel):
     delivered ONLY for the listed types (fail-closed). ``None`` = no filter."""
     is_active: bool = Field(alias="isActive")
     is_paused: bool | None = Field(None, alias="isPaused")
+    owner_deactivated: bool | None = Field(None, alias="ownerDeactivated")
+    """True when the agent or org that owns the subscription was deactivated, which stops its deliveries."""
     format: str = "standard"
     signing_alg: WebhookSigningAlg | str | None = Field(None, alias="signingAlg")
     """Delivery signing scheme: ``hmac`` (shared secret), or RFC 9421 under the
@@ -1501,6 +1651,14 @@ AuditChainIntegrityReasonCode = (
         # does not verify as a set, so every offline verifier fails it. A vault
         # scan's keyRegistry block names each finding and its remedy.
         "signing_key_material_invalid",
+        # Content bindings: an entry that signs a content hash for a row (an AI
+        # impact assessment or compliance record), and a signed schemaRef.
+        "content_field_drift",
+        "content_hash_mismatch",
+        "content_row_missing",
+        "content_row_record_mismatch",
+        "content_row_unsigned",
+        "schema_ref_drift",
     ]
     | str
 )
@@ -1540,6 +1698,14 @@ AuditChainFailureCode = (
         "signing_key_unanchored",
         "unsupported_algorithm",
         "signing_key_distrusted",
+        # Content bindings: an entry that signs a content hash for a row (an AI
+        # impact assessment or compliance record), and a signed schemaRef.
+        "content_field_drift",
+        "content_hash_mismatch",
+        "content_row_missing",
+        "content_row_record_mismatch",
+        "content_row_unsigned",
+        "schema_ref_drift",
     ]
     | str
 )
@@ -1561,6 +1727,20 @@ class AuditChainIntegrityDetail(BaseModel):
     expected_payload_hash: str | None = Field(None, alias="expectedPayloadHash")
     actual_payload_hash: str | None = Field(None, alias="actualPayloadHash")
     failure: AuditChainFailureCode | None = None
+    content_row_id: str | None = Field(None, alias="contentRowId")
+    """On a content-binding failure: the row's id, or None when the row is missing."""
+    content_row_kind: Literal["ai_impact_assessment", "compliance_record"] | None = Field(
+        None, alias="contentRowKind"
+    )
+    """On a content-binding failure: which kind of content row the entry names."""
+    content_row_record_id: str | None = Field(None, alias="contentRowRecordId")
+    """On a content-binding failure: the Record the content row belongs to."""
+    drift_fields: list[str] | None = Field(None, alias="driftFields")
+    """On ``content_field_drift``: the fields of the row that differ from the signed content."""
+    signed_content_hash: str | None = Field(None, alias="signedContentHash")
+    """On a content-binding failure: the content hash the entry signs."""
+    stored_content_hash: str | None = Field(None, alias="storedContentHash")
+    """On a content-binding failure: the hash the stored row hashes to, None when none is stored."""
 
 
 class AuditSignatureCoverage(BaseModel):
@@ -1633,6 +1813,16 @@ class AuditExportMetadata(BaseModel):
     anchored_from: str | None = Field(None, alias="anchoredFrom")
     """``sha256:<hex>`` of the SPKI of the key the exporting Server signs with,
     to compare against a pin taken out of band. Never a substitute for one."""
+    schema_binding: RecordSchemaBinding | None = Field(None, alias="schemaBinding")
+    """Whether the Record's signed ``schemaRef`` still matches the registration it names."""
+    schema_ref: dict[str, str] | None = Field(None, alias="schemaRef")
+    """The registration the creation entry signs (``publisher``, ``type``,
+    ``version``, ``manifestDigest``; a field the Server could not resolve is
+    absent), or None when it signs none."""
+    checkpoint_evidence: dict[str, Any] | None = Field(None, alias="checkpointEvidence")
+    """The signed checkpoint and external anchor covering this chain, and how
+    far they reach: ``coverage`` is a :data:`CheckpointCoverage`, and
+    ``uncoveredEntries`` counts the entries after the newest checkpoint."""
 
 
 class VaultCheckpoint(BaseModel):
@@ -1769,8 +1959,11 @@ class OrgAdminRead(BaseModel):
     id: str
     org_id: str = Field(alias="orgId")
     record_id: str = Field(alias="recordId")
-    caller_key_id: str = Field(alias="callerKeyId")
-    """API key that performed the read."""
+    caller_key_id: str | None = Field(alias="callerKeyId")
+    """API key that performed the read. None when the caller authenticated with
+    an OIDC bearer, which has no key: ``caller_oidc`` names it then."""
+    caller_oidc: dict[str, str] | None = Field(None, alias="callerOidc")
+    """The OIDC identity (``iss``, ``sub``) that performed the read, None for an API-key caller."""
     read_at: str = Field(alias="readAt")
     read_context: str = Field(alias="readContext")
     """``interactive``, ``scheduled-job``, or ``export-batch:<uuid>``."""
@@ -2475,6 +2668,13 @@ class AccountProfile(BaseModel):
     """IP allowlist enforced on this key, or ``None`` when the key is unrestricted."""
     auth_type: str | None = Field(None, alias="authType")
     """Credential class: ``api_key`` (long-lived ``agl_`` key), ``ephemeral_cert`` (OIDC-bound short-lived signing cert, Mode 2), or ``oidc`` (direct OIDC bearer, Mode 1)."""
+    implied_scopes: list[str] | None = Field(None, alias="impliedScopes")
+    """Scopes the key holds through the Server's scope implications and not in
+    its stored list (``agents:manage`` implies ``agents:self``)."""
+    oidc_bearer: dict[str, Any] | None = Field(None, alias="oidcBearer")
+    """Present (non-null) only for ``oidc`` sessions: ``adminPrefixes`` (path
+    prefixes the bearer is taken on), ``routes`` (the other routes it can call)
+    and ``unusableScopes`` (scopes it holds that no route it is taken on requires)."""
     cert: dict[str, Any] | None = None
     """Present (non-null) only for ``ephemeral_cert`` sessions: the bound short-lived signing cert (``id``, ``thumbprint``, ``expiresAt``)."""
     oidc: dict[str, Any] | None = None
@@ -3064,7 +3264,7 @@ routes declare a strict enum. :data:`SettlementSignal` is the same set read off
 a response, open with ``| str``."""
 
 
-FederationPeerStatus = Literal["active", "revoked"] | str
+FederationPeerStatus = Literal["active", "paused", "revoked"] | str
 """``FederationPeer.status``. Pinned to a closed two-value enum at every spec
 site that serves it, including the ``status`` filter on the peer listing. A
 named module-level alias so the enum-parity guard
@@ -3072,11 +3272,11 @@ named module-level alias so the enum-parity guard
 protects a caller against a value a newer Server adds before this SDK names
 it.
 
-``suspended`` was a member and is gone: a peer is either taking messages or
-revoked, and there is no middle state to filter on."""
+``suspended`` was a member and is gone. ``paused`` is an operator's hold on
+outbound delivery (``federation_admin.pause_peer()``)."""
 
 
-FederationPeerStatusFilter = Literal["active", "revoked"]
+FederationPeerStatusFilter = Literal["active", "paused", "revoked"]
 """The peer statuses a status FILTER accepts, closed on purpose.
 
 :data:`FederationPeerStatus` keeps its ``| str`` tail so a status a newer Server
@@ -3121,6 +3321,16 @@ class FederationPeer(BaseModel):
     registered by the handshake: inbound messages verify under it while the row
     is active, and it is the ``wire.senderPublicKey`` a receipt seals. A row
     keeps one key for its life. Sent by a Server 2.2 or later."""
+    held_legs: int = Field(alias="heldLegs")
+    """Outbound legs held for this peer while it is paused."""
+    paused_at: str | None = Field(alias="pausedAt")
+    """When an operator paused the peer; None while it is not paused."""
+    paused_by: dict[str, str] | None = Field(alias="pausedBy")
+    """Who paused the peer: ``keyId`` and ``role``, plus ``oidcIss`` and ``oidcSub`` for an OIDC caller."""
+    pause_reason: str | None = Field(alias="pauseReason")
+    last_inbound_at: str | None = Field(alias="lastInboundAt")
+    """When the peer last sent this Server a message."""
+    last_inbound_kind: FederationPeerInboundKind | None = Field(alias="lastInboundKind")
 
 
 class PeerHandshakeResult(BaseModel):

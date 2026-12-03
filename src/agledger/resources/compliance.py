@@ -12,7 +12,12 @@ from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
 from agledger._errors import PaginationLimitError
-from agledger._http import DEFAULT_MAX_PAGES, AsyncHttpClient, HttpClient
+from agledger._http import (
+    DEFAULT_MAX_PAGES,
+    AsyncHttpClient,
+    HttpClient,
+    on_behalf_of_headers,
+)
 from agledger._paths import seg
 from agledger.types import (
     AiImpactAssessment,
@@ -89,15 +94,17 @@ class ComplianceResource:
         domain: EuAiActDomain | str,
         human_oversight: dict[str, Any] | None = None,
         testing_results: dict[str, Any] | None = None,
+        on_behalf_of: str | None = None,
     ) -> AiImpactAssessment:
-        """Create an AI impact assessment for a Record (EU AI Act)."""
+        """Create an AI impact assessment for a Record (EU AI Act). ``on_behalf_of``
+        is sent as the ``AGLedger-On-Behalf-Of`` header, as on ``records.create``."""
         body: dict[str, Any] = {"riskLevel": risk_level, "domain": domain}
         if human_oversight is not None:
             body["humanOversight"] = human_oversight
         if testing_results is not None:
             body["testingResults"] = testing_results
         return AiImpactAssessment.model_validate(
-            self._http.post(f"/v1/records/{seg(record_id)}/ai-impact-assessment", json=body)
+            self._http.post(f"/v1/records/{seg(record_id)}/ai-impact-assessment", json=body, headers=on_behalf_of_headers(on_behalf_of))
         )
 
     def get_assessment(self, record_id: str) -> AiImpactAssessment:
@@ -114,8 +121,10 @@ class ComplianceResource:
         attestation: dict[str, Any],
         attested_by: str,
         attested_at: str | None = None,
+        on_behalf_of: str | None = None,
     ) -> ComplianceRecord:
-        """Create a compliance record (attestation) for a Record."""
+        """Create a compliance record (attestation) for a Record. ``on_behalf_of`` is
+        sent as the ``AGLedger-On-Behalf-Of`` header, as on ``records.create``."""
         body: dict[str, Any] = {
             "recordType": record_type,
             "attestation": attestation,
@@ -124,7 +133,7 @@ class ComplianceResource:
         if attested_at is not None:
             body["attestedAt"] = attested_at
         return ComplianceRecord.model_validate(
-            self._http.post(f"/v1/records/{seg(record_id)}/compliance-records", json=body)
+            self._http.post(f"/v1/records/{seg(record_id)}/compliance-records", json=body, headers=on_behalf_of_headers(on_behalf_of))
         )
 
     def list_records(self, record_id: str, **params: Any) -> Page[dict[str, Any]]:
@@ -140,8 +149,38 @@ class ComplianceResource:
         )
 
     def export_audit_vault(self, **params: Any) -> dict[str, Any]:
-        """Export the entire audit vault (platform-wide; admin-only)."""
+        """Export the entire audit vault (platform-wide; admin-only), one page.
+
+        A page with ``heldBack: True`` stopped short of entries a long
+        transaction on the Server has not committed, and can come back empty
+        with ``hasMore: True``. That is not the end: wait ``retryAfterSeconds``
+        and send the same ``nextCursor`` again. :meth:`export_audit_vault_all`
+        does that for you and raises :class:`~agledger.StreamHeldBackError` when
+        the Server holds the stream back too long. A 503
+        ``STREAM_WATERMARK_UNAVAILABLE`` served no page: retry the same request.
+        """
         return self._http.get("/v1/audit-vault/export", params=params)
+
+    def export_audit_vault_all(
+        self, *, max_pages: int | None = None, **params: Any
+    ) -> Iterator[dict[str, Any]]:
+        """Auto-paginating walk over :meth:`export_audit_vault`: yields each
+        entry. On a held-back page (``heldBack: True``, possibly empty) it waits
+        ``retryAfterSeconds`` and resends the same cursor rather than ending the
+        walk, and raises :class:`~agledger.StreamHeldBackError` carrying the
+        cursor to resume from when the Server asks for more than 300 seconds or
+        holds the stream back 20 pages in a row."""
+        return self._http.paginate("/v1/audit-vault/export", params=params, max_pages=max_pages)
+
+    def export_schema_chain(self, **params: Any) -> dict[str, Any]:
+        """Export one org's schema-registry chain, paginated: the
+        ``SCHEMA_REGISTERED`` and ``SCHEMA_IMPORTED`` Signed Statements its
+        registrations wrote and the ``SCHEMA_DIGEST_MISMATCH`` entries for a
+        federation import the Server refused. ``serverWide=True`` exports the
+        chain of registrations that have no owning org instead. Platform keys
+        name ``orgId`` (or ``serverWide``); admin keys may omit it. Other params:
+        ``format`` (``json`` or ``ndjson``), ``cursor``, ``limit``."""
+        return self._http.get("/v1/audit-vault/schema-chain/export", params=params)
 
     def list_vault_checkpoints(
         self,
@@ -300,6 +339,7 @@ class AsyncComplianceResource:
         domain: EuAiActDomain | str,
         human_oversight: dict[str, Any] | None = None,
         testing_results: dict[str, Any] | None = None,
+        on_behalf_of: str | None = None,
     ) -> AiImpactAssessment:
         body: dict[str, Any] = {"riskLevel": risk_level, "domain": domain}
         if human_oversight is not None:
@@ -307,7 +347,7 @@ class AsyncComplianceResource:
         if testing_results is not None:
             body["testingResults"] = testing_results
         return AiImpactAssessment.model_validate(
-            await self._http.post(f"/v1/records/{seg(record_id)}/ai-impact-assessment", json=body)
+            await self._http.post(f"/v1/records/{seg(record_id)}/ai-impact-assessment", json=body, headers=on_behalf_of_headers(on_behalf_of))
         )
 
     async def get_assessment(self, record_id: str) -> AiImpactAssessment:
@@ -323,6 +363,7 @@ class AsyncComplianceResource:
         attestation: dict[str, Any],
         attested_by: str,
         attested_at: str | None = None,
+        on_behalf_of: str | None = None,
     ) -> ComplianceRecord:
         body: dict[str, Any] = {
             "recordType": record_type,
@@ -332,7 +373,7 @@ class AsyncComplianceResource:
         if attested_at is not None:
             body["attestedAt"] = attested_at
         return ComplianceRecord.model_validate(
-            await self._http.post(f"/v1/records/{seg(record_id)}/compliance-records", json=body)
+            await self._http.post(f"/v1/records/{seg(record_id)}/compliance-records", json=body, headers=on_behalf_of_headers(on_behalf_of))
         )
 
     async def list_records(self, record_id: str, **params: Any) -> Page[dict[str, Any]]:
@@ -346,7 +387,17 @@ class AsyncComplianceResource:
         )
 
     async def export_audit_vault(self, **params: Any) -> dict[str, Any]:
+        """See the sync ``export_audit_vault`` docstring."""
         return await self._http.get("/v1/audit-vault/export", params=params)
+
+    def export_audit_vault_all(
+        self, *, max_pages: int | None = None, **params: Any
+    ) -> AsyncIterator[dict[str, Any]]:
+        """See the sync ``export_audit_vault_all`` docstring."""
+        return self._http.paginate("/v1/audit-vault/export", params=params, max_pages=max_pages)
+
+    async def export_schema_chain(self, **params: Any) -> dict[str, Any]:
+        return await self._http.get("/v1/audit-vault/schema-chain/export", params=params)
 
     async def list_vault_checkpoints(
         self,

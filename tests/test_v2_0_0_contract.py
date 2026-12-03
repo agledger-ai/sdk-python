@@ -274,6 +274,8 @@ SPEC_CHAIN_INTEGRITY_REASON = {
     # An entry a VAULT_DISTRUSTED_KEYS key signed before a trusted key retired
     # it, and key material that does not verify as a set.
     "signing_key_distrusted", "signing_key_material_invalid",
+    "content_field_drift", "content_hash_mismatch", "content_row_missing",
+    "content_row_record_mismatch", "content_row_unsigned", "schema_ref_drift",
     # A checkpoint written outside its key's published window, and a run of
     # more accounted-for distrusted checkpoints than the Server walks past.
     "checkpoint_key_not_yet_active", "checkpoint_key_expired",
@@ -286,6 +288,8 @@ SPEC_CHAIN_FAILURE = {
     "previous_hash_mismatch", "signature_invalid", "signature_missing", "signing_key_drift",
     "signing_key_unknown", "signing_key_unpublished", "unsupported_algorithm",
     "signing_key_unanchored", "signing_key_distrusted",
+    "content_field_drift", "content_hash_mismatch", "content_row_missing",
+    "content_row_record_mismatch", "content_row_unsigned", "schema_ref_drift",
 }
 
 

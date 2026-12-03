@@ -467,6 +467,52 @@ class PaginationLimitError(AgledgerError):
         """Ceiling that was hit."""
 
 
+class StreamHeldBackError(AgledgerError):
+    """A walk of the bulk audit export (``GET /v1/audit-vault/export``) that the
+    Server keeps holding back.
+
+    A held-back page stopped short of entries a long transaction on the Server
+    database has not committed yet: the walk is not over, and sending the same
+    cursor again after ``retry_after_seconds`` resumes it with nothing skipped.
+    The auto-paginating walks do that themselves, and raise this error instead
+    of waiting when the Server asks for more than 300 seconds, or after 20
+    held-back pages in a row.
+
+    Every item yielded before the error is valid and complete up to the
+    held-back point. Resume later by passing :attr:`cursor` as the ``cursor``
+    param.
+    """
+
+    def __init__(
+        self,
+        path: str,
+        cursor: str | None,
+        retry_after_seconds: float,
+        held_back_pages: int,
+        items_yielded: int,
+    ) -> None:
+        resume = (
+            "Run the same walk again later."
+            if cursor is None
+            else f"Resume later with the same params and cursor={cursor}."
+        )
+        super().__init__(
+            f"GET {path} is held back by a long-running transaction on the Server "
+            f"(retryAfterSeconds {retry_after_seconds}, {held_back_pages} held-back page(s) "
+            f"in a row); the {items_yielded} item(s) yielded are complete up to that point. {resume}"
+        )
+        self.path = path
+        """Path being walked."""
+        self.cursor = cursor
+        """The cursor to resume from. None only when the first page was already held back with none."""
+        self.retry_after_seconds = retry_after_seconds
+        """Seconds the Server asked the caller to wait on the last held-back page."""
+        self.held_back_pages = held_back_pages
+        """Consecutive held-back pages seen."""
+        self.items_yielded = items_yielded
+        """Items yielded before stopping."""
+
+
 class SignatureVerificationError(Exception):
     """Raised when webhook signature verification fails."""
 

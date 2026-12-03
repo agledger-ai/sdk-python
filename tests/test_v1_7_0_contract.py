@@ -58,6 +58,8 @@ def test_integrity_says_which_fields_it_compared():
             "projectionChecked": True,
             "driftFields": [],
             "comparedFields": ["status", "type", "criteria"],
+            "contentBinding": {"verified": 0, "unbound": 7},
+            "schemaBinding": "not_signed",
         }))
     )
     row = _client().records.get("rec-1", integrity=True)

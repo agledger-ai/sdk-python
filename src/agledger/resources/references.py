@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
-from agledger._http import AsyncHttpClient, HttpClient
+from agledger._http import AsyncHttpClient, HttpClient, on_behalf_of_headers
 from agledger._paths import seg
 
 
@@ -48,9 +48,16 @@ class ReferencesResource:
             max_pages=max_pages,
         )
 
-    def add_record_references(self, record_id: str, references: list[dict[str, Any]]) -> dict[str, Any]:
-        """Add external references to a Record."""
-        return self._http.post(f"/v1/records/{seg(record_id)}/references", json={"references": references})
+    def add_record_references(
+        self, record_id: str, references: list[dict[str, Any]], *, on_behalf_of: str | None = None
+    ) -> dict[str, Any]:
+        """Add external references to a Record. ``on_behalf_of`` is sent as the
+        ``AGLedger-On-Behalf-Of`` header, as on ``records.create``."""
+        return self._http.post(
+            f"/v1/records/{seg(record_id)}/references",
+            json={"references": references},
+            headers=on_behalf_of_headers(on_behalf_of),
+        )
 
     def get_record_references(self, record_id: str) -> dict[str, Any]:
         """Get a Record's external references."""
@@ -95,8 +102,14 @@ class AsyncReferencesResource:
         ):
             yield item
 
-    async def add_record_references(self, record_id: str, references: list[dict[str, Any]]) -> dict[str, Any]:
-        return await self._http.post(f"/v1/records/{seg(record_id)}/references", json={"references": references})
+    async def add_record_references(
+        self, record_id: str, references: list[dict[str, Any]], *, on_behalf_of: str | None = None
+    ) -> dict[str, Any]:
+        return await self._http.post(
+            f"/v1/records/{seg(record_id)}/references",
+            json={"references": references},
+            headers=on_behalf_of_headers(on_behalf_of),
+        )
 
     async def get_record_references(self, record_id: str) -> dict[str, Any]:
         return await self._http.get(f"/v1/records/{seg(record_id)}/references")
