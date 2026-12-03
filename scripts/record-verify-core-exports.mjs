@@ -11,7 +11,7 @@
 // Re-record when verify-core's export walk changes, and say in the commit
 // which verify-core commit the results came from.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -40,6 +40,8 @@ function project(r) {
     agentSignatures: r.agentSignatures,
     evidenceBinding: r.evidenceBinding,
     unsignedProjectionFields: r.unsignedProjectionFields,
+    checkpointEvidence: r.checkpointEvidence,
+    receipts: r.receipts,
     keyTrust: {
       status: r.keyTrust.status,
       detail: r.keyTrust.detail,
@@ -120,6 +122,24 @@ for (const [id, c] of Object.entries(evidenceCases)) {
   evidence[id] = { ...c, trustAnchors, result: project(verifyAuditExport(doc, { trustAnchors })) };
 }
 
-const out = { verifyCore: `${pkg.version} @ ${sha}`, runs, distrust, evidence };
+// Exports carrying a checkpoint (built from a Server dump's own rows and
+// checkpoint) and Receipts (signed under a fixture key), each unedited and
+// with one thing broken, unpinned and, where the export names its anchor,
+// pinned on it. Built by the generator verify-core's tests mirror.
+const CHECKPOINT_DIR = join('tests', 'fixtures', 'evidence-3.0.0');
+const signedEvidence = {};
+for (const file of readdirSync(CHECKPOINT_DIR).filter((f) => f.endsWith('.json')).sort()) {
+  const doc = JSON.parse(readFileSync(join(CHECKPOINT_DIR, file), 'utf8'));
+  const anchoredFrom = doc.exportMetadata?.anchoredFrom;
+  for (const trustAnchors of typeof anchoredFrom === 'string' ? [null, [anchoredFrom]] : [null]) {
+    signedEvidence[`${file}${trustAnchors ? '|pinned' : ''}`] = {
+      file,
+      trustAnchors,
+      result: project(verifyAuditExport(doc, trustAnchors ? { trustAnchors } : {})),
+    };
+  }
+}
+
+const out = { verifyCore: `${pkg.version} @ ${sha}`, runs, distrust, evidence, signedEvidence };
 writeFileSync(join('tests', 'fixtures', 'verify-core-exports.json'), JSON.stringify(out, null, 1) + '\n');
 console.error(`recorded ${Object.keys(runs).length} runs from @agledger/verify-core ${out.verifyCore}`);

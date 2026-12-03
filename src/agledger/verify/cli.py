@@ -54,8 +54,10 @@ from agledger.verify.verify_dump import verify_dump
 from agledger.verify.verify_export import (
     AgentSignatureCounts,
     CheckApplicability,
+    CheckpointEvidenceReport,
     EntryCount,
     EvidenceBindingCounts,
+    ReceiptCounts,
     VerifyExportResult,
     build_agent_key_registry,
     verify_export,
@@ -579,6 +581,26 @@ def _entry_count_summary(count: EntryCount, held: int, supplied: int | None = No
     )
 
 
+def _checkpoint_summary(cp: CheckpointEvidenceReport) -> str:
+    """What the checkpoint the export embeds showed. Mirrors ``@agledger/verify``."""
+    if cp.state == "absent":
+        return "none embedded, so nothing signed holds the chain's length"
+    if cp.state == "verified":
+        return f"signed checkpoint at position {cp.position} verified; the chain is held to it"
+    if cp.state == "unsigned":
+        return f"unsigned checkpoint at position {cp.position}, written before the install began signing"
+    if cp.state == "accounted":
+        return f"checkpoint at position {cp.position} is signed by a key distrustedKeys sets aside; not evidence"
+    return f"checkpoint at position {cp.position} failed; see broken at"
+
+
+def _receipts_summary(r: ReceiptCounts) -> str:
+    """Receipts on a ``?receipts=true`` export. Mirrors ``@agledger/verify``."""
+    if r.present == 0:
+        return "none (an export taken with ?receipts=true carries them)"
+    return f"{r.verified}/{r.present} verified"
+
+
 def _checkpointed_chains_summary(checkpointed: int, chains: int) -> str:
     """How many chains a checkpoint holds the length of, and what the rest
     rest on. Mirrors ``checkpointedChainsSummary`` in ``@agledger/verify``."""
@@ -905,6 +927,11 @@ def _export_to_json(result: VerifyExportResult) -> dict[str, Any]:
             "expectedEntries": result.entry_count.expected_entries,
             "statedEntries": result.entry_count.stated_entries,
         },
+        "checkpointEvidence": {
+            "position": result.checkpoint_evidence.position,
+            "state": result.checkpoint_evidence.state,
+        },
+        "receipts": {"present": result.receipts.present, "verified": result.receipts.verified},
     }
     if result.broken_at is not None:
         out["brokenAt"] = {
@@ -942,6 +969,8 @@ def _format_export_text(
         f"  entries           : {result.verified_entries}/{result.total_entries} verified"
     )
     lines.append(f"  entry count       : {_entry_count_summary(result.entry_count, result.total_entries, expected_entry_count)}")
+    lines.append(f"  checkpoint        : {_checkpoint_summary(result.checkpoint_evidence)}")
+    lines.append(f"  receipts          : {_receipts_summary(result.receipts)}")
     cov = result.signature_coverage
     lines.append(
         f"  signature coverage: signed={cov.signed} unsigned={cov.unsigned} "

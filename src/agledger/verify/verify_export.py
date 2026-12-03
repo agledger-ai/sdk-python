@@ -411,6 +411,8 @@ def optional_checks_report(
     applied: set[str],
     walked: bool = False,
     entry_count: CheckApplicability | None = None,
+    checkpoint_evidence: CheckApplicability | None = None,
+    receipts: CheckApplicability | None = None,
 ) -> dict[str, CheckApplicability]:
     """The ``optionalChecks`` map for a set of checks that ran. With ``walked``
     (trust anchors were given), ``key_anchoring`` is ``not_checked`` rather
@@ -423,6 +425,10 @@ def optional_checks_report(
         out["key_anchoring"] = "not_checked"
     if entry_count is not None:
         out["entry_count"] = entry_count
+    if checkpoint_evidence is not None:
+        out["checkpoint_evidence"] = checkpoint_evidence
+    if receipts is not None:
+        out["receipts"] = receipts
     return out
 
 
@@ -445,6 +451,31 @@ class EvidenceBindingCounts:
     verified: int = 0
     client_hashed: int = 0
     failed: int = 0
+
+
+CheckpointState = Literal["verified", "unsigned", "accounted", "failed", "absent"]
+
+
+@dataclass
+class CheckpointEvidenceReport:
+    """What the checkpoint an export embeds showed. ``position`` is the
+    position it signs, or ``None`` when the export embeds none. ``state``:
+    ``verified`` (signed, its key resolved and its signature verified),
+    ``unsigned`` (written before signing began), ``accounted`` (signed by a key
+    ``distrusted_keys`` sets aside), ``failed`` or ``absent``. Mirrors
+    ``checkpointEvidence`` in ``@agledger/verify-core``."""
+
+    position: int | None = None
+    state: CheckpointState = "absent"
+
+
+@dataclass
+class ReceiptCounts:
+    """Receipts on a ``?receipts=true`` export: present vs verified. Mirrors
+    ``receipts`` in ``@agledger/verify-core``."""
+
+    present: int = 0
+    verified: int = 0
 
 
 @dataclass
@@ -475,12 +506,20 @@ class VerifyExportResult:
     #: Which input-gated checks ran on this export: ``payload_binding``,
     #: ``oidc_actor``, ``actor_attribution``, ``key_temporal``,
     #: ``agent_signature``, ``key_anchoring``, ``federation_wire``,
-    #: ``evidence_binding`` and ``entry_count`` (``applied`` when the chain's
-    #: length was held to a stated or supplied count). Mirrors ``optionalChecks`` in
+    #: ``evidence_binding``, ``entry_count`` (``applied`` when the chain's
+    #: length was held to a stated or supplied count), ``checkpoint_evidence``
+    #: (``applied`` when the export embeds a checkpoint and it was verified
+    #: against the chain) and ``receipts`` (``applied`` when the export carries
+    #: Receipts). Mirrors ``optionalChecks`` in
     #: ``@agledger/verify-core``, so a caller never mistakes "not checked here"
     #: for "checked and passed".
     optional_checks: dict[str, CheckApplicability] = field(
-        default_factory=lambda: {**_NO_OPTIONAL_CHECKS, "entry_count": "skipped_no_input"}
+        default_factory=lambda: {
+            **_NO_OPTIONAL_CHECKS,
+            "entry_count": "skipped_no_input",
+            "checkpoint_evidence": "skipped_no_input",
+            "receipts": "skipped_no_input",
+        }
     )
     #: Whether the keys were anchored, and to what. ``status == "no_anchor"``
     #: means no ``trust_anchors`` were given, and ``"no_anchored_signature"``
@@ -504,6 +543,14 @@ class VerifyExportResult:
     #: With both ``None`` the entry count is the file's own and is held to
     #: nothing. Mirrors ``entryCount`` in ``@agledger/verify-core``.
     entry_count: EntryCount = field(default_factory=lambda: EntryCount())
+    #: The checkpoint ``exportMetadata.checkpointEvidence`` embeds, held to the
+    #: chain the way a dump's checkpoint is. ``state == "absent"`` when the
+    #: export embeds none, which holds the chain to nothing signed. Mirrors
+    #: ``checkpointEvidence`` in ``@agledger/verify-core``.
+    checkpoint_evidence: CheckpointEvidenceReport = field(default_factory=lambda: CheckpointEvidenceReport())
+    #: Receipts on a ``?receipts=true`` export: present vs verified. Mirrors
+    #: ``receipts`` in ``@agledger/verify-core``.
+    receipts: ReceiptCounts = field(default_factory=lambda: ReceiptCounts())
     #: Set when a pinned run failed only because the pin reaches none of the
     #: export's keys (see :func:`~agledger.verify.key_statements.pin_not_met`).
     pin_not_met: bool = False
@@ -708,6 +755,25 @@ def verify_export(
         registry.trust_states(), trust, anchored_from if isinstance(anchored_from, str) else None
     )
 
+    # Imported here: the module imports this one.
+    from agledger.verify.export_evidence import (
+        receipt_of,
+        verify_export_checkpoint,
+        verify_export_receipts,
+    )
+
+    checkpoint_check, checkpoint_report, checkpoint_finding = verify_export_checkpoint(
+        meta.get("recordId"),
+        meta.get("checkpointEvidence"),
+        [(chain_row(e).chain_position, chain_row(e).payload_hash) for e in entries],
+        registry,
+        registry.signing_since,
+    )
+    receipts_check, receipt_counts, receipts_finding = verify_export_receipts(
+        [(chain_row(e).chain_position, chain_row(e).cose_sign1, receipt_of(e)) for e in entries],
+        registry,
+    )
+
     if len(entries) == 0:
         empty_count, _empty_finding, empty_applied = _stated_entry_count(meta, 0, expected_entry_count)
         return VerifyExportResult(
@@ -722,10 +788,14 @@ def verify_export(
                 set(),
                 walked=trust is not None,
                 entry_count="applied" if empty_applied else "skipped_no_input",
+                checkpoint_evidence=checkpoint_check,
+                receipts=receipts_check,
             ),
             key_trust=settle_key_trust(walk_report, 0),
             unsigned_projection_fields=_unsigned_projection_fields(export_data),
             entry_count=empty_count,
+            checkpoint_evidence=checkpoint_report,
+            receipts=receipt_counts,
         )
 
     # An entry's ``payload`` and ``entryType`` are what the binding check and
@@ -819,11 +889,13 @@ def verify_export(
     entry_count, count_finding, count_applied = _stated_entry_count(meta, len(sorted_entries), expected_entry_count)
     signed_id, id_finding = _signed_record_id(meta, entries)
     if broken_at is None:
-        broken_at = id_finding or count_finding
+        broken_at = id_finding or checkpoint_finding or count_finding or receipts_finding
     checks = optional_checks_report(
         applied | ({"agent_signature"} if agent_check[0] == "applied" else set()),
         walked=trust is not None,
         entry_count="applied" if count_applied else "skipped_no_input",
+        checkpoint_evidence=checkpoint_check,
+        receipts=receipts_check,
     )
     # A check some entry could not take part in is not a check that ran.
     if unbound_payload:
@@ -831,7 +903,14 @@ def verify_export(
     if unbound_federation:
         checks["federation_wire"] = "not_checked"
 
-    valid = verified == len(sorted_entries) and not key_trust.findings and count_finding is None and id_finding is None
+    valid = (
+        verified == len(sorted_entries)
+        and not key_trust.findings
+        and count_finding is None
+        and id_finding is None
+        and checkpoint_finding is None
+        and receipts_finding is None
+    )
 
     def passes_unpinned() -> bool:
         return verify_export(
@@ -862,6 +941,8 @@ def verify_export(
         key_trust=key_trust,
         unsigned_projection_fields=_unsigned_projection_fields(export_data),
         entry_count=entry_count,
+        checkpoint_evidence=checkpoint_report,
+        receipts=receipt_counts,
         pin_not_met=pin_not_met(valid, key_trust, passes_unpinned),
     )
 

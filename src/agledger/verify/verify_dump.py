@@ -52,6 +52,7 @@ from agledger.verify.federation_wire import (
     FederationWireCounts,
     build_federation_key_registry,
 )
+from agledger.verify.issuer_continuity import IssuerContinuity
 from agledger.verify.key_statements import (
     DistrustedKey,
     KeyTrust,
@@ -968,6 +969,7 @@ def verify_vault_chains(
         if len(failures) == failures_before:
             cert_keys_from_chain += _harvest_cert_keys(rows, results, agent_registry)
 
+    issuers = IssuerContinuity()
     previous_chain_key: str | None = None
     for seen, e in enumerate(entries, start=1):
         # Format gate: format 2.0 requires cose_sign1 on every vault row. A row
@@ -989,6 +991,7 @@ def verify_vault_chains(
             return report(0, seen)
         record_id = e.get("record_id")
         chain_key = _chain_key(e)
+        issuers.observe(chain_key, e)
         if previous_chain_key is not None and chain_key != previous_chain_key:
             close_chain(previous_chain_key)
         previous_chain_key = chain_key
@@ -1014,6 +1017,7 @@ def verify_vault_chains(
     # Checkpoints whose chain has no row left at all.
     for orphaned in checkpoints_by_chain.values():
         _verify_vault_checkpoints({}, orphaned, keys, failures, accounted_checkpoints)
+    failures.extend(issuers.findings() or [])
     return report(chain_count, len(entries))
 
 
@@ -1180,6 +1184,34 @@ def _check_leaf_signature(
     )
 
 
+def _reader_oidc_disagreement(leaf: Mapping[str, Any]) -> str | None:
+    """Where a read-log row's ``actor_oidc_iss`` / ``actor_oidc_sub`` differ
+    from the person its leaf signs (``predicate.on_behalf_of.oidc``), say how;
+    ``None`` when they agree, or when the dump predates the columns. A leaf
+    that signs no person matches only a row whose columns are both null.
+    Mirrors ``@agledger/verify``'s ``readerOidcDisagreement``."""
+    if "actor_oidc_iss" not in leaf and "actor_oidc_sub" not in leaf:
+        return None
+    claim = _decode_signed_claim(_envelope_bytes(leaf.get("cose_sign1")))
+    on_behalf_of = claim.predicate.get("on_behalf_of") if claim is not None else None
+    signed_oidc = cast("Mapping[str, Any]", on_behalf_of).get("oidc") if isinstance(on_behalf_of, Mapping) else None
+    signed = cast("Mapping[str, Any]", signed_oidc) if isinstance(signed_oidc, Mapping) else None
+    signed_iss = signed.get("iss") if signed is not None and isinstance(signed.get("iss"), str) else None
+    signed_sub = signed.get("sub") if signed is not None and isinstance(signed.get("sub"), str) else None
+    row_iss = leaf.get("actor_oidc_iss")
+    row_sub = leaf.get("actor_oidc_sub")
+    if strict_eq(row_iss, signed_iss) and strict_eq(row_sub, signed_sub):
+        return None
+
+    def shown(v: object) -> str:
+        return "null" if v is None else js_text(v)
+
+    return (
+        f"row actor_oidc_iss/sub ({shown(row_iss)}/{shown(row_sub)}) is not the person the leaf signs as "
+        f"predicate.on_behalf_of.oidc ({shown(signed_iss)}/{shown(signed_sub)})"
+    )
+
+
 def _verify_one_org_admin_reads_log(
     org_id: str,
     leaves: list[DumpRow],
@@ -1258,6 +1290,17 @@ def _verify_one_org_admin_reads_log(
         elif graded is not None:
             failures.append(graded)
             return  # one finding per org, the first met in leaf order
+        oidc = _reader_oidc_disagreement(leaf)
+        if oidc is not None:
+            failures.append(
+                Failure(
+                    code="TENANT_READ_OIDC_MISMATCH",
+                    message=f"Org {org_id} leaf {leaf.get('leaf_index')}: {oidc}",
+                    scope_id=org_id,
+                    leaf_index=_as_int(leaf.get("leaf_index")),
+                )
+            )
+            return
 
     leaf_hashes = [str(leaf.get("leaf_hash")) for leaf in leaves]
 

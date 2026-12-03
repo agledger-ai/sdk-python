@@ -148,3 +148,31 @@ def test_the_root_check_still_comes_first() -> None:
     cp["signing_key_id"] = None
     cp["root_hash"] = "c" * 64
     assert _only(verify_dump(dump)).code == "TENANT_CHECKPOINT_ROOT_MISMATCH"
+
+
+# --- read-log leaves: TENANT_READ_OIDC_MISMATCH ---
+
+
+def test_a_person_written_into_the_identity_columns_of_a_leaf_that_signs_none() -> None:
+    dump = _valid()
+    leaf = dump.org_admin_reads[0]
+    assert leaf["actor_oidc_iss"] is None
+    leaf["actor_oidc_iss"] = "https://idp.example"
+    leaf["actor_oidc_sub"] = "someone-else"
+    failure = _only(verify_dump(dump))
+    assert failure.code == "TENANT_READ_OIDC_MISMATCH"
+    assert failure.scope_id == leaf["org_id"]
+    assert failure.leaf_index == leaf["leaf_index"]
+    # The detail is @agledger/verify's, byte for byte.
+    assert failure.message == (
+        f"Org {leaf['org_id']} leaf {leaf['leaf_index']}: row actor_oidc_iss/sub (https://idp.example/someone-else) "
+        "is not the person the leaf signs as predicate.on_behalf_of.oidc (null/null)"
+    )
+
+
+def test_a_dump_from_before_the_identity_columns_is_not_held_to_them() -> None:
+    dump = _valid()
+    for leaf in dump.org_admin_reads:
+        leaf.pop("actor_oidc_iss", None)
+        leaf.pop("actor_oidc_sub", None)
+    assert verify_dump(dump).ok is True

@@ -62,6 +62,8 @@ def _project(r: VerifyExportResult) -> dict[str, Any]:
             "failed": r.evidence_binding.failed,
         },
         "unsignedProjectionFields": r.unsigned_projection_fields,
+        "checkpointEvidence": {"position": r.checkpoint_evidence.position, "state": r.checkpoint_evidence.state},
+        "receipts": {"present": r.receipts.present, "verified": r.receipts.verified},
         "keyTrust": trust,
     }
 
@@ -139,5 +141,25 @@ def test_verify_export_gives_verify_core_s_result_on_inlined_evidence(run_id: st
         at = edit["at"]
         entry = doc["entries"][at] if isinstance(at, int) else next(e for e in doc["entries"] if e["entryType"] == at)
         entry["evidence"] = {**entry["evidence"], **edit["merge"]} if "merge" in edit else edit["set"]
+    result = verify_export(doc, trust_anchors=run["trustAnchors"])
+    assert _project(result) == run["result"]
+
+
+SIGNED_EVIDENCE_DIR = Path(__file__).parent / "fixtures" / "evidence-3.0.0"
+
+
+def test_the_fixture_covers_every_signed_evidence_export() -> None:
+    files = {p.name for p in SIGNED_EVIDENCE_DIR.glob("*.json")}
+    assert {run["file"] for run in _RECORDED["signedEvidence"].values()} == files
+
+
+@pytest.mark.parametrize("run_id", sorted(_RECORDED["signedEvidence"]))
+def test_verify_export_gives_verify_core_s_result_on_an_embedded_checkpoint_or_receipts(run_id: str) -> None:
+    """An export carrying the record's checkpoint (a Server's own rows and
+    checkpoint) or Receipts, unedited and with one thing broken: the checkpoint
+    and Receipt reports, the failure code and its detail are verify-core's,
+    byte for byte."""
+    run = _RECORDED["signedEvidence"][run_id]
+    doc = json.loads((SIGNED_EVIDENCE_DIR / run["file"]).read_text())
     result = verify_export(doc, trust_anchors=run["trustAnchors"])
     assert _project(result) == run["result"]

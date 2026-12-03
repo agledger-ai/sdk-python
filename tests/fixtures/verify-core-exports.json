@@ -1,5 +1,5 @@
 {
- "verifyCore": "2.2.0 @ 0aa2b511",
+ "verifyCore": "2.2.0 @ a30bf60a",
  "runs": {
   "export/valid.json|keysFile": {
    "file": "export/valid.json",
@@ -54,7 +54,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -71,6 +73,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -142,7 +152,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -159,6 +171,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -234,7 +254,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -251,6 +273,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -324,7 +354,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -341,6 +373,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -416,7 +456,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -433,6 +475,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -506,7 +556,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -523,6 +575,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -554,7 +614,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_LINK_BROKEN",
-     "detail": "Expected previousHash=57069b157ba1a8f02139252dc0b00f4e0717c1809b8b2353978d66a631522e13, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+     "detail": "Expected previousHash=05c4dfba56e4aec90c406c57b7f96efa7a632a8c0cf0cf8cc32e8d8e515923ff, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
     },
     "entries": [
      {
@@ -568,7 +628,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_LINK_BROKEN",
-      "detail": "Expected previousHash=57069b157ba1a8f02139252dc0b00f4e0717c1809b8b2353978d66a631522e13, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+      "detail": "Expected previousHash=05c4dfba56e4aec90c406c57b7f96efa7a632a8c0cf0cf8cc32e8d8e515923ff, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
       "signature": "not-checked"
      },
      {
@@ -598,7 +658,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -615,6 +677,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -644,7 +714,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_LINK_BROKEN",
-     "detail": "Expected previousHash=57069b157ba1a8f02139252dc0b00f4e0717c1809b8b2353978d66a631522e13, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+     "detail": "Expected previousHash=05c4dfba56e4aec90c406c57b7f96efa7a632a8c0cf0cf8cc32e8d8e515923ff, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
     },
     "entries": [
      {
@@ -658,7 +728,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_LINK_BROKEN",
-      "detail": "Expected previousHash=57069b157ba1a8f02139252dc0b00f4e0717c1809b8b2353978d66a631522e13, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+      "detail": "Expected previousHash=05c4dfba56e4aec90c406c57b7f96efa7a632a8c0cf0cf8cc32e8d8e515923ff, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
       "signature": "not-checked"
      },
      {
@@ -688,7 +758,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -705,6 +777,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -736,7 +816,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_HASH_MISMATCH",
-     "detail": "sha256(cose_sign1) 3c6dc8d93391bae1... does not match stored payloadHash bbbbbbbbbbbbbbbb..."
+     "detail": "sha256(cose_sign1) f96ea57caf07d1ce... does not match stored payloadHash bbbbbbbbbbbbbbbb..."
     },
     "entries": [
      {
@@ -750,14 +830,14 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_HASH_MISMATCH",
-      "detail": "sha256(cose_sign1) 3c6dc8d93391bae1... does not match stored payloadHash bbbbbbbbbbbbbbbb...",
+      "detail": "sha256(cose_sign1) f96ea57caf07d1ce... does not match stored payloadHash bbbbbbbbbbbbbbbb...",
       "signature": "not-checked"
      },
      {
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=3c6dc8d93391bae14fdf63e8ea7b613833bd9e8375c8ab4edfb8c0c5779db8d1) diverges from row columns (position=3, prev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb).",
+      "detail": "Signed protected-header chain claim (position=3, prev=f96ea57caf07d1cec788dfef805ae1e3c8dba3e90ed69eccb95e48bf0165d074) diverges from row columns (position=3, prev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb).",
       "signature": "not-checked"
      }
     ],
@@ -780,7 +860,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -797,6 +879,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -826,7 +916,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_HASH_MISMATCH",
-     "detail": "sha256(cose_sign1) 3c6dc8d93391bae1... does not match stored payloadHash bbbbbbbbbbbbbbbb..."
+     "detail": "sha256(cose_sign1) f96ea57caf07d1ce... does not match stored payloadHash bbbbbbbbbbbbbbbb..."
     },
     "entries": [
      {
@@ -840,14 +930,14 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_HASH_MISMATCH",
-      "detail": "sha256(cose_sign1) 3c6dc8d93391bae1... does not match stored payloadHash bbbbbbbbbbbbbbbb...",
+      "detail": "sha256(cose_sign1) f96ea57caf07d1ce... does not match stored payloadHash bbbbbbbbbbbbbbbb...",
       "signature": "not-checked"
      },
      {
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=3c6dc8d93391bae14fdf63e8ea7b613833bd9e8375c8ab4edfb8c0c5779db8d1) diverges from row columns (position=3, prev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb).",
+      "detail": "Signed protected-header chain claim (position=3, prev=f96ea57caf07d1cec788dfef805ae1e3c8dba3e90ed69eccb95e48bf0165d074) diverges from row columns (position=3, prev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb).",
       "signature": "not-checked"
      }
     ],
@@ -870,7 +960,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -887,6 +979,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -962,7 +1062,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -979,6 +1081,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -1052,7 +1162,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -1069,6 +1181,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -1121,7 +1241,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=3c6dc8d93391bae14fdf63e8ea7b613833bd9e8375c8ab4edfb8c0c5779db8d1) diverges from row columns (position=3, prev=8c9575299c03c6d6a437f54d259abcbe57bb95c7ebcbc28ce8ff52fed5e91d80).",
+      "detail": "Signed protected-header chain claim (position=3, prev=f96ea57caf07d1cec788dfef805ae1e3c8dba3e90ed69eccb95e48bf0165d074) diverges from row columns (position=3, prev=8c9575299c03c6d6a437f54d259abcbe57bb95c7ebcbc28ce8ff52fed5e91d80).",
       "signature": "not-checked"
      }
     ],
@@ -1144,7 +1264,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -1161,6 +1283,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -1211,7 +1341,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=3c6dc8d93391bae14fdf63e8ea7b613833bd9e8375c8ab4edfb8c0c5779db8d1) diverges from row columns (position=3, prev=8c9575299c03c6d6a437f54d259abcbe57bb95c7ebcbc28ce8ff52fed5e91d80).",
+      "detail": "Signed protected-header chain claim (position=3, prev=f96ea57caf07d1cec788dfef805ae1e3c8dba3e90ed69eccb95e48bf0165d074) diverges from row columns (position=3, prev=8c9575299c03c6d6a437f54d259abcbe57bb95c7ebcbc28ce8ff52fed5e91d80).",
       "signature": "not-checked"
      }
     ],
@@ -1234,7 +1364,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -1251,6 +1383,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -1282,7 +1422,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_COSE_HEADER_MISMATCH",
-     "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=57069b157ba1a8f02139252dc0b00f4e0717c1809b8b2353978d66a631522e13)."
+     "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=05c4dfba56e4aec90c406c57b7f96efa7a632a8c0cf0cf8cc32e8d8e515923ff)."
     },
     "entries": [
      {
@@ -1296,7 +1436,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=57069b157ba1a8f02139252dc0b00f4e0717c1809b8b2353978d66a631522e13).",
+      "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=05c4dfba56e4aec90c406c57b7f96efa7a632a8c0cf0cf8cc32e8d8e515923ff).",
       "signature": "not-checked"
      },
      {
@@ -1326,7 +1466,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -1343,6 +1485,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -1372,7 +1522,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_COSE_HEADER_MISMATCH",
-     "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=57069b157ba1a8f02139252dc0b00f4e0717c1809b8b2353978d66a631522e13)."
+     "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=05c4dfba56e4aec90c406c57b7f96efa7a632a8c0cf0cf8cc32e8d8e515923ff)."
     },
     "entries": [
      {
@@ -1386,7 +1536,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=57069b157ba1a8f02139252dc0b00f4e0717c1809b8b2353978d66a631522e13).",
+      "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=05c4dfba56e4aec90c406c57b7f96efa7a632a8c0cf0cf8cc32e8d8e515923ff).",
       "signature": "not-checked"
      },
      {
@@ -1416,7 +1566,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -1433,6 +1585,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -1487,7 +1647,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=3c6dc8d93391bae14fdf63e8ea7b613833bd9e8375c8ab4edfb8c0c5779db8d1) diverges from row columns (position=3, prev=598f4d2396be00b04ffc36037e7c53116200eb45be7cebf46304ae86148e6e9e).",
+      "detail": "Signed protected-header chain claim (position=3, prev=f96ea57caf07d1cec788dfef805ae1e3c8dba3e90ed69eccb95e48bf0165d074) diverges from row columns (position=3, prev=2480e93861ebd0ae36ec5f7b5c4957babb5c3a087e724a0fdbe03a4e47270586).",
       "signature": "not-checked"
      }
     ],
@@ -1510,7 +1670,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -1527,6 +1689,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -1579,7 +1749,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=3c6dc8d93391bae14fdf63e8ea7b613833bd9e8375c8ab4edfb8c0c5779db8d1) diverges from row columns (position=3, prev=598f4d2396be00b04ffc36037e7c53116200eb45be7cebf46304ae86148e6e9e).",
+      "detail": "Signed protected-header chain claim (position=3, prev=f96ea57caf07d1cec788dfef805ae1e3c8dba3e90ed69eccb95e48bf0165d074) diverges from row columns (position=3, prev=2480e93861ebd0ae36ec5f7b5c4957babb5c3a087e724a0fdbe03a4e47270586).",
       "signature": "not-checked"
      }
     ],
@@ -1602,7 +1772,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -1619,6 +1791,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -1694,7 +1874,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -1711,6 +1893,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -1784,7 +1974,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -1801,6 +1993,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -1862,7 +2062,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "skipped_no_input"
+     "entry_count": "skipped_no_input",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -1875,6 +2077,14 @@
      "failed": 0
     },
     "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -1934,7 +2144,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "skipped_no_input"
+     "entry_count": "skipped_no_input",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -1947,6 +2159,14 @@
      "failed": 0
     },
     "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2004,7 +2224,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "skipped_no_input"
+     "entry_count": "skipped_no_input",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -2017,6 +2239,14 @@
      "failed": 0
     },
     "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2076,7 +2306,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "skipped_no_input"
+     "entry_count": "skipped_no_input",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -2089,6 +2321,14 @@
      "failed": 0
     },
     "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2138,7 +2378,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -2155,6 +2397,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2206,7 +2456,9 @@
      "key_anchoring": "not_checked",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -2223,6 +2475,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchored_signature",
      "detail": "The key statements were walked from sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
@@ -2301,7 +2561,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -2318,6 +2580,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2394,7 +2664,9 @@
      "key_anchoring": "not_checked",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -2411,6 +2683,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchored_signature",
      "detail": "The key statements were walked from sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
@@ -2482,7 +2762,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -2499,6 +2781,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2572,7 +2862,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -2589,6 +2881,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Keys a77acce4feedface are not linked by any signed key statement to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e; entries they signed fail CHAIN_SIGNING_KEY_UNANCHORED.",
@@ -2669,7 +2969,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -2686,6 +2988,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2762,7 +3072,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -2779,6 +3091,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Keys a77acce4feedface are not linked by any signed key statement to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e; entries they signed fail CHAIN_SIGNING_KEY_UNANCHORED.",
@@ -2856,7 +3176,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -2873,6 +3195,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2946,7 +3276,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -2963,6 +3295,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Keys a77acce4feedface are not linked by any signed key statement to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e; entries they signed fail CHAIN_SIGNING_KEY_UNANCHORED.",
@@ -3042,7 +3382,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -3059,6 +3401,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -3134,7 +3484,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -3151,6 +3503,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -3184,7 +3544,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_ACTOR_ATTRIBUTION_MISMATCH",
-     "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 04a9a934-8fbc-465b-b57b-d7011e64070d)."
+     "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 7d40b11b-93e1-4237-8f86-94e21e8b1b29)."
     },
     "entries": [
      {
@@ -3198,7 +3558,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_ACTOR_ATTRIBUTION_MISMATCH",
-      "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 04a9a934-8fbc-465b-b57b-d7011e64070d).",
+      "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 7d40b11b-93e1-4237-8f86-94e21e8b1b29).",
       "signature": "not-checked"
      },
      {
@@ -3228,7 +3588,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -3245,6 +3607,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -3276,7 +3646,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_ACTOR_ATTRIBUTION_MISMATCH",
-     "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 04a9a934-8fbc-465b-b57b-d7011e64070d)."
+     "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 7d40b11b-93e1-4237-8f86-94e21e8b1b29)."
     },
     "entries": [
      {
@@ -3290,7 +3660,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_ACTOR_ATTRIBUTION_MISMATCH",
-      "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 04a9a934-8fbc-465b-b57b-d7011e64070d).",
+      "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 7d40b11b-93e1-4237-8f86-94e21e8b1b29).",
       "signature": "not-checked"
      },
      {
@@ -3320,7 +3690,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -3337,6 +3709,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -3403,7 +3783,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -3420,6 +3802,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -3484,7 +3874,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -3501,6 +3893,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -3574,7 +3974,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -3591,6 +3993,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -3662,7 +4072,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -3679,6 +4091,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -3756,7 +4176,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -3773,6 +4195,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -3848,7 +4278,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -3865,6 +4297,220 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "walked",
+     "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
+     "anchors": [
+      "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+     ],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": true,
+     "order": "written",
+     "anchoredKeyIds": [
+      "15d63684b387235c"
+     ],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "export/schema-ref-tampered.json|keysFile": {
+   "file": "export/schema-ref-tampered.json",
+   "options": {
+    "keysFile": "export/keys-oob.json"
+   },
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 2,
+    "brokenAt": {
+     "position": 1,
+     "code": "CHAIN_PAYLOAD_BINDING_MISMATCH",
+     "detail": "Denormalised row payload does not match the canonical projection of the signed predicate."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": false,
+      "code": "CHAIN_PAYLOAD_BINDING_MISMATCH",
+      "detail": "Denormalised row payload does not match the canonical projection of the signed predicate.",
+      "signature": "not-checked"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 2,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 2,
+     "embedded": 0
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "applied",
+     "actor_attribution": "applied",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [
+     "actorDisplayName",
+     "actorOwnerType",
+     "humanReadableLabel"
+    ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "export/schema-ref-tampered.json|pinned|keysFile": {
+   "file": "export/schema-ref-tampered.json",
+   "options": {
+    "keysFile": "export/keys-oob.json"
+   },
+   "trustAnchors": [
+    "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   ],
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 2,
+    "brokenAt": {
+     "position": 1,
+     "code": "CHAIN_PAYLOAD_BINDING_MISMATCH",
+     "detail": "Denormalised row payload does not match the canonical projection of the signed predicate."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": false,
+      "code": "CHAIN_PAYLOAD_BINDING_MISMATCH",
+      "detail": "Denormalised row payload does not match the canonical projection of the signed predicate.",
+      "signature": "not-checked"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 2,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 2,
+     "embedded": 0
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "applied",
+     "actor_attribution": "applied",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "applied",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [
+     "actorDisplayName",
+     "actorOwnerType",
+     "humanReadableLabel"
+    ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -3925,7 +4571,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 1,
@@ -3942,6 +4590,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -4000,7 +4656,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 1,
@@ -4017,6 +4675,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -4051,14 +4717,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert 60205ea3-2cc8-409f-854f-8934378146b6 does not verify under the supplied key with thumbprint sha256:cb9e20283b92fa688518d1b8b587967052cbe6f22c81b0d518fca968dc690562."
+     "detail": "Sealed agent_signature for cert 4c8ea7ba-2f67-40e8-92e2-98f12b229f37 does not verify under the supplied key with thumbprint sha256:cb9e20283b92fa688518d1b8b587967052cbe6f22c81b0d518fca968dc690562."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert 60205ea3-2cc8-409f-854f-8934378146b6 does not verify under the supplied key with thumbprint sha256:cb9e20283b92fa688518d1b8b587967052cbe6f22c81b0d518fca968dc690562.",
+      "detail": "Sealed agent_signature for cert 4c8ea7ba-2f67-40e8-92e2-98f12b229f37 does not verify under the supplied key with thumbprint sha256:cb9e20283b92fa688518d1b8b587967052cbe6f22c81b0d518fca968dc690562.",
       "signature": "ok"
      }
     ],
@@ -4081,7 +4747,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 1,
@@ -4098,6 +4766,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -4130,14 +4806,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert 60205ea3-2cc8-409f-854f-8934378146b6 does not verify under the supplied key with thumbprint sha256:cb9e20283b92fa688518d1b8b587967052cbe6f22c81b0d518fca968dc690562."
+     "detail": "Sealed agent_signature for cert 4c8ea7ba-2f67-40e8-92e2-98f12b229f37 does not verify under the supplied key with thumbprint sha256:cb9e20283b92fa688518d1b8b587967052cbe6f22c81b0d518fca968dc690562."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert 60205ea3-2cc8-409f-854f-8934378146b6 does not verify under the supplied key with thumbprint sha256:cb9e20283b92fa688518d1b8b587967052cbe6f22c81b0d518fca968dc690562.",
+      "detail": "Sealed agent_signature for cert 4c8ea7ba-2f67-40e8-92e2-98f12b229f37 does not verify under the supplied key with thumbprint sha256:cb9e20283b92fa688518d1b8b587967052cbe6f22c81b0d518fca968dc690562.",
       "signature": "ok"
      }
     ],
@@ -4160,7 +4836,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 1,
@@ -4177,6 +4855,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -4240,7 +4926,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -4257,6 +4945,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -4318,7 +5014,9 @@
      "key_anchoring": "not_checked",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -4335,6 +5033,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchored_signature",
      "detail": "The key statements were walked from sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
@@ -4394,7 +5100,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 1,
@@ -4411,6 +5119,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -4468,7 +5184,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 1,
@@ -4485,6 +5203,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -4544,7 +5270,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -4561,6 +5289,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -4618,7 +5354,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -4635,6 +5373,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -4698,7 +5444,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -4715,6 +5463,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -4776,7 +5532,9 @@
      "key_anchoring": "not_checked",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -4793,6 +5551,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchored_signature",
      "detail": "The key statements were walked from sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
@@ -4866,7 +5632,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -4883,6 +5651,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -4952,7 +5728,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -4969,6 +5747,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": 2,
+     "state": "unsigned"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -5040,7 +5826,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -5057,6 +5845,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": 2,
+     "state": "unsigned"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -5134,7 +5930,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -5151,6 +5949,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -5226,7 +6032,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -5243,6 +6051,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -5274,21 +6090,21 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_ENTRY_UNSIGNED",
-     "detail": "Entry has no signingKeyId but was written 2026-11-23T14:18:25.484Z, at or after the earliest signing key activation 2026-11-23T14:18:22.136Z."
+     "detail": "Entry has no signingKeyId but was written 2026-12-03T08:11:45.232Z, at or after the earliest signing key activation 2026-12-03T08:11:36.292Z."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_ENTRY_UNSIGNED",
-      "detail": "Entry has no signingKeyId but was written 2026-11-23T14:18:25.484Z, at or after the earliest signing key activation 2026-11-23T14:18:22.136Z.",
+      "detail": "Entry has no signingKeyId but was written 2026-12-03T08:11:45.232Z, at or after the earliest signing key activation 2026-12-03T08:11:36.292Z.",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "CHAIN_ENTRY_UNSIGNED",
-      "detail": "Entry has no signingKeyId but was written 2026-11-23T14:18:25.489Z, at or after the earliest signing key activation 2026-11-23T14:18:22.136Z.",
+      "detail": "Entry has no signingKeyId but was written 2026-12-03T08:11:45.243Z, at or after the earliest signing key activation 2026-12-03T08:11:36.292Z.",
       "signature": "not-checked"
      }
     ],
@@ -5311,7 +6127,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -5328,6 +6146,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -5357,21 +6183,21 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_ENTRY_UNSIGNED",
-     "detail": "Entry has no signingKeyId but was written 2026-11-23T14:18:25.484Z, at or after the earliest signing key activation 2026-11-23T14:18:22.136Z."
+     "detail": "Entry has no signingKeyId but was written 2026-12-03T08:11:45.232Z, at or after the earliest signing key activation 2026-12-03T08:11:36.292Z."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_ENTRY_UNSIGNED",
-      "detail": "Entry has no signingKeyId but was written 2026-11-23T14:18:25.484Z, at or after the earliest signing key activation 2026-11-23T14:18:22.136Z.",
+      "detail": "Entry has no signingKeyId but was written 2026-12-03T08:11:45.232Z, at or after the earliest signing key activation 2026-12-03T08:11:36.292Z.",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "CHAIN_ENTRY_UNSIGNED",
-      "detail": "Entry has no signingKeyId but was written 2026-11-23T14:18:25.489Z, at or after the earliest signing key activation 2026-11-23T14:18:22.136Z.",
+      "detail": "Entry has no signingKeyId but was written 2026-12-03T08:11:45.243Z, at or after the earliest signing key activation 2026-12-03T08:11:36.292Z.",
       "signature": "not-checked"
      }
     ],
@@ -5394,7 +6220,9 @@
      "key_anchoring": "not_checked",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -5411,6 +6239,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchored_signature",
      "detail": "The key statements were walked from sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
@@ -5484,7 +6320,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -5501,6 +6339,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -5572,7 +6418,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -5589,6 +6437,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:9158bd72882ef02d0f32c5f62e40a4c08128db70ecaa1b71a2a9f598a45e418a.",
@@ -5645,7 +6501,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=c094db872575550d092fcd4f3bc42391e18e2540d7ae4d086684d55f6f3fb6a6) diverges from row columns (position=3, prev=8f9d761ceb9f5e974eb423979ffaf9a988e4723c36f4b6c98ab0280b05222bda).",
+      "detail": "Signed protected-header chain claim (position=3, prev=1b10693559a937564f974516053bf9531276ddd200100c3d799cd7e8e536d54a) diverges from row columns (position=3, prev=9acf0e2627ae99576c3a3891cbecdb708e734b244496a36f22c6c3d8a66bdf45).",
       "signature": "not-checked"
      }
     ],
@@ -5668,7 +6524,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -5685,6 +6543,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -5737,7 +6603,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=c094db872575550d092fcd4f3bc42391e18e2540d7ae4d086684d55f6f3fb6a6) diverges from row columns (position=3, prev=8f9d761ceb9f5e974eb423979ffaf9a988e4723c36f4b6c98ab0280b05222bda).",
+      "detail": "Signed protected-header chain claim (position=3, prev=1b10693559a937564f974516053bf9531276ddd200100c3d799cd7e8e536d54a) diverges from row columns (position=3, prev=9acf0e2627ae99576c3a3891cbecdb708e734b244496a36f22c6c3d8a66bdf45).",
       "signature": "not-checked"
      }
     ],
@@ -5760,7 +6626,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -5777,6 +6645,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:9158bd72882ef02d0f32c5f62e40a4c08128db70ecaa1b71a2a9f598a45e418a.",
@@ -5856,7 +6732,9 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -5873,6 +6751,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -5948,7 +6834,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -5965,6 +6853,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:9158bd72882ef02d0f32c5f62e40a4c08128db70ecaa1b71a2a9f598a45e418a.",
@@ -6031,7 +6927,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -6048,6 +6946,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:78e7bba47a2dccdb1dbf4f2dc81dc58a5c58735abe480de49d05081d3452aa3a.",
@@ -6116,7 +7022,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -6133,6 +7041,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:78e7bba47a2dccdb1dbf4f2dc81dc58a5c58735abe480de49d05081d3452aa3a.",
@@ -6198,7 +7114,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -6215,6 +7133,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:78e7bba47a2dccdb1dbf4f2dc81dc58a5c58735abe480de49d05081d3452aa3a.",
@@ -6283,7 +7209,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -6300,6 +7228,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:78e7bba47a2dccdb1dbf4f2dc81dc58a5c58735abe480de49d05081d3452aa3a.",
@@ -6452,7 +7388,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -6469,6 +7407,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -6621,7 +7567,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -6638,6 +7586,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -6790,7 +7746,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -6807,6 +7765,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -6959,7 +7925,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -6976,6 +7944,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -7128,7 +8104,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -7145,6 +8123,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -7295,7 +8281,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -7312,6 +8300,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -7392,7 +8388,9 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
-     "entry_count": "applied"
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "skipped_no_input"
     },
     "agentSignatures": {
      "present": 0,
@@ -7409,6 +8407,14 @@
      "actorOwnerType",
      "humanReadableLabel"
     ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -7421,6 +8427,2577 @@
      "anchoredKeyIds": [
       "651b8ed22effbc65"
      ],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  }
+ },
+ "signedEvidence": {
+  "checkpoint-chain-key-mismatch.json": {
+   "file": "checkpoint-chain-key-mismatch.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_CLAIM_MISMATCH",
+     "detail": "Checkpoint at position 3: checkpointEvidence.chainKey \"019a0000-0000-7000-8000-000000000001\" is not this export's record 13c0d09f-e5f4-4543-9481-8a2ad4c585cc."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-chain-key-mismatch.json|pinned": {
+   "file": "checkpoint-chain-key-mismatch.json",
+   "trustAnchors": [
+    "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   ],
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_CLAIM_MISMATCH",
+     "detail": "Checkpoint at position 3: checkpointEvidence.chainKey \"019a0000-0000-7000-8000-000000000001\" is not this export's record 13c0d09f-e5f4-4543-9481-8a2ad4c585cc."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "applied",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "walked",
+     "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
+     "anchors": [
+      "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+     ],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": true,
+     "order": "written",
+     "anchoredKeyIds": [
+      "15d63684b387235c"
+     ],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-coverage-without-checkpoint.json": {
+   "file": "checkpoint-coverage-without-checkpoint.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 0,
+     "code": "CHECKPOINT_ROW_MISSING",
+     "detail": "checkpointEvidence states coverage \"tip_covered\" but embeds no checkpoint."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 0,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-coverage-without-checkpoint.json|pinned": {
+   "file": "checkpoint-coverage-without-checkpoint.json",
+   "trustAnchors": [
+    "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   ],
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 0,
+     "code": "CHECKPOINT_ROW_MISSING",
+     "detail": "checkpointEvidence states coverage \"tip_covered\" but embeds no checkpoint."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "applied",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 0,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "walked",
+     "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
+     "anchors": [
+      "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+     ],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": true,
+     "order": "written",
+     "anchoredKeyIds": [
+      "15d63684b387235c"
+     ],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-cut.json": {
+   "file": "checkpoint-cut.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 2,
+    "verifiedEntries": 2,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_ROW_MISSING",
+     "detail": "Checkpoint at position 3: the export holds no entry at that position (it holds 2), so entries the checkpoint signs were cut."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 2,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 2
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 2
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-cut.json|pinned": {
+   "file": "checkpoint-cut.json",
+   "trustAnchors": [
+    "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   ],
+   "result": {
+    "valid": false,
+    "totalEntries": 2,
+    "verifiedEntries": 2,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_ROW_MISSING",
+     "detail": "Checkpoint at position 3: the export holds no entry at that position (it holds 2), so entries the checkpoint signs were cut."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 2,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 2
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 2
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "applied",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "walked",
+     "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
+     "anchors": [
+      "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+     ],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": true,
+     "order": "written",
+     "anchoredKeyIds": [
+      "15d63684b387235c"
+     ],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-kid-nulled.json": {
+   "file": "checkpoint-kid-nulled.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_CLAIM_MISMATCH",
+     "detail": "Checkpoint at position 3: checkpoint claim does not match its row: the signed kid \"15d63684b387235c\" is not the row's \"0000000000000000\""
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-kid-nulled.json|pinned": {
+   "file": "checkpoint-kid-nulled.json",
+   "trustAnchors": [
+    "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   ],
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_CLAIM_MISMATCH",
+     "detail": "Checkpoint at position 3: checkpoint claim does not match its row: the signed kid \"15d63684b387235c\" is not the row's \"0000000000000000\""
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "applied",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "walked",
+     "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
+     "anchors": [
+      "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+     ],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": true,
+     "order": "written",
+     "anchoredKeyIds": [
+      "15d63684b387235c"
+     ],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-other-record.json": {
+   "file": "checkpoint-other-record.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_CLAIM_MISMATCH",
+     "detail": "Checkpoint at position 3: checkpoint claim does not match its row: the signed position 1 is not the row's 3"
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-other-record.json|pinned": {
+   "file": "checkpoint-other-record.json",
+   "trustAnchors": [
+    "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   ],
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_CLAIM_MISMATCH",
+     "detail": "Checkpoint at position 3: checkpoint claim does not match its row: the signed position 1 is not the row's 3"
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "applied",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "walked",
+     "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
+     "anchors": [
+      "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+     ],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": true,
+     "order": "written",
+     "anchoredKeyIds": [
+      "15d63684b387235c"
+     ],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-predates-key.json": {
+   "file": "checkpoint-predates-key.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_KEY_NOT_YET_ACTIVE",
+     "detail": "Checkpoint at position 3: Checkpoint written 2020-01-01T00:00:00.000Z predates key 15d63684b387235c activation 2026-12-03T08:11:36.292Z."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-predates-key.json|pinned": {
+   "file": "checkpoint-predates-key.json",
+   "trustAnchors": [
+    "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   ],
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_KEY_NOT_YET_ACTIVE",
+     "detail": "Checkpoint at position 3: Checkpoint written 2020-01-01T00:00:00.000Z predates key 15d63684b387235c activation 2026-12-03T08:11:36.292403Z."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "applied",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "walked",
+     "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
+     "anchors": [
+      "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+     ],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": true,
+     "order": "written",
+     "anchoredKeyIds": [
+      "15d63684b387235c"
+     ],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-sha-mismatch.json": {
+   "file": "checkpoint-sha-mismatch.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_CLAIM_MISMATCH",
+     "detail": "Checkpoint at position 3: coseSign1Sha256 is not the sha256 of coseSign1."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-sha-mismatch.json|pinned": {
+   "file": "checkpoint-sha-mismatch.json",
+   "trustAnchors": [
+    "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   ],
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_CLAIM_MISMATCH",
+     "detail": "Checkpoint at position 3: coseSign1Sha256 is not the sha256 of coseSign1."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "applied",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "walked",
+     "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
+     "anchors": [
+      "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+     ],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": true,
+     "order": "written",
+     "anchoredKeyIds": [
+      "15d63684b387235c"
+     ],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-signature-flipped.json": {
+   "file": "checkpoint-signature-flipped.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_SIGNATURE_INVALID",
+     "detail": "Checkpoint at position 3: checkpoint COSE_Sign1 signature does not verify (invalid)"
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-signature-flipped.json|pinned": {
+   "file": "checkpoint-signature-flipped.json",
+   "trustAnchors": [
+    "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   ],
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_SIGNATURE_INVALID",
+     "detail": "Checkpoint at position 3: checkpoint COSE_Sign1 signature does not verify (invalid)"
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "applied",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "walked",
+     "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
+     "anchors": [
+      "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+     ],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": true,
+     "order": "written",
+     "anchoredKeyIds": [
+      "15d63684b387235c"
+     ],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-tip-mismatch.json": {
+   "file": "checkpoint-tip-mismatch.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_HASH_MISMATCH",
+     "detail": "Checkpoint at position 3: chainTipHash \"sha256:0000000000000000000000000000000000000000000000000000000000000000\" is not the payloadHash of the entry there."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint-tip-mismatch.json|pinned": {
+   "file": "checkpoint-tip-mismatch.json",
+   "trustAnchors": [
+    "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   ],
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "CHECKPOINT_HASH_MISMATCH",
+     "detail": "Checkpoint at position 3: chainTipHash \"sha256:0000000000000000000000000000000000000000000000000000000000000000\" is not the payloadHash of the entry there."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "applied",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "failed"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "walked",
+     "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
+     "anchors": [
+      "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+     ],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": true,
+     "order": "written",
+     "anchoredKeyIds": [
+      "15d63684b387235c"
+     ],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint.json": {
+   "file": "checkpoint.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": true,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": null,
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "verified"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "checkpoint.json|pinned": {
+   "file": "checkpoint.json",
+   "trustAnchors": [
+    "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   ],
+   "result": {
+    "valid": true,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": null,
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "skipped_no_input",
+     "actor_attribution": "skipped_no_input",
+     "key_temporal": "applied",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "applied",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "applied",
+     "receipts": "skipped_no_input"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [],
+    "checkpointEvidence": {
+     "position": 3,
+     "state": "verified"
+    },
+    "receipts": {
+     "present": 0,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "walked",
+     "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
+     "anchors": [
+      "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+     ],
+     "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e",
+     "anchoredFromPinned": true,
+     "order": "written",
+     "anchoredKeyIds": [
+      "15d63684b387235c"
+     ],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "receipts-foreign-signer.json": {
+   "file": "receipts-foreign-signer.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 1,
+     "code": "RECEIPT_INVALID",
+     "detail": "Entry 1: receipt does not verify (signature-invalid)."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "applied",
+     "actor_attribution": "applied",
+     "key_temporal": "skipped_no_input",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "applied"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [
+     "actorDisplayName",
+     "actorOwnerType",
+     "humanReadableLabel"
+    ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 3,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": null,
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "receipts-missing.json": {
+   "file": "receipts-missing.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 2,
+     "code": "RECEIPT_INVALID",
+     "detail": "Entry 2 carries no receipt while 2 other entries of this export do; the Server issues one for every entry or for none."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "applied",
+     "actor_attribution": "applied",
+     "key_temporal": "skipped_no_input",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "applied"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [
+     "actorDisplayName",
+     "actorOwnerType",
+     "humanReadableLabel"
+    ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 2,
+     "verified": 1
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": null,
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "receipts-smaller-tree.json": {
+   "file": "receipts-smaller-tree.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": true,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": null,
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "applied",
+     "actor_attribution": "applied",
+     "key_temporal": "skipped_no_input",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "applied"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [
+     "actorDisplayName",
+     "actorOwnerType",
+     "humanReadableLabel"
+    ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 3,
+     "verified": 3
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": null,
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "receipts-swapped.json": {
+   "file": "receipts-swapped.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 1,
+     "code": "RECEIPT_INVALID",
+     "detail": "Entry 1: receipt names leaf 1 of a 3-leaf tree, not leaf 0 of this 3-entry chain."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "applied",
+     "actor_attribution": "applied",
+     "key_temporal": "skipped_no_input",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "applied"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [
+     "actorDisplayName",
+     "actorOwnerType",
+     "humanReadableLabel"
+    ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 3,
+     "verified": 0
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": null,
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "receipts-undecodable.json": {
+   "file": "receipts-undecodable.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 2,
+     "code": "RECEIPT_INVALID",
+     "detail": "Entry 2: receipt does not decode as a COSE_Sign1 with a kid."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "applied",
+     "actor_attribution": "applied",
+     "key_temporal": "skipped_no_input",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "applied"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [
+     "actorDisplayName",
+     "actorOwnerType",
+     "humanReadableLabel"
+    ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 3,
+     "verified": 1
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": null,
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "receipts-wrong-leaf.json": {
+   "file": "receipts-wrong-leaf.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": false,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": {
+     "position": 3,
+     "code": "RECEIPT_INVALID",
+     "detail": "Entry 3: receipt does not verify (root-mismatch)."
+    },
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "applied",
+     "actor_attribution": "applied",
+     "key_temporal": "skipped_no_input",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "applied"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [
+     "actorDisplayName",
+     "actorOwnerType",
+     "humanReadableLabel"
+    ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 3,
+     "verified": 2
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": null,
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
+     "unanchoredKeyIds": [],
+     "undecidedKeyIds": [],
+     "findings": [],
+     "notes": [],
+     "accounted": []
+    }
+   }
+  },
+  "receipts.json": {
+   "file": "receipts.json",
+   "trustAnchors": null,
+   "result": {
+    "valid": true,
+    "totalEntries": 3,
+    "verifiedEntries": 3,
+    "brokenAt": null,
+    "entries": [
+     {
+      "position": 1,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 2,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     },
+     {
+      "position": 3,
+      "valid": true,
+      "code": null,
+      "detail": null,
+      "signature": "ok"
+     }
+    ],
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "skipped": 0,
+     "total": 3
+    },
+    "keyProvenance": {
+     "supplied": 0,
+     "embedded": 3
+    },
+    "optionalChecks": {
+     "payload_binding": "applied",
+     "oidc_actor": "applied",
+     "actor_attribution": "applied",
+     "key_temporal": "skipped_no_input",
+     "agent_signature": "skipped_no_input",
+     "key_anchoring": "skipped_no_input",
+     "federation_wire": "skipped_no_input",
+     "evidence_binding": "skipped_no_input",
+     "entry_count": "applied",
+     "checkpoint_evidence": "skipped_no_input",
+     "receipts": "applied"
+    },
+    "agentSignatures": {
+     "present": 0,
+     "verified": 0
+    },
+    "evidenceBinding": {
+     "present": 0,
+     "verified": 0,
+     "clientHashed": 0,
+     "failed": 0
+    },
+    "unsignedProjectionFields": [
+     "actorDisplayName",
+     "actorOwnerType",
+     "humanReadableLabel"
+    ],
+    "checkpointEvidence": {
+     "position": null,
+     "state": "absent"
+    },
+    "receipts": {
+     "present": 3,
+     "verified": 3
+    },
+    "keyTrust": {
+     "status": "no_anchor",
+     "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
+     "anchors": [],
+     "anchoredFrom": null,
+     "anchoredFromPinned": null,
+     "order": null,
+     "anchoredKeyIds": [],
      "unanchoredKeyIds": [],
      "undecidedKeyIds": [],
      "findings": [],
