@@ -3,7 +3,8 @@
 Auto-detects the single positional argument:
   - a directory  -> full-vault NDJSON dump  -> load_dump + verify_dump
   - a file       -> a single /audit-export JSON document (object with
-                    exportMetadata + entries) -> verify_export
+                    exportMetadata + entries), or the HTML export, read
+                    from the JSON it embeds -> verify_export
 
 The key-policy flags (``--keys``, ``--require-key-id``,
 ``--require-supplied-keys``) apply to an ``/audit-export`` file only; a dump
@@ -40,6 +41,7 @@ from typing import Any, cast
 from agledger._http import SDK_VERSION
 from agledger.verify.failures import suggestion
 from agledger.verify.federation_wire import normalize_federation_key
+from agledger.verify.html_export import embedded_audit_export_json, looks_like_html
 from agledger.verify.key_statements import (
     KeyTrustReport,
     assert_not_pinned_and_distrusted,
@@ -238,8 +240,9 @@ Usage:
 <target> is auto-detected:
   - a directory: a full-vault NDJSON dump (audit_vault.ndjson + the five
     companion files) verified with the full-installation dump verifier.
-  - a file: a single /audit-export JSON document (object with exportMetadata +
-    entries) verified with the per-record export verifier.
+  - a file: a single /audit-export document (object with exportMetadata +
+    entries) verified with the per-record export verifier. The HTML export
+    (?format=html) is read from the JSON it embeds.
 
 Options:
   --trust-anchor              SPKI digest of a vault key you hold or took out
@@ -1272,12 +1275,17 @@ def run_cli(argv: Sequence[str]) -> int:
             print(_format_dump_text(report, agent_keys is not None, federation_keys is not None))
         return _exit_code_for(report.verdict, bool(trust_anchors))
 
-    # File -> parse JSON, branch on exportMetadata.
+    # File -> parse JSON (from the embedded element when it is the HTML export), branch on exportMetadata.
     try:
         with open(target, encoding="utf-8") as fh:
             raw = fh.read()
     except OSError as err:
         return _cannot_verify(_fs_message(err, target), report_format)
+    if looks_like_html(raw):
+        try:
+            raw = embedded_audit_export_json(raw)
+        except ValueError as err:
+            return _cannot_verify(f"Cannot read {target}: {err}.", report_format)
     try:
         parsed = json.loads(raw)
     except ValueError as err:

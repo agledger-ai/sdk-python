@@ -669,8 +669,8 @@ print(root == leaf, verify_org_read_inclusion(leaf, 0, 1, [], root))  # True Tru
 
 The `[verify]` extra installs an `agledger-verify` console script that
 auto-detects its argument: a **directory** is a full-vault dump, a **file** is a
-single `/audit-export` JSON document, so one command covers both verifiers, with
-no network calls:
+single `/audit-export` document (JSON, or the HTML export, read from the JSON it
+embeds), so one command covers both verifiers, with no network calls:
 
 ```bash
 pip install 'agledger[verify]'
