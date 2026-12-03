@@ -54,7 +54,7 @@ from typing import Any, Literal, cast
 
 from pydantic import BaseModel
 
-from agledger._runtime_crypto import looks_like_ed25519_key, runtime_can_compute
+from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
 from agledger.verify.cbor_strict import check_strict
 from agledger.verify.failures import FailureCode
 from agledger.verify.federation_wire import (
@@ -105,6 +105,11 @@ try:
     )
     from cryptography.hazmat.primitives.asymmetric.ed25519 import (
         Ed25519PublicKey as _Ed25519PublicKey,
+    )
+    from cryptography.hazmat.primitives.asymmetric.mldsa import (
+        MLDSA44PublicKey as _MLDSA44PublicKey,
+        MLDSA65PublicKey as _MLDSA65PublicKey,
+        MLDSA87PublicKey as _MLDSA87PublicKey,
     )
     from cryptography.hazmat.primitives.asymmetric.utils import (
         encode_dss_signature as _encode_dss_signature,
@@ -1178,6 +1183,23 @@ _EC_KEY_ALGORITHMS: dict[str, KeyAlgorithm] = {
     "secp521r1": KeyAlgorithm("ES512", (-36,), 132, False),
     "secp256k1": KeyAlgorithm("ES256K", (-47,), 64, False),
 }
+# ML-DSA (FIPS 204), pure, empty context, COSE labels from
+# draft-ietf-cose-dilithium; the signature is over the Sig_structure itself.
+_ML_DSA_KEY_ALGORITHMS: tuple[tuple[type, KeyAlgorithm], ...] = (
+    (_MLDSA44PublicKey, KeyAlgorithm("ML-DSA-44", (-48,), 2420, True)),
+    (_MLDSA65PublicKey, KeyAlgorithm("ML-DSA-65", (-49,), 3309, True)),
+    (_MLDSA87PublicKey, KeyAlgorithm("ML-DSA-87", (-50,), 4627, True)),
+)
+_ML_DSA_TYPES = (_MLDSA44PublicKey, _MLDSA65PublicKey, _MLDSA87PublicKey)
+_ALGORITHMS_BY_NAME: dict[str, KeyAlgorithm] = {
+    _ED25519_ALG.name: _ED25519_ALG,
+    **{alg.name: alg for _, alg in _ML_DSA_KEY_ALGORITHMS},
+}
+
+#: A loaded verification key of a type this build can verify.
+_PublicKey = (
+    _Ed25519PublicKey | _EllipticCurvePublicKey | _MLDSA44PublicKey | _MLDSA65PublicKey | _MLDSA87PublicKey
+)
 
 _KEY_ALG_CACHE: dict[str, KeyAlgorithm | Literal["unparseable", "unrecognized"]] = {}
 _KEY_ALG_CACHE_MAX = 256
@@ -1207,7 +1229,7 @@ def _resolve_key_algorithm(
     elif isinstance(loaded, _EllipticCurvePublicKey):
         resolved = _EC_KEY_ALGORITHMS.get(loaded.curve.name, "unrecognized")
     else:
-        resolved = "unrecognized"
+        resolved = _ml_dsa_algorithm_of(loaded) or "unrecognized"
     if len(_KEY_ALG_CACHE) >= _KEY_ALG_CACHE_MAX:
         _KEY_ALG_CACHE.clear()
     _KEY_ALG_CACHE[spki_base64] = resolved
@@ -1227,9 +1249,15 @@ def _runtime_can_compute(key_alg: KeyAlgorithm) -> bool:
     return runtime_can_compute(key_alg.name)
 
 
-def _is_runtime_refused_ed25519_key(spki_base64: str) -> bool:
+def _ml_dsa_algorithm_of(public_key: object) -> KeyAlgorithm | None:
+    """The ML-DSA table entry a loaded key is an instance of, else None."""
+    return next((alg for cls, alg in _ML_DSA_KEY_ALGORITHMS if isinstance(public_key, cls)), None)
+
+
+def _runtime_refused_key(spki_base64: str) -> KeyAlgorithm | None:
     """The narrow case where a key that would not LOAD must not read as tamper:
-    the bytes declare Ed25519 by OID and this host cannot compute Ed25519.
+    the bytes declare Ed25519 or ML-DSA by OID and this host cannot compute it.
+    Returns that algorithm, else None.
 
     Judged from the OID rather than from capability alone, so genuinely tampered
     key material still reads as tamper on every host, and both verifiers agree
@@ -1239,7 +1267,10 @@ def _is_runtime_refused_ed25519_key(spki_base64: str) -> bool:
         raw = base64.b64decode(spki_base64)
     except Exception:
         raw = b""
-    return looks_like_ed25519_key(raw) and not _runtime_can_compute(_ED25519_ALG)
+    declared = _ALGORITHMS_BY_NAME.get(declared_key_algorithm(raw) or "")
+    if declared is None or _runtime_can_compute(declared):
+        return None
+    return declared
 
 
 def _describe_unsupported_algorithm(key_id: str, spki_base64: str) -> str:
@@ -1254,8 +1285,9 @@ def _describe_unsupported_algorithm(key_id: str, spki_base64: str) -> str:
         # is no algorithm to resolve and the generic text below would tell an
         # auditor to upgrade a verifier build that is not the problem. Answer
         # from the OID instead, the same way the outcome above was decided.
-        if _is_runtime_refused_ed25519_key(spki_base64):
-            return _describe_runtime_refusal(key_id, _ED25519_ALG)
+        refused = _runtime_refused_key(spki_base64)
+        if refused is not None:
+            return _describe_runtime_refusal(key_id, refused)
         return (
             f"Key {key_id} commits to an algorithm this verifier build cannot "
             f"compute. The chain is NOT verified; upgrade the verifier."
@@ -1271,12 +1303,17 @@ def _describe_unsupported_algorithm(key_id: str, spki_base64: str) -> str:
 def _describe_runtime_refusal(key_id: str, key_alg: KeyAlgorithm) -> str:
     """The host-refused-this-algorithm sentence, shared by both ways of
     reaching it: a key that resolved, and a key this host would not load."""
+    cause = (
+        "most likely because this 'cryptography' build predates ML-DSA support; upgrade cryptography"
+        if key_alg.name.startswith("ML-DSA-")
+        else "an active OpenSSL FIPS provider carries no EdDSA"
+    )
     return (
         f"Key {key_id} commits to {key_alg.name}, which this verifier build "
-        f"supports but this HOST RUNTIME refused to compute (an active OpenSSL "
-        f"FIPS provider carries no EdDSA). This is NOT tamper evidence: the "
-        f"signature was never checked, so the chain is neither verified nor "
-        f"refuted. Re-run the verification on a host without that restriction."
+        f"supports but this HOST RUNTIME refused to compute ({cause}). This is "
+        f"NOT tamper evidence: the signature was never checked, so the chain is "
+        f"neither verified nor refuted. Re-run the verification on a host without "
+        f"that restriction."
     )
 
 
@@ -1633,7 +1670,7 @@ class KeyCache:
         #: then carries a verdict), so an anchoring check no entry reached is
         #: ``not_checked`` rather than ``skipped_no_input``.
         self.walked = walked
-        self._cache: dict[str, _Ed25519PublicKey | _EllipticCurvePublicKey] = {}
+        self._cache: dict[str, _PublicKey] = {}
         #: When the install began signing: the earliest ``activated_at`` across
         #: its whole signing key set, retired keys included, as the ISO string
         #: it was given in. An entry or checkpoint with no signing key id
@@ -1678,8 +1715,8 @@ class KeyCache:
             retired if isinstance(retired, str) else None,
         )
 
-    def public_key(self, key_id: str) -> _Ed25519PublicKey | _EllipticCurvePublicKey | None:
-        """The loaded key object (Ed25519 or EC), or ``None`` when the
+    def public_key(self, key_id: str) -> _PublicKey | None:
+        """The loaded key object (Ed25519, EC or ML-DSA), or ``None`` when the
         registered key is absent, unparseable, or of another type. Callers
         must have classified the key via :func:`_resolve_key_algorithm` first;
         this is only the loader/cache for the verifiable case."""
@@ -1692,7 +1729,16 @@ class KeyCache:
             loaded = _load_der_public_key(base64.b64decode(entry.spki_base64))
         except Exception:
             return None
-        if not isinstance(loaded, (_Ed25519PublicKey, _EllipticCurvePublicKey)):
+        if not isinstance(
+            loaded,
+            (
+        _Ed25519PublicKey,
+        _EllipticCurvePublicKey,
+        _MLDSA44PublicKey,
+        _MLDSA65PublicKey,
+        _MLDSA87PublicKey,
+    ),
+        ):
             return None
         self._cache[key_id] = loaded
         return loaded
@@ -2976,7 +3022,7 @@ def _verify_cose_signature(
     # tampered key material still reads as tamper on every host, and both
     # verifiers agree on garbage bytes.
     if key_alg == "unparseable":
-        if _is_runtime_refused_ed25519_key(key.spki_base64):
+        if _runtime_refused_key(key.spki_base64) is not None:
             return "unsupported-key-algorithm"
         return "invalid"
     if key_alg == "unrecognized":
@@ -3003,7 +3049,16 @@ def _verify_cose_signature(
             loaded = None
         public_key = (
             loaded
-            if isinstance(loaded, (_Ed25519PublicKey, _EllipticCurvePublicKey))
+            if isinstance(
+                loaded,
+                (
+                _Ed25519PublicKey,
+                _EllipticCurvePublicKey,
+                _MLDSA44PublicKey,
+                _MLDSA65PublicKey,
+                _MLDSA87PublicKey,
+            ),
+            )
             else None
         )
     if public_key is None:
@@ -3020,7 +3075,7 @@ def _verify_cose_signature(
 
 
 def _verify_signature_bytes(
-    public_key: _Ed25519PublicKey | _EllipticCurvePublicKey,
+    public_key: _PublicKey,
     key_alg: KeyAlgorithm,
     to_be_signed: bytes,
     signature: bytes,
@@ -3053,6 +3108,10 @@ def _verify_signature_bytes(
             public_key.verify(
                 _encode_dss_signature(r, s), to_be_signed, _ECDSA(_SHA256())
             )
+            return "ok"
+        ml_dsa = _ml_dsa_algorithm_of(public_key)
+        if ml_dsa is not None and ml_dsa.name == key_alg.name and isinstance(public_key, _ML_DSA_TYPES):
+            public_key.verify(signature, to_be_signed)
             return "ok"
         return "invalid"
     except _InvalidSignature:

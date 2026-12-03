@@ -17,12 +17,14 @@ import cbor2
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from cryptography.hazmat.primitives.hashes import SHA256
 
 from agledger.verify.key_statements import KeyStatementInput, TrustKeyInput
 
-Alg = Literal["Ed25519", "ES256"]
+Alg = Literal["Ed25519", "ES256", "ML-DSA-65"]
+_STATEMENT_ALG: dict[str, int] = {"Ed25519": -8, "ES256": -7, "ML-DSA-65": -49}
 CTY = "application/vnd.agledger.key-statement+cbor"
 
 
@@ -41,7 +43,13 @@ class TestKey:
 
 
 def make_key(alg: Alg = "Ed25519", name: str = "") -> TestKey:
-    private: Any = Ed25519PrivateKey.generate() if alg == "Ed25519" else ec.generate_private_key(ec.SECP256R1())
+    private: Any = (
+        Ed25519PrivateKey.generate()
+        if alg == "Ed25519"
+        else MLDSA65PrivateKey.generate()
+        if alg == "ML-DSA-65"
+        else ec.generate_private_key(ec.SECP256R1())
+    )
     der = private.public_key().public_bytes(
         serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
     )
@@ -75,7 +83,7 @@ def encode_payload(p: dict[str, Any]) -> bytes:
 
 
 def raw_sign(k: TestKey, to_be_signed: bytes) -> bytes:
-    if k.alg == "Ed25519":
+    if k.alg != "ES256":
         return k.private_key.sign(to_be_signed)
     r, s = decode_dss_signature(k.private_key.sign(to_be_signed, ec.ECDSA(SHA256())))
     return r.to_bytes(32, "big") + s.to_bytes(32, "big")
@@ -94,7 +102,7 @@ def sign_statement(
     """Sign as the format does; ``alg``, ``cty`` and ``kid`` override the
     protected-header values the format sets, for negative cases."""
     header = {
-        1: alg if alg is not None else (-8 if k.alg == "Ed25519" else -7),
+        1: alg if alg is not None else _STATEMENT_ALG[k.alg],
         3: CTY if cty is _DEFAULT else cty,
         4: bytes.fromhex(kid or k.kid),
     }

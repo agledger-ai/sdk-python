@@ -86,6 +86,11 @@ try:
     from cryptography.hazmat.primitives.asymmetric.ed25519 import (
         Ed25519PublicKey as _Ed25519PublicKey,
     )
+    from cryptography.hazmat.primitives.asymmetric.mldsa import (
+        MLDSA44PublicKey as _MLDSA44PublicKey,
+        MLDSA65PublicKey as _MLDSA65PublicKey,
+        MLDSA87PublicKey as _MLDSA87PublicKey,
+    )
     from cryptography.hazmat.primitives.asymmetric.utils import (
         encode_dss_signature as _encode_dss_signature,
     )
@@ -118,7 +123,13 @@ KeyTrustState = Literal["anchored", "unanchored", "undecided"]
 # Exactly one per algorithm, as the Server signs and checks them; the chain
 # envelope's wider acceptance (RFC 9864 fully-specified code points) does not
 # apply to statements.
-_STATEMENT_COSE_ALG: dict[str, int] = {"Ed25519": -8, "ES256": -7}
+_STATEMENT_COSE_ALG: dict[str, int] = {
+    "Ed25519": -8,
+    "ES256": -7,
+    "ML-DSA-44": -48,
+    "ML-DSA-65": -49,
+    "ML-DSA-87": -50,
+}
 
 _COSE_HEADER_ALG = 1
 _COSE_HEADER_CTY = 3
@@ -987,7 +998,7 @@ def _sig_structure(protected_bstr: bytes, payload_bstr: bytes) -> bytes:
 
 # --- Key material and signatures ---
 
-_Alg = Literal["Ed25519", "ES256"]
+_Alg = Literal["Ed25519", "ES256", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"]
 _Material = tuple[str, "_Alg | Literal['unsupported', 'invalid']"]
 
 
@@ -1008,6 +1019,12 @@ def _statement_algorithm_of(spki_base64: str) -> _Alg | None:
         return "Ed25519"
     if isinstance(key, _EllipticCurvePublicKey) and isinstance(key.curve, _SECP256R1):
         return "ES256"
+    if isinstance(key, _MLDSA44PublicKey):
+        return "ML-DSA-44"
+    if isinstance(key, _MLDSA65PublicKey):
+        return "ML-DSA-65"
+    if isinstance(key, _MLDSA87PublicKey):
+        return "ML-DSA-87"
     return None
 
 
@@ -1041,6 +1058,11 @@ def _verify_bytes(spki: str, alg: _Alg, to_be_signed: bytes, signature: bytes) -
             r = int.from_bytes(signature[:32], "big")
             s = int.from_bytes(signature[32:], "big")
             key.verify(_encode_dss_signature(r, s), to_be_signed, _ECDSA(_SHA256()))
+            return True
+        if _statement_algorithm_of(spki) == alg and isinstance(
+            key, (_MLDSA44PublicKey, _MLDSA65PublicKey, _MLDSA87PublicKey)
+        ):
+            key.verify(signature, to_be_signed)
             return True
     except Exception:
         return False

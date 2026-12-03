@@ -618,7 +618,7 @@ pip install 'agledger[verify]'
 
 Decodes canonical COSE_Sign1 envelopes (RFC 9052), walks the hash chain, and
 verifies each signature under the algorithm the verification key commits to
-(Ed25519 or ES256). Format 2.0. Pass `public_keys={...}` to supply keys yourself (these override the
+(Ed25519, ES256, or ML-DSA). Format 2.0. Pass `public_keys={...}` to supply keys yourself (these override the
 export's embedded keys), `require_key_id="key-id"` to reject exports signed by an
 unexpected key, or `require_supplied_keys=True` to refuse the export's own
 embedded keys. `result.key_provenance` reports how many signatures were checked
@@ -633,6 +633,14 @@ this" and "I checked this and it failed" lead to opposite conclusions, and only
 one is grounds for a tamper investigation. The result still fails closed. To
 verify an Ed25519 chain, re-run on a host without the restriction; verification
 is entirely offline, so the export and keys are portable.
+
+A vault key can be a **post-quantum ML-DSA key** (NIST FIPS 204): ML-DSA-44,
+-65 or -87, published as SPKI, with COSE `alg` -48, -49 or -50. A chain signed
+under it holds against a forger with a quantum computer, which Ed25519 and
+ES256 do not, and a chain can mix both kinds of history. The Python verifier
+checks ML-DSA through `cryptography`; a build that cannot compute it reports
+`CHAIN_UNSUPPORTED_ALGORITHM` (upgrade cryptography), never a signature
+failure.
 
 ## Offline Full-Vault Dump Verification
 
