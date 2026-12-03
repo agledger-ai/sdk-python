@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-03
+
 ### Added
 
 - **A performer can hand a Record back or answer a notarized one.** `records.decline(id, reason)` moves a Record to REJECTED with `terminalReason: "PERFORMER_DECLINE"`; `records.performer_response(id, "ACKNOWLEDGED" | "CONTESTED", statement)` signs the answer onto the Record's chain and leaves it RECORDED. `RecordRow` reads `performer_decline` and `performer_response`. The webhook and event types gain `record.declined`, `record.federation_declined` and `record.performer_responded`.
