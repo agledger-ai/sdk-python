@@ -775,3 +775,32 @@ def test_an_empty_agent_id_is_no_assertion():
     from agledger import oidc_cert_credential
 
     assert "agent_id=None" in repr(oidc_cert_credential(lambda: "a.b.c", agent_id=""))
+
+
+@respx.mock
+def test_one_credential_serves_every_client_for_its_server_and_refuses_another_server():
+    recorder = ExchangeRecorder()
+    respx.post(EXCHANGE).mock(side_effect=recorder)
+    respx.get(f"{BASE}/v1/auth/me").mock(return_value=httpx.Response(200, json={}))
+    credential = oidc_cert_credential(get_oidc_token=FakeIdp())
+    AgledgerClient(bearer_token=credential, base_url=BASE).request("GET", "/v1/auth/me")
+    AgledgerClient(bearer_token=credential, base_url=BASE).request("GET", "/v1/auth/me")
+    assert len(recorder.bodies) == 1
+    other = AgledgerClient(bearer_token=credential, base_url="https://other.example.com")
+    with pytest.raises(ConfigurationError, match=r"holds a cert from https://agledger\.example\.com"):
+        other.request("GET", "/v1/auth/me")
+    assert len(recorder.bodies) == 1
+
+
+@respx.mock
+async def test_the_async_credential_refuses_a_second_server_too():
+    recorder = ExchangeRecorder()
+    respx.post(EXCHANGE).mock(side_effect=recorder)
+    respx.get(f"{BASE}/v1/auth/me").mock(return_value=httpx.Response(200, json={}))
+    credential = async_oidc_cert_credential(get_oidc_token=FakeIdp())
+    async with AsyncAgledgerClient(bearer_token=credential, base_url=BASE) as client:
+        await client.request("GET", "/v1/auth/me")
+    async with AsyncAgledgerClient(bearer_token=credential, base_url="https://other.example.com") as other:
+        with pytest.raises(ConfigurationError, match="Build a separate credential"):
+            await other.request("GET", "/v1/auth/me")
+    assert len(recorder.bodies) == 1

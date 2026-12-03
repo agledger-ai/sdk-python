@@ -158,6 +158,12 @@ none, the exchange raises `OidcCertExchangeError` (403
 `recovery_hint`, with the token scrubbed out. `AsyncAgledgerClient` takes
 `async_oidc_cert_credential`, whose token function may be a coroutine.
 
+Build one credential per process for each Server and pass it to every client
+for that Server: each credential makes its own exchanges, and the Server
+budgets exchanges per source address (30 a minute by default), shared by every
+OIDC caller behind that address. A credential used with a second Server raises
+`ConfigurationError`, since a certificate is good only where it was issued.
+
 To verify an agent's own signatures offline later, keep `credential.public_key_jwk`
 and pass it to `verify_export(..., agent_keys=[jwk])` (see below).
 

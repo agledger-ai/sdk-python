@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed
 
+- An OIDC cert credential serves one Server. Passed to a client for a second Server, it raises `ConfigurationError` instead of handing that Server the first one's certificate, which was refused and re-exchanged on every alternation. The README says to build one credential per process for each Server, since the Server budgets cert exchanges per source address.
 - `LICENSE` section 7 names AGLedger as the only trademark of AGLedger LLC.
 
 ## [3.2.0] - 2026-11-23

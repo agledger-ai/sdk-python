@@ -168,6 +168,9 @@ class _CertState:
         self._agent_id = agent_id or None
         self._refresh_fraction = float(refresh_fraction)
         self._current: _Cert | None = None
+        # A cert is one Server's. Shared between clients for two Servers, each
+        # would be handed the other's cert, refuse it, and spend an exchange.
+        self._server: str | None = None
         raw = self._key.public_key().public_bytes_raw()
         self._public_key_jwk = {
             "kty": "OKP",
@@ -187,6 +190,15 @@ class _CertState:
         """The public half of this credential's key pair, as the JWK every
         exchange binds. The private half never leaves the object."""
         return dict(self._public_key_jwk)
+
+    def _bind_server(self, base_url: str) -> None:
+        if self._server is None:
+            self._server = base_url
+        elif base_url != self._server:
+            raise ConfigurationError(
+                f"This OIDC cert credential holds a cert from {self._server}, and a cert is good only "
+                f"on the Server that issued it. Build a separate credential for {base_url}."
+            )
 
     def _refused(self, force_refresh: bool, rejected_token: str | None) -> bool:
         """Whether the Server refused the cert this credential holds. Several
@@ -346,6 +358,7 @@ class OidcCertCredential(_CertState):
         the refresh point has passed, or when ``context.force_refresh`` says
         the Server refused the one this credential holds."""
         with self._lock:
+            self._bind_server(context.base_url)
             inflight = self._inflight
             if inflight is None:
                 refused = self._refused(context.force_refresh, context.rejected_token)
@@ -404,6 +417,7 @@ class AsyncOidcCertCredential(_CertState):
 
     async def get_token(self, context: AsyncCredentialContext) -> str:
         """Async twin of :meth:`OidcCertCredential.get_token`."""
+        self._bind_server(context.base_url)
         inflight = self._inflight
         if inflight is None:
             refused = self._refused(context.force_refresh, context.rejected_token)
