@@ -2,7 +2,7 @@
 
 The official Python SDK for [AGLedger](https://agledger.ai): change control for AI agents. Agent memory, approvals, audit trail, and notifications: one API, one signed ledger, self-hosted.
 
-Requires an AGLedger Server 2.0 or later; the fields and methods that need 3.0.0 say so below. For a 1.x Server, use `pip install "agledger==1.12.0"`, the last release that supports it.
+Requires an AGLedger Server 2.0 or later; the fields and methods that need 3.0.0 or 3.1.0 say so below. For a 1.x Server, use `pip install "agledger==1.12.0"`, the last release that supports it.
 
 **Learn more**
 
@@ -212,7 +212,7 @@ asyncio.run(main())
 `verification_keys`, `scitt` (SCITT/SCRAPI entries + Transparency Service keys),
 `predicates` (predicate schema discovery).
 
-A performer hands a Record back with `records.decline(id, reason)` or answers a
+Needs AGLedger Server 3.1.0. A performer hands a Record back with `records.decline(id, reason)` or answers a
 notarized one with `records.performer_response(id, "ACKNOWLEDGED" | "CONTESTED")`;
 `record.performer_decline` and `record.performer_response` read the result.
 Federation operators have `federation_admin.get_dlq_entry`, `discard_dlq`,
@@ -222,8 +222,8 @@ version of a type, `scitt.list_checkpoints` and `get_consistency_proof` serve a
 monitor, and `compliance.export_schema_chain` reads an org's schema-registry
 chain.
 
-`compliance.export_audit_vault_all()` walks the bulk audit export. A page the
-Server holds back (`heldBack`, `retryAfterSeconds`, possibly empty) is waited
+`compliance.export_audit_vault_all()` walks the bulk audit export. A page a
+Server 3.1.0 holds back (`heldBack`, `retryAfterSeconds`, possibly empty) is waited
 out and its cursor resent. When the Server asks for more than 300 seconds, or
 holds the stream back for 20 pages in a row, the walk raises
 `StreamHeldBackError`, whose `cursor` is where to resume. Every `list_all`

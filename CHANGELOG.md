@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [3.3.0] - 2026-12-03
 
+Built for AGLedger Server 3.1.0. The routes and fields new in this release need a 3.1.0 Server; everything else works against a Server 2.0 or later, as before.
+
 ### Added
 
 - **A performer can hand a Record back or answer a notarized one.** `records.decline(id, reason)` moves a Record to REJECTED with `terminalReason: "PERFORMER_DECLINE"`; `records.performer_response(id, "ACKNOWLEDGED" | "CONTESTED", statement)` signs the answer onto the Record's chain and leaves it RECORDED. `RecordRow` reads `performer_decline` and `performer_response`. The webhook and event types gain `record.declined`, `record.federation_declined` and `record.performer_responded`.
