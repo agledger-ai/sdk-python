@@ -21,7 +21,7 @@ Exit codes: 0 pass (trusted, or unanchored when no ``--trust-anchor`` was
 given or it anchored no signature), 1 verification failure, 2 usage / IO
 error, so a missing file or bad argument is never mistaken for a tamper
 finding, 3 not anchored to a ``--trust-anchor`` given, and 4 could not verify:
-every failure is a signature this host or build could not compute. The flags, the refusals and their messages, the headlines and the
+every failure is a signature this host refused to compute. The flags, the refusals and their messages, the headlines and the
 exit codes are ``@agledger/verify``'s; where a message quotes the JSON parser
 or the library's own ``TypeError``, that part is Python's. No network calls
 are made.
@@ -81,9 +81,9 @@ _EXIT_USAGE = 2
 #: was given and the run did not anchor to it. Not tampering evidence, and not
 #: a pass: the pin the caller asked for was not met.
 _EXIT_NOT_ANCHORED = 3
-#: The input was read, and every failure is a signature this host or this
-#: build could not compute: nothing was refuted and nothing was verified. Not
-#: tampering evidence, and not a pass.
+#: The input was read, and every failure is a signature under an algorithm
+#: this build supports and this host refused to compute: nothing was refuted
+#: and nothing was verified. Not tampering evidence, and not a pass.
 _EXIT_UNVERIFIABLE = 4
 
 
@@ -429,15 +429,16 @@ Exit codes:
      and none is evidence of tampering: confirm the current pin with the
      operator and run again with it), or entries rest on an Ed25519, ES256 or
      ES384 key no history seal covers
-  4  COULD NOT VERIFY: the input was read, and this host could not compute
+  4  COULD NOT VERIFY: the input was read, and this host refused to compute
      some of its signatures; no entry was refuted (JSON verdict
-     "unverifiable"). Every failure is CHAIN_UNSUPPORTED_ALGORITHM: an
-     Ed25519 signature on a host whose OpenSSL FIPS provider is active, an
-     ML-DSA signature on a cryptography build without ML-DSA, or an algorithm
-     this verifier build cannot compute. Nothing was found wrong and nothing
-     was verified: re-run on a host whose runtime computes the algorithm, or
-     upgrade the verifier or cryptography. Anything else failing beside them
-     is 1.
+     "unverifiable"). Every failure is CHAIN_UNSUPPORTED_ALGORITHM under an
+     algorithm this verifier supports and this host refused, as this
+     verifier's own test of the host establishes: an Ed25519 signature on a
+     host whose OpenSSL FIPS provider is active, or an ML-DSA signature on a
+     cryptography build without ML-DSA. Nothing was found wrong and nothing
+     was verified: re-run on a host whose runtime computes the algorithm.
+     Anything else failing beside them is 1, and so is a key of a type this
+     verifier cannot compute, which the input alone asserts.
 
 Codes 1, 2 and 4 mean different things. Treat only 1 as evidence of tampering.
 """

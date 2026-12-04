@@ -234,6 +234,11 @@ class VaultChainsReport:
     """Of those, the ones re-checked against a key passed as ``agent_keys`` and
     found good. ``present > verified`` on a clean report means some were not
     checked (no key for their cert, or a caller-asserted identity)."""
+    agent_and_federation_keys: list[str] = field(default_factory=list[str])
+    """The agent cert keys (supplied, and those taken from the chain) and the
+    federation keys this pass held signatures to, as SPKI DER base64: where an
+    uncomputable algorithm can come from beside the vault's own keys. Not in
+    the JSON."""
     federation_wire: FederationWireCounts = field(default_factory=FederationWireCounts)
     """Federation messages sealed on the vault (``payload.wire`` on a receiving
     Server's FEDERATION_* entries), the shape ``verify_export`` reports:
@@ -394,10 +399,12 @@ class TenantAdminReadsReport:
 #:   pass too, so it is not a trusted verdict until a pin is given. Also a
 #:   pinned dump that failed only because the pin was not met or predates the
 #:   move to ML-DSA (``ok`` false).
-#: - ``unverifiable``: every failure is a signature this host or this build
-#:   could not compute (``CHAIN_UNSUPPORTED_ALGORITHM``). ``ok`` is false and the
-#:   failures are listed: nothing was found wrong, and nothing was verified.
-#: - ``failed``: at least one other failure, or a finding on the key statements.
+#: - ``unverifiable``: every failure is a signature this host refused to
+#:   compute (``CHAIN_UNSUPPORTED_ALGORITHM`` under an algorithm this build
+#:   supports). ``ok`` is false and the failures are listed: nothing was found
+#:   wrong, and nothing was verified.
+#: - ``failed``: at least one other failure, a finding on the key statements,
+#:   or a signature under an algorithm this build cannot compute.
 Verdict = _Verdict
 
 
@@ -457,7 +464,8 @@ class VerifyReport:
     :func:`~agledger.verify.pin_predates_detail` gives the sentence to show."""
     uncomputable: Uncomputable = field(default_factory=lambda: Uncomputable())
     """The signature checks that could not be computed on this host or by this
-    build, and the algorithms of the dump's keys behind them. With the verdict
+    build, and the algorithms of the dump's keys behind them, each with its
+    cause; a ``build`` cause leaves the verdict ``failed``. With the verdict
     ``unverifiable``, :func:`~agledger.verify.unverifiable_detail` gives the
     sentence to show."""
 

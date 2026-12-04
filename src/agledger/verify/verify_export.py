@@ -621,12 +621,14 @@ class VerifyExportResult:
     pin_predates_successors: bool = False
     #: The signature checks that could not be computed on this host or by this
     #: build (``CHAIN_UNSUPPORTED_ALGORITHM``, wherever it was reported), and
-    #: the algorithms of the export's keys behind them.
+    #: the algorithms of the export's keys behind them, each with its cause, on
+    #: any verdict; a ``build`` cause leaves the verdict ``failed``. Where the
+    #: verdict is ``unverifiable``,
     #: :func:`~agledger.verify.unverifiable_detail` gives the sentence to show.
     #: Mirrors ``uncomputable`` in ``@agledger/verify-core``.
     uncomputable: Uncomputable = field(default_factory=lambda: Uncomputable())
-    #: Set when every failure is a signature this host or build could not
-    #: compute (see :func:`~agledger.verify.key_statements.is_unverifiable`):
+    #: Set when every failure is a signature this host refused to compute
+    #: (see :func:`~agledger.verify.key_statements.is_unverifiable`):
     #: the verdict is ``unverifiable`` and ``valid`` stays false.
     unverifiable: bool = False
 
@@ -640,7 +642,7 @@ class VerifyExportResult:
         (``pin_not_met``; ``valid`` stays false), as with an export checked
         against another Server's pin, and one whose pin predates the move to
         ML-DSA (``pin_predates_successors``). A result whose only failures are
-        signatures this host or build could not compute is ``unverifiable``
+        signatures this host refused to compute is ``unverifiable``
         (``valid`` false): nothing was found wrong, and nothing was verified."""
         if not self.valid and self.unverifiable:
             return "unverifiable"
@@ -1137,7 +1139,7 @@ def verify_export(
     )
     # The could-not-compute rule comes first, and the reruns behind the
     # unanchored readings run only when it does not hold.
-    unverifiable = is_unverifiable(valid, failure_codes)
+    unverifiable = is_unverifiable(valid, failure_codes, uncomputable.algorithms)
     not_met = not unverifiable and pin_not_met(valid, key_trust, passes_unpinned)
     return VerifyExportResult(
         valid=valid,
@@ -1610,7 +1612,9 @@ def unverifiable_detail(uncomputable: Uncomputable) -> str:
     algorithms, that nothing was found wrong and nothing was verified, that it
     is neither evidence of tampering nor a pass, and the remedy for each cause.
     Built from the same claims as the ``CHAIN_UNSUPPORTED_ALGORITHM`` detail
-    lines. Mirrors verify-core ``unverifiableDetail``, with this package's
+    lines. Show it only where the verdict is ``unverifiable``: it says
+    nothing was found wrong, which a ``failed`` result does not support.
+    Mirrors verify-core ``unverifiableDetail``, with this package's
     runtime named where verify-core names Node.js."""
     count, algorithms = uncomputable.count, uncomputable.algorithms
 

@@ -1016,6 +1016,10 @@ def verify_vault_chains(
             unsealed_entries=seal_counts.unsealed,
             history_seal_count=dump_seals.seal_count,
             unsealed_keys=list(seal_counts.unsealed_keys),
+            agent_and_federation_keys=[
+                *agent_registry.values(),
+                *(k.public_key for listed in (federation_registry or {}).values() for k in listed),
+            ],
             optional_checks=optional_checks_report(
                 applied | ({"agent_signature"} if agent_check[0] == "applied" else set()),
                 walked=keys.walked,
@@ -1837,16 +1841,20 @@ def verify_dump(
     # pin predates the move to ML-DSA and that passes with the keys it handed
     # over to pinned as well (see pin_predates_successors). ``ok`` stays false.
     #
-    # Before both, a dump whose every failure is a signature this host or build
-    # could not compute is unverifiable (see is_unverifiable), and the reruns
-    # behind the unanchored readings do not run.
+    # Before both, a dump whose every failure is a signature this host refused
+    # to compute is unverifiable (see is_unverifiable), and the reruns behind
+    # the unanchored readings do not run.
     failure_codes = [
         *(f.code for f in key_trust.findings),
         *(f.code for f in vault.failures),
         *(f.code for f in org_admin_reads.failures),
     ]
-    unverifiable = is_unverifiable(not failed, failure_codes)
-    uncomputable = uncomputable_of(failure_codes, [k.spki_base64 for _, k in keys.items()])
+    # The vault's keys first, then the agent and federation keys signatures
+    # were held to, the cert keys taken from the chain among them.
+    uncomputable = uncomputable_of(
+        failure_codes, [*(k.spki_base64 for _, k in keys.items()), *vault.agent_and_federation_keys]
+    )
+    unverifiable = is_unverifiable(not failed, failure_codes, uncomputable.algorithms)
     not_met = failed and not unverifiable and pin_not_met(not failed, key_trust, passes_unpinned)
     predates = (
         failed and not unverifiable and not not_met and pin_predates_successors(key_trust, passes_pinned_on)

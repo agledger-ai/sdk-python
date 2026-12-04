@@ -63,7 +63,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import cmp_to_key
-from typing import Any, Literal, cast
+from typing import Any, Literal, Protocol, cast
 
 from agledger._runtime_crypto import runtime_can_compute
 from agledger.verify.cbor_strict import check_strict
@@ -559,24 +559,41 @@ def settle_key_trust(report: KeyTrustReport, anchored_signatures: int) -> KeyTru
 #: - ``unanchored``: valid but resting on nothing pinned, or not valid only
 #:   because the pin was not met or predates the move to ML-DSA (see
 #:   :func:`pin_not_met` and :func:`pin_predates_successors`).
-#: - ``unverifiable``: not valid, and every failure is a signature this host or
-#:   this build could not compute (``CHAIN_UNSUPPORTED_ALGORITHM``): nothing was
-#:   found wrong and nothing was verified (see :func:`unverifiable_verdict`).
-#: - ``failed``: anything else that is not valid.
+#: - ``unverifiable``: not valid, and every failure is a signature this host
+#:   refused to compute (``CHAIN_UNSUPPORTED_ALGORITHM`` under an algorithm this
+#:   build supports): nothing was found wrong and nothing was verified (see
+#:   :func:`unverifiable_verdict`).
+#: - ``failed``: anything else that is not valid, including a signature under
+#:   an algorithm this build cannot compute.
 #:
 #: Read this rather than ``valid`` alone. Mirrors verify-core ``Verdict``.
 Verdict = Literal["trusted", "unanchored", "unverifiable", "failed"]
 
 
-def is_unverifiable(valid: bool, failure_codes: Iterable[str]) -> bool:
+class _UncomputableCause(Protocol):
+    """What :func:`is_unverifiable` reads of an uncomputable algorithm."""
+
+    @property
+    def cause(self) -> str: ...
+
+
+def is_unverifiable(
+    valid: bool, failure_codes: Iterable[str], algorithms: Iterable[_UncomputableCause]
+) -> bool:
     """Whether a result is ``unverifiable``: it is not valid, at least one
-    failure is ``CHAIN_UNSUPPORTED_ALGORITHM`` (a signature this host refused
-    to compute, or one under an algorithm this build cannot compute), and no
-    failure is anything else. ``failure_codes`` is every failure the result
-    reports, uncapped: its entries', its key-statement findings', and its
-    count, checkpoint, receipt and read-log findings'. An entry the verifier
-    never reached carries no failure of its own and adds nothing here.
-    Mirrors verify-core ``isUnverifiable``."""
+    failure is ``CHAIN_UNSUPPORTED_ALGORITHM``, no failure is anything else,
+    and every algorithm behind them is one this verifier build supports and
+    this host refused to compute: ``algorithms`` (the result's
+    ``uncomputable.algorithms``) names at least one, and each has cause
+    ``host``. The host's refusal is judged by this library's own probe on
+    vectors it carries, never by anything in the artifact. A key of a type
+    this build cannot compute (cause ``build``, or no algorithm named) is
+    material anyone holding the artifact can put there, so it leaves the
+    result ``failed``. ``failure_codes`` is every failure the result reports,
+    uncapped: its entries', its key-statement findings', and its count,
+    checkpoint, receipt and read-log findings'. An entry the verifier never
+    reached carries no failure of its own and adds nothing here. Mirrors
+    verify-core ``isUnverifiable``."""
     if valid:
         return False
     could_not_compute = False
@@ -584,20 +601,26 @@ def is_unverifiable(valid: bool, failure_codes: Iterable[str]) -> bool:
         if code != "CHAIN_UNSUPPORTED_ALGORITHM":
             return False
         could_not_compute = True
-    return could_not_compute
+    causes = [a.cause for a in algorithms]
+    return could_not_compute and bool(causes) and all(c == "host" for c in causes)
 
 
-def unverifiable_verdict(valid: bool, failure_codes: Iterable[str], otherwise: Callable[[], Verdict]) -> Verdict:
+def unverifiable_verdict(
+    valid: bool,
+    failure_codes: Iterable[str],
+    algorithms: Iterable[_UncomputableCause],
+    otherwise: Callable[[], Verdict],
+) -> Verdict:
     """The :data:`Verdict` of a result, with the could-not-compute rule first:
     ``unverifiable`` when :func:`is_unverifiable` holds, and otherwise whatever
     ``otherwise`` gives, which is called only then, so its reruns cost nothing
     on an unverifiable result. So a real failure anywhere is ``failed``, a
-    result that failed only to compute is ``unverifiable``, and the
-    ``unanchored`` readings of a pin that was not met or that predates the move
-    to ML-DSA apply only when nothing was left uncomputed. ``valid`` is
-    unchanged: an unverifiable result is not valid. Mirrors verify-core
-    ``unverifiableVerdict``."""
-    return "unverifiable" if is_unverifiable(valid, failure_codes) else otherwise()
+    result that failed only because this host refused to compute is
+    ``unverifiable``, and the ``unanchored`` readings of a pin that was not met
+    or that predates the move to ML-DSA apply only when nothing was left
+    uncomputed. ``valid`` is unchanged: an unverifiable result is not valid.
+    Mirrors verify-core ``unverifiableVerdict``."""
+    return "unverifiable" if is_unverifiable(valid, failure_codes, algorithms) else otherwise()
 
 
 def sealed_verdict(verdict: Verdict, unsealed: int) -> Verdict:

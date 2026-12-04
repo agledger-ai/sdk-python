@@ -10,6 +10,8 @@ is reported. Everything else is real.
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import importlib
 import json
 import re
@@ -96,12 +98,23 @@ def _mixed_export(intact: bool) -> dict[str, Any]:
 # --- is_unverifiable and unverifiable_verdict ---
 
 
-def test_holds_only_for_an_invalid_result_whose_every_failure_is_chain_unsupported_algorithm() -> None:
-    assert is_unverifiable(False, ["CHAIN_UNSUPPORTED_ALGORITHM", "CHAIN_UNSUPPORTED_ALGORITHM"])
-    assert not is_unverifiable(False, ["CHAIN_UNSUPPORTED_ALGORITHM", "CHAIN_HASH_MISMATCH"])
-    assert not is_unverifiable(False, ["CHAIN_UNSUPPORTED_ALGORITHM", "KEY_STATEMENT_INVALID"])
-    assert not is_unverifiable(False, [])
-    assert not is_unverifiable(True, ["CHAIN_UNSUPPORTED_ALGORITHM"])
+HOST = [UncomputableAlgorithm("Ed25519", "host")]
+UNSUPPORTED = ["CHAIN_UNSUPPORTED_ALGORITHM", "CHAIN_UNSUPPORTED_ALGORITHM"]
+
+
+def test_holds_only_for_an_invalid_result_whose_every_failure_this_host_refused_to_compute() -> None:
+    assert is_unverifiable(False, UNSUPPORTED, HOST)
+    assert not is_unverifiable(False, ["CHAIN_UNSUPPORTED_ALGORITHM", "CHAIN_HASH_MISMATCH"], HOST)
+    assert not is_unverifiable(False, ["CHAIN_UNSUPPORTED_ALGORITHM", "KEY_STATEMENT_INVALID"], HOST)
+    assert not is_unverifiable(False, [], HOST)
+    assert not is_unverifiable(True, ["CHAIN_UNSUPPORTED_ALGORITHM"], HOST)
+
+
+def test_a_build_cause_or_no_algorithm_named_is_never_unverifiable() -> None:
+    assert not is_unverifiable(False, UNSUPPORTED, [UncomputableAlgorithm("ES512", "build")])
+    assert not is_unverifiable(False, UNSUPPORTED, [UncomputableAlgorithm(None, "build")])
+    assert not is_unverifiable(False, UNSUPPORTED, [*HOST, UncomputableAlgorithm(None, "build")])
+    assert not is_unverifiable(False, UNSUPPORTED, [])
 
 
 def test_takes_precedence_over_the_unanchored_readings_and_does_not_run_them_when_it_holds() -> None:
@@ -111,9 +124,9 @@ def test_takes_precedence_over_the_unanchored_readings_and_does_not_run_them_whe
         calls.append(1)
         return "unanchored"
 
-    assert unverifiable_verdict(False, ["CHAIN_UNSUPPORTED_ALGORITHM"], otherwise) == "unverifiable"
+    assert unverifiable_verdict(False, ["CHAIN_UNSUPPORTED_ALGORITHM"], HOST, otherwise) == "unverifiable"
     assert calls == []
-    assert unverifiable_verdict(False, ["CHAIN_SIGNING_KEY_UNANCHORED"], otherwise) == "unanchored"
+    assert unverifiable_verdict(False, ["CHAIN_SIGNING_KEY_UNANCHORED"], HOST, otherwise) == "unanchored"
 
 
 # --- verify_export on a host whose runtime refuses Ed25519 ---
@@ -194,7 +207,7 @@ def test_the_same_mixed_export_with_the_es384_signature_intact_is_unverifiable(f
 # --- a key this build cannot compute ---
 
 
-def test_an_es512_export_is_unverifiable_and_the_remedy_is_to_upgrade_the_verifier() -> None:
+def test_an_es512_export_is_failed_and_still_names_the_algorithm_it_could_not_compute() -> None:
     es512 = make_key("ES512")
     exp = resigned_under(es512)
     m = exp["exportMetadata"]
@@ -203,12 +216,113 @@ def test_an_es512_export_is_unverifiable_and_the_remedy_is_to_upgrade_the_verifi
     m["signingPublicKeys"] = {es512.kid: es512.public_key}
     r = verify_export(exp)
     assert r.valid is False
-    assert r.verdict == "unverifiable"
+    assert all(e.code == "CHAIN_UNSUPPORTED_ALGORITHM" for e in r.entries)
+    assert r.verdict == "failed"
     assert r.uncomputable == Uncomputable(3, [UncomputableAlgorithm("ES512", "build")])
-    detail = unverifiable_detail(r.uncomputable)
-    assert detail.startswith("3 signature checks under ES512 could not be computed by this verifier build.")
-    assert "Upgrade the verifier" in detail
-    assert "Re-run the verification on a host" not in detail
+    assert r.broken_at is not None and r.broken_at.code == "CHAIN_UNSUPPORTED_ALGORITHM"
+    assert "upgrade" in r.broken_at.detail.lower()
+
+
+def _foreign_spki(kind: str) -> str:
+    """A real public key of a type no AGLedger Server signs with."""
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ed448, rsa, x25519
+
+    private: Any = (
+        x25519.X25519PrivateKey.generate()
+        if kind == "x25519"
+        else ed448.Ed448PrivateKey.generate()
+        if kind == "ed448"
+        else rsa.generate_private_key(65537, 2048)
+    )
+    der = private.public_key().public_bytes(
+        serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+    return base64.b64encode(der).decode()
+
+
+def _with_key_swapped(exp: dict[str, Any], spki: str) -> dict[str, Any]:
+    """The export with every embedded vault key replaced by ``spki``, filed
+    under the same ids. None of it is signed."""
+    m = exp["exportMetadata"]
+    m["signingPublicKey"] = spki
+    m["signingPublicKeys"] = dict.fromkeys(m["signingPublicKeys"], spki)
+    return exp
+
+
+def _signature_flipped(exp: dict[str, Any]) -> dict[str, Any]:
+    """The last entry's COSE signature with its last bit flipped, and its
+    unsigned ``payloadHash`` recomputed to match, as the holder of the file
+    can: only the signature now says the entry was altered."""
+    integrity = exp["entries"][-1]["integrity"]
+    env = bytearray(base64.b64decode(integrity["coseSign1"]))
+    env[-1] ^= 0x01
+    integrity["coseSign1"] = base64.b64encode(bytes(env)).decode()
+    integrity["payloadHash"] = hashlib.sha256(bytes(env)).hexdigest()
+    return exp
+
+
+def test_a_genuine_export_with_a_flipped_signature_is_failed_on_its_signature_alone() -> None:
+    r = verify_export(_signature_flipped(_load("valid.json")))
+    assert r.verdict == "failed"
+    assert {e.code for e in r.entries if e.code is not None} == {"CHAIN_SIGNATURE_INVALID"}
+
+
+@pytest.mark.parametrize("kind", ["x25519", "rsa", "ed448"])
+def test_a_tampered_export_with_its_key_swapped_for_one_of_a_type_no_build_computes_is_still_failed(
+    kind: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    exp = _with_key_swapped(_signature_flipped(_load("valid.json")), _foreign_spki(kind))
+    r = verify_export(exp)
+    # Every failure now reads could-not-compute, so failure codes alone would
+    # call this unverifiable; the build cause keeps it failed.
+    assert {e.code for e in r.entries if e.code is not None} == {"CHAIN_UNSUPPORTED_ALGORITHM"}
+    assert r.key_trust.findings == []
+    assert r.valid is False
+    assert r.verdict == "failed"
+    assert r.uncomputable.algorithms == [UncomputableAlgorithm(None, "build")]
+    target = tmp_path / "export.json"
+    target.write_text(json.dumps(exp))
+    code, out = _cli([str(target)], capsys)
+    assert code == 1
+    assert out.startswith("[FAIL]")
+    assert "Nothing was found wrong" not in out
+    code, out = _cli([str(target), "-f", "json"], capsys)
+    assert code == 1
+    assert json.loads(out)["verdict"] == "failed"
+
+
+@pytest.mark.parametrize("kind", ["x25519", "rsa"])
+def test_an_untampered_export_whose_key_is_of_an_unknown_type_is_failed(kind: str) -> None:
+    r = verify_export(_with_key_swapped(_load("valid.json"), _foreign_spki(kind)))
+    assert all(e.code == "CHAIN_UNSUPPORTED_ALGORITHM" for e in r.entries)
+    assert r.verdict == "failed"
+    assert r.uncomputable.algorithms == [UncomputableAlgorithm(None, "build")]
+
+
+def test_ed25519_entries_this_host_refused_beside_one_under_an_unrecognized_key_type_are_failed(
+    fips_host: Any,
+) -> None:
+    ed25519, other = make_key("Ed25519"), make_key("ES384")
+    exp = resigned_under(lambda i: other if i == 2 else ed25519)
+    m = exp["exportMetadata"]
+    for name in ("checkpointEvidence", "signingKeyWindows", "signingKeyStatements"):
+        m.pop(name, None)
+    m["signingPublicKeys"] = {ed25519.kid: ed25519.public_key, other.kid: _foreign_spki("x25519")}
+    r = verify_export(exp)
+    assert all(e.code == "CHAIN_UNSUPPORTED_ALGORITHM" for e in r.entries)
+    assert UncomputableAlgorithm("Ed25519", "host") in r.uncomputable.algorithms
+    assert UncomputableAlgorithm(None, "build") in r.uncomputable.algorithms
+    assert r.verdict == "failed"
+
+
+def test_a_fips_host_with_ed25519_keys_and_one_key_of_an_unknown_type_is_failed(fips_host: Any) -> None:
+    exp = _load("valid.json")
+    exp["exportMetadata"]["signingPublicKeys"]["ffffffffffffffff"] = _foreign_spki("x25519")
+    r = verify_export(exp)
+    assert {e.code for e in r.entries} == {"CHAIN_UNSUPPORTED_ALGORITHM"}
+    assert r.uncomputable.algorithms == [UncomputableAlgorithm("Ed25519", "host"), UncomputableAlgorithm(None, "build")]
+    assert r.verdict == "failed"
 
 
 # --- unverifiable_detail ---
@@ -259,6 +373,52 @@ def test_an_ed25519_dump_with_a_real_failure_beside_it_is_failed(fips_host: Any)
     report = verify_dump(dump)
     assert "CHAIN_UNSUPPORTED_ALGORITHM" in {f.code for f in report.vault.failures}
     assert report.verdict == "failed"
+
+
+@pytest.mark.parametrize("kind", ["x25519", "rsa"])
+def test_a_tampered_dump_with_its_key_swapped_for_one_of_a_type_no_build_computes_is_still_failed(
+    kind: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import shutil
+
+    target = tmp_path / "dump"
+    shutil.copytree(LIVE_DUMP, target)
+    keys_file = target / "vault_signing_keys.ndjson"
+    spki = _foreign_spki(kind)
+    rows = [json.loads(line) for line in keys_file.read_text().splitlines() if line.strip()]
+    keys_file.write_text("".join(json.dumps({**row, "public_key": spki}) + "\n" for row in rows))
+    vault_file = target / "audit_vault.ndjson"
+    entries = [json.loads(line) for line in vault_file.read_text().splitlines() if line.strip()]
+    last = max(range(len(entries)), key=lambda i: (entries[i]["record_id"] == entries[-1]["record_id"], entries[i]["chain_position"]))
+    env = bytearray(base64.b64decode(entries[last]["cose_sign1"]))
+    env[-1] ^= 0x01
+    entries[last]["cose_sign1"] = base64.b64encode(bytes(env)).decode()
+    entries[last]["payload_hash"] = hashlib.sha256(bytes(env)).hexdigest()
+    vault_file.write_text("".join(json.dumps(e) + "\n" for e in entries))
+    report = verify_dump(load_dump(str(target)))
+    assert report.verdict == "failed"
+    assert report.uncomputable.algorithms == [UncomputableAlgorithm(None, "build")]
+    code, out = _cli([str(target)], capsys)
+    assert code == 1
+    assert out.startswith("[FAIL]")
+    assert "Nothing was found wrong" not in out
+
+
+def test_a_fips_host_dump_with_a_key_of_an_unknown_type_among_its_keys_is_failed(fips_host: Any) -> None:
+    dump = load_dump(str(LIVE_DUMP))
+    dump.signing_keys.append(
+        {**dump.signing_keys[0], "key_id": "ab" * 8, "public_key": _foreign_spki("x25519"), "algorithm": "X25519"}
+    )
+    report = verify_dump(dump)
+    assert {f.code for f in report.vault.failures} == {"CHAIN_UNSUPPORTED_ALGORITHM"}
+    assert report.uncomputable.algorithms == [UncomputableAlgorithm("Ed25519", "host"), UncomputableAlgorithm(None, "build")]
+    assert report.verdict == "failed"
+
+
+def test_help_says_exit_4_is_a_host_refusal_and_an_unknown_key_type_is_1(capsys: pytest.CaptureFixture[str]) -> None:
+    _, out = _cli(["--help"], capsys)
+    assert re.search(r" 4 {2}COULD NOT VERIFY: the input was read, and this host refused to compute", out)
+    assert "a key of a type this verifier cannot compute, which the input alone asserts" in " ".join(out.split())
 
 
 def test_the_same_dump_on_a_host_that_computes_ed25519_is_not_unverifiable() -> None:
