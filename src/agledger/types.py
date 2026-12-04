@@ -568,9 +568,15 @@ class RecordIntegrity(BaseModel):
         "hash_chain_only",
         "hash_chain_partial_signatures",
         "hash_chain_and_signatures",
+        "unverifiable_here",
         "invalid",
     ] = Field(alias="integrityLevel")
-    """Strength of the chain verification: whether every entry was signed or only hash-linked."""
+    """Strength of the chain verification: whether every entry was signed or only hash-linked.
+
+    ``unverifiable_here`` means the Server's host could not compute an entry's signature
+    algorithm (Ed25519 or ML-DSA history on a FIPS host) and nothing else is wrong. It is
+    not a tamper signal: verify the export offline on a host that computes the algorithm.
+    """
     reason: str | None = None
     """Failure class when ``verified`` is False (e.g. ``record_projection_drift``); None when verified."""
     entries: int
@@ -1957,6 +1963,7 @@ class AuditExportMetadata(BaseModel):
             "hash_chain_only",
             "hash_chain_partial_signatures",
             "hash_chain_and_signatures",
+            "unverifiable_here",
             "invalid",
         ]
         | None

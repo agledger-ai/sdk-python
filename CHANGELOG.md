@@ -12,6 +12,7 @@ Built for AGLedger Server 4.0.0. The routes and fields new in this release need 
 
 ### Added
 
+- **`integrityLevel` reads `unverifiable_here`** on a record and on its audit export when the Server's host cannot compute an entry's signature algorithm (Ed25519 or ML-DSA history on a FIPS host) and nothing else is wrong. It is not a tamper signal: verify the export offline on a host that computes the algorithm.
 - `GET /v1/conformance` carries `fipsMode`: true when the Server process runs with the OpenSSL FIPS provider active.
 - **`agent_keys` takes a key as an agent records it**, `{"publicKeyJwk": {...}}` beside `certId` or any other field, as well as the bare JWK, on `verify_export` and `verify_dump` as on `agledger-verify --agent-keys`. Only the JWK is read.
 - **`audit_vault_export_kind` and `NOT_A_RECORD_EXPORT`, and a named refusal.** `verify_export` raises a `TypeError` saying what the document is and what to verify in its place when handed a page of `GET /v1/audit-vault/export` or `GET /v1/audit-vault/schema-chain/export`, where it returned `CHAIN_EMPTY`, the verdict of an export with its entries removed. `agledger-verify` exits `2` with the same sentence, in text or as JSON under `--report-format json`. A file that is neither a dump directory nor an `/audit-export` document now gets a one-line pointer to `--help` in place of the whole help text, and its message also arrives as JSON under `--report-format json`; the exit code is unchanged.
