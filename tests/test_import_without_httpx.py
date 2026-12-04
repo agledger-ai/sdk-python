@@ -90,3 +90,19 @@ def test_classes_and_errors_pickle_through_their_defining_modules() -> None:
     back = pickle.loads(pickle.dumps(err))
     assert type(back) is agledger.APIConnectionError
     assert str(back) == "unreachable"
+
+
+def test_the_client_import_names_the_missing_md5_where_httpx_cannot_be_imported() -> None:
+    """``from agledger import AgledgerClient`` says why, rather than only
+    "cannot import name"."""
+    done = _run(
+        "import hashlib, sys\n"
+        "del hashlib.md5\n"
+        "try:\n"
+        "    from agledger import AgledgerClient\n"
+        "except ImportError as e:\n"
+        "    print(type(e.__cause__).__name__, '|', e)\n"
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.startswith("AttributeError | agledger.AgledgerClient needs httpx"), done.stdout
+    assert "agledger-verify" in done.stdout

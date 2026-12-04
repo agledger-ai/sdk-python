@@ -160,6 +160,14 @@ class ComplianceResource:
         does that for you and raises :class:`~agledger.StreamHeldBackError` when
         the Server holds the stream back too long. A 503
         ``STREAM_WATERMARK_UNAVAILABLE`` served no page: retry the same request.
+
+        Each entry in ``data`` carries ``entryType`` (an open set; from Server
+        4.0.0 it includes ``AGENT_CREATED`` and
+        ``AGENT_IDENTITY_BINDING_CHANGED``), its ``coseSign1``, and ``batch``
+        (``batchId``, ``leafIndex``, ``treeSize``, ``auditPath``) when it was
+        signed as a leaf of a batch rather than on its own.
+        ``exportMetadata.batchHeads`` lists the signed batch heads those proofs
+        lead to.
         """
         return self._http.get("/v1/audit-vault/export", params=params)
 

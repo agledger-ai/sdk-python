@@ -122,6 +122,10 @@ def _co_sign_body(
     return body
 
 
+def _co_sign_headers(held_state: Literal["accept"] | None) -> dict[str, str] | None:
+    return None if held_state is None else {"x-agledger-co-sign-held-state": held_state}
+
+
 def _dispute_body(
     record_id: str, action: DisputeProtocolAction, dispute_id: str,
     dispute_status: str, idempotency_key: str, schema_ref: dict[str, Any],
@@ -257,8 +261,10 @@ class FederationResource:
         100 characters (the registration cap on a fieldMapping ``ruleId``). A
         Server relaying its own signal cuts a longer list or a longer id to
         those bounds. ``counter_signature`` is the counterparty Server's
-        signature from ``submit_co_sign_request()`` under its federation key
-        (ML-DSA-87 or ES384 as base64url without padding), sent only when the record's Type opted into co-sign."""
+        signature from ``submit_co_sign_request()`` under its federation key,
+        as base64url without padding (6170 characters for ML-DSA-87, 128 for
+        ES384); the Server refuses any other form. Sent only when the record's
+        Type opted into co-sign."""
         body = _signal_body(
             record_id, recommendation, outcome_hash, valid_until, idempotency_key,
             outcome, schema_ref, reason_code, failing_rule_ids, counter_signature,
@@ -277,17 +283,35 @@ class FederationResource:
         idempotency_key: str,
         schema_ref: dict[str, Any],
         outcome: FederationVerdict | None = None,
+        held_state: Literal["accept"] | None = None,
     ) -> dict[str, Any]:
         """Ask a counterparty Server to counter-sign a Settlement Signal over its
         canonical co-sign payload. ``state`` is the terminal RecordStatus the
         firing Server asserts, which the receiver checks its own record sits at.
-        ``schema_ref`` is required."""
+        ``schema_ref`` is required.
+
+        The answer is ``{coSigned, counterSignature, serverTimestamp, state,
+        stateCompared, nextSteps}``. ``counterSignature`` is under the
+        receiver's federation key as base64url without padding: 6170
+        characters for ML-DSA-87 (the default), 128 for ES384 (a FIPS-mode
+        Server), as the P1363 ``r||s`` with low S. ``state`` is the status it
+        covers, the receiver's own; ``stateCompared`` is True when that matched
+        the asserted ``state``.
+
+        ``held_state="accept"`` is sent as the ``x-agledger-co-sign-held-state``
+        header: it says the sender verifies a counter-signature over the status
+        the receiver holds, so a receiver holding the record at a terminal
+        status other than the asserted one counter-signs with its own status
+        (``stateCompared: False``) instead of refusing the request as a state
+        mismatch. The receiver decides that case from its own record; the
+        header grants nothing."""
         return self._http.post(
             "/federation/v1/co-sign-requests",
             json=_co_sign_body(
                 record_id, recommendation, outcome_hash, state, performer_hub_id,
                 valid_until, idempotency_key, schema_ref, outcome,
             ),
+            headers=_co_sign_headers(held_state),
         )
 
     def submit_dispute_protocol(
@@ -410,6 +434,7 @@ class AsyncFederationResource:
         idempotency_key: str,
         schema_ref: dict[str, Any],
         outcome: FederationVerdict | None = None,
+        held_state: Literal["accept"] | None = None,
     ) -> dict[str, Any]:
         """See :meth:`FederationResource.submit_co_sign_request`."""
         return await self._http.post(
@@ -418,6 +443,7 @@ class AsyncFederationResource:
                 record_id, recommendation, outcome_hash, state, performer_hub_id,
                 valid_until, idempotency_key, schema_ref, outcome,
             ),
+            headers=_co_sign_headers(held_state),
         )
 
     async def submit_dispute_protocol(

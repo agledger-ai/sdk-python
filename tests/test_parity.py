@@ -217,7 +217,7 @@ def test_verdict_requires_completion_and_verdict(
 
 _VERBS = {
     "get": "GET", "get_page": "GET", "paginate": "GET", "get_ndjson": "GET", "get_bytes": "GET",
-    "post": "POST", "post_bytes": "POST", "put": "PUT", "patch": "PATCH", "delete": "DELETE",
+    "post": "POST", "post_bytes_response": "POST", "put": "PUT", "patch": "PATCH", "delete": "DELETE",
 }
 # Reached on purpose although the published spec omits it: registered only on
 # a multi-org Server (see ``admin.create_org``).

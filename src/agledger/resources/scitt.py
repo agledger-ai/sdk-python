@@ -15,10 +15,35 @@ attribute for the caller to decode.
 
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass
 from typing import Any
+from urllib.parse import unquote
 
 from agledger._http import AsyncHttpClient, HttpClient
 from agledger._paths import seg
+
+
+@dataclass(frozen=True)
+class ScittRegistration:
+    """What :meth:`ScittEntriesResource.register` returns."""
+
+    receipt: bytes
+    """The Receipt: tagged COSE_Sign1 bytes carrying the Merkle inclusion proof."""
+    entry_id: str | None
+    """The id of the entry created, read from ``Location`` (the id
+    :meth:`ScittEntriesResource.get` takes); None when the response carried no
+    such header."""
+    location: str | None
+    """The ``Location`` header as the Server sent it, or None."""
+
+
+def _registration(receipt: bytes, location: str | None) -> ScittRegistration:
+    path = re.sub(r"[?#].*", "", location or "", flags=re.DOTALL)
+    segment = next((part for part in reversed(path.split("/")) if part), None)
+    return ScittRegistration(
+        receipt=receipt, entry_id=None if segment is None else unquote(segment), location=location
+    )
 
 
 def _checkpoint_params(tree_size: int | None, limit: int | None, cursor: str | None) -> dict[str, Any]:
@@ -36,19 +61,22 @@ class ScittEntriesResource:
     def __init__(self, http: HttpClient) -> None:
         self._http = http
 
-    def register(self, signed_statement: bytes) -> bytes:
+    def register(self, signed_statement: bytes) -> ScittRegistration:
         """Register a customer-prepared Signed Statement.
 
         :param signed_statement: Tagged COSE_Sign1 bytes.
-        :returns: The Receipt as tagged COSE_Sign1 bytes. Per SCITT spec, posting
-            the same bytes twice creates two distinct entries.
+        :returns: The Receipt as tagged COSE_Sign1 bytes, with the id of the
+            entry the Server created (the last segment of its ``Location``
+            header, the id :meth:`get` takes) and that header as sent. Per SCITT
+            spec, posting the same bytes twice creates two distinct entries.
         """
-        return self._http.post_bytes(
+        receipt, headers = self._http.post_bytes_response(
             "/v1/scitt/entries",
             body=signed_statement,
             content_type="application/cose",
             accept="application/cose",
         )
+        return _registration(receipt, headers.get("location"))
 
     def get(self, entry_id: str) -> bytes:
         """Read a Transparent Statement (Signed Statement + Receipt(s)) by entry id."""
@@ -90,7 +118,10 @@ class ScittResource:
     def get_configuration(self) -> dict[str, Any]:
         """Fetch the SCRAPI discovery document (``/.well-known/scitt-configuration``,
         unauthenticated): registration/resolution/checkpoint endpoints plus
-        supported signature algorithms and registration policies. Returns JSON."""
+        supported signature algorithms and registration policies. Returns JSON.
+        ``checkpoints_endpoint`` and ``consistency_proof_endpoint`` name the
+        routes :meth:`list_checkpoints` and :meth:`get_consistency_proof`
+        read."""
         return self._http.get("/.well-known/scitt-configuration", auth_override="none")
 
     def get_checkpoint(self) -> dict[str, Any]:
@@ -123,13 +154,15 @@ class AsyncScittEntriesResource:
     def __init__(self, http: AsyncHttpClient) -> None:
         self._http = http
 
-    async def register(self, signed_statement: bytes) -> bytes:
-        return await self._http.post_bytes(
+    async def register(self, signed_statement: bytes) -> ScittRegistration:
+        """See :meth:`ScittEntriesResource.register`."""
+        receipt, headers = await self._http.post_bytes_response(
             "/v1/scitt/entries",
             body=signed_statement,
             content_type="application/cose",
             accept="application/cose",
         )
+        return _registration(receipt, headers.get("location"))
 
     async def get(self, entry_id: str) -> bytes:
         return await self._http.get_bytes(f"/v1/scitt/entries/{seg(entry_id)}", accept="application/cose")

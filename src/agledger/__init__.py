@@ -62,6 +62,11 @@ from agledger.types import (
     BulkCreateResultItem,
     BulkCreateSummary,
     CheckpointCoverage,
+    CheckpointEvidence,
+    CheckpointEvidenceAnchor,
+    CheckpointEvidenceCheckpoint,
+    CheckpointEvidenceCoveredRange,
+    CheckpointEvidenceRewind,
     Completion,
     CompletionSettlementSignal,
     ComplianceExport,
@@ -231,6 +236,7 @@ if TYPE_CHECKING:
         async_oidc_cert_credential,
         oidc_cert_credential,
     )
+    from agledger.resources.scitt import ScittRegistration
 
 # Single source of truth lives in `_version.SDK_VERSION` (derived from installed
 # package metadata), re-exported here so `agledger.__version__`, the User-Agent
@@ -257,6 +263,7 @@ _LAZY: dict[str, str] = {
     "OidcCertExchangeError": "agledger._oidc",
     "async_oidc_cert_credential": "agledger._oidc",
     "oidc_cert_credential": "agledger._oidc",
+    "ScittRegistration": "agledger.resources.scitt",
 }
 
 
@@ -264,7 +271,20 @@ def __getattr__(name: str) -> Any:
     module = _LAZY.get(name)
     if module is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    value = getattr(importlib.import_module(module), name)
+    try:
+        loaded = importlib.import_module(module)
+    except AttributeError as exc:
+        if exc.name != "md5":
+            raise
+        # Raised as AttributeError, `from agledger import AgledgerClient` would
+        # report only "cannot import name" and drop the cause.
+        raise ImportError(
+            f"agledger.{name} needs httpx, which this Python cannot import ({exc}). "
+            "httpx reads hashlib.md5 at import, and this host's hashlib has no MD5: "
+            "its OpenSSL loads only the FIPS provider. The offline verifier "
+            "(agledger.verify, agledger-verify) runs here."
+        ) from exc
+    value = getattr(loaded, name)
     globals()[name] = value
     return value
 
@@ -317,6 +337,11 @@ __all__ = [
     "BulkCreateResultItem",
     "BulkCreateSummary",
     "CheckpointCoverage",
+    "CheckpointEvidence",
+    "CheckpointEvidenceAnchor",
+    "CheckpointEvidenceCheckpoint",
+    "CheckpointEvidenceCoveredRange",
+    "CheckpointEvidenceRewind",
     "CoSignPeerLeg",
     "CoSignStatus",
     "Completion",
@@ -423,6 +448,7 @@ __all__ = [
     "SchemaFieldMappingValueType",
     "SchemaVersionStatus",
     "SchemaVersionUpdate",
+    "ScittRegistration",
     "ScopeProfile",
     "ScopeProfileName",
     "Scopes",

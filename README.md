@@ -17,6 +17,14 @@ Requires an AGLedger Server 2.0 or later; the fields and methods that need 3.0.0
 pip install agledger
 ```
 
+The client runs on Python 3.11 or later wherever `httpx` imports, which
+includes a host whose OpenSSL is in FIPS mode with its default provider
+available for non-security digests (the RHEL and UBI FIPS configuration). A
+Python whose OpenSSL loads the FIPS provider alone has no `hashlib.md5`, which
+`httpx` reads at import; there `from agledger import AgledgerClient` raises an
+`ImportError` saying so, and the offline verifier (`agledger.verify`,
+`agledger-verify`) runs as usual.
+
 ## Quick Start
 
 A Record has two sides: the principal that asks for the work and renders the
@@ -346,14 +354,15 @@ is_valid = verify_signature(raw_body, request.headers["x-agledger-signature"], w
 ```
 
 **Asymmetric** is RFC 9421 HTTP Message Signatures signed with the Server's
-vault key, named for that key's algorithm: `signing_alg="ml-dsa-87"` on a new
-install's key, `"ecdsa-p384-sha384"` on a FIPS-mode Server's, and `"ml-dsa-65"`,
-`"ed25519"` or `"ecdsa-p256-sha256"` on a key of that algorithm. The Server
-accepts only its active key's name, listed in `capabilities.signingAlgorithms`
-on `GET /v1/conformance`. The receiver holds no secret and verifies against the
-Server's published public key. Settlement-event subscriptions default to this
-when the Server has a vault signing key. The wire `alg` reflects the Server's
-active key; `verify_rfc9421` handles all five.
+active vault key, named for that key's algorithm. From Server 4.0.0 the key is
+ML-DSA-87 (`signing_alg="ml-dsa-87"`, the default), ES384
+(`"ecdsa-p384-sha384"`, what a FIPS-mode Server generates) or ML-DSA-65
+(`"ml-dsa-65"`). The Server accepts only its active key's name, listed in
+`capabilities.signingAlgorithms` on `GET /v1/conformance`. The receiver holds no
+secret and verifies against the Server's published public key. Settlement-event
+subscriptions default to this when the Server has a vault signing key. The wire
+`alg` reflects the Server's active key; `verify_rfc9421` handles those three and
+the `ed25519` and `ecdsa-p256-sha256` deliveries a Server before 4.0.0 signed.
 
 ```python
 from agledger.webhooks import verify_rfc9421, SignatureAlgorithmUnavailableError
@@ -737,9 +746,9 @@ verification):
 pip install 'agledger[verify]'
 ```
 
-`import agledger.verify` and `agledger-verify` do not import the HTTP client
-or `httpx`, so they run on a Python whose `hashlib` has no MD5 (a FIPS-only
-OpenSSL build), where `httpx` fails to import and the client cannot be used.
+`import agledger.verify` and `agledger-verify` load neither the HTTP client nor
+`httpx`, so they run on a Python whose OpenSSL loads the FIPS provider alone
+and whose `hashlib` therefore has no MD5 (see Install).
 
 Decodes canonical COSE_Sign1 envelopes (RFC 9052), walks the hash chain, and
 verifies each signature under the algorithm the verification key commits to
@@ -1182,12 +1191,13 @@ Register Signed Statements with the Transparency Service and retrieve Transparen
 Statements (Signed Statement + Receipt(s)):
 
 ```python
-receipt = client.scitt.entries.register(signed_statement)
-# COSE_Sign1 Merkle inclusion proof per draft-ietf-cose-merkle-tree-proofs-18
-# The Receipt names its entry: the `sub` claim (2) of the CWT claims (label 15)
-# in its protected header is the entry id.
+registration = client.scitt.entries.register(signed_statement)
+# registration.receipt: COSE_Sign1 Merkle inclusion proof per
+# draft-ietf-cose-merkle-tree-proofs-18
+# registration.entry_id: the entry the Server created, read from the response's
+# Location header (None only if something between you and the Server removed it)
 
-transparent = client.scitt.entries.get(entry_id)
+transparent = client.scitt.entries.get(registration.entry_id)
 # Transparent Statement: Signed Statement with one or more Receipts embedded
 
 keys = client.scitt.keys.list()

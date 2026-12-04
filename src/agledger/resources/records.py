@@ -911,7 +911,14 @@ class RecordsResource:
         )
 
     def batch_get(self, ids: list[str]) -> dict[str, Any]:
-        """Fetch up to 100 Records by ID in a single request."""
+        """Fetch up to 100 Records by ID in a single request, in request order.
+
+        Returns ``{"data", "notFound", "recordReads", "nextSteps"}``.
+        ``notFound`` lists the ids that returned no Record. ``recordReads`` is
+        present when the read was logged on the read-transparency chain (an
+        org-admin or platform key): one ``{"recordId", "recordRead"}`` per
+        distinct Record returned, ``recordRead`` being the completion
+        ``records.get()`` carries for the same read."""
         if not ids or len(ids) > 100:
             raise ValueError(f"batch_get requires 1-100 IDs, got {len(ids)}")
         return self._http.post("/v1/records/batch", json={"ids": ids})
@@ -1703,6 +1710,7 @@ class AsyncRecordsResource:
         )
 
     async def batch_get(self, ids: list[str]) -> dict[str, Any]:
+        """See :meth:`RecordsResource.batch_get`."""
         if not ids or len(ids) > 100:
             raise ValueError(f"batch_get requires 1-100 IDs, got {len(ids)}")
         return await self._http.post("/v1/records/batch", json={"ids": ids})

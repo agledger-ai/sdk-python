@@ -73,7 +73,12 @@ class AdminVaultAnchorsResource:
     def verify(
         self, *, record_id: str, chain_position: int | None = None
     ) -> dict[str, Any]:
-        """Verify vault trust anchors for a Record."""
+        """Verify vault trust anchors for a Record. Each result's ``outcome``
+        is ``verified``, ``tamper``, ``fork``, ``superseded``, ``hidden``,
+        ``no_such_key``, ``deleted`` (the anchor this Server recorded as
+        written is gone from the bucket), ``missing_or_hidden``,
+        ``empty_body``, ``s3_error``, ``no_checkpoint`` or
+        ``anchoring_disabled``."""
         body: dict[str, Any] = {"recordId": record_id}
         if chain_position is not None:
             body["chainPosition"] = chain_position
@@ -88,6 +93,19 @@ class AdminVaultAnchorsResource:
         it, so a short ``findings`` beside a large ``rewound`` is the cap and
         not a disagreement. ``truncated`` says the walk stopped on its key cap
         or its time budget rather than running out of keys.
+
+        ``status`` is ``disabled``, ``ok``, ``incomplete``, ``acknowledged``,
+        ``anchors_missing`` or ``findings``. ``anchors_missing``: no anchored
+        position is past this database, and anchors this Server recorded as
+        written are gone from the bucket; writes are not refused, since the
+        database holds those positions. ``missingInBucket`` counts them and
+        ``missingAnchors`` names up to 100 (``recordId``, ``chainPosition``,
+        ``landedAt``, and ``scittOrgId`` on a SCITT tree-head anchor), vault
+        checkpoints first. ``scitt`` counts the SCITT tree-head anchors on
+        their own (``scannedKeys``, ``logsInBucket``, ``rewound``,
+        ``missingLocally``, ``forked``, ``acknowledged``, ``hidden``,
+        ``unverified``, ``missingInBucket``); every one of them is also in the
+        totals. A finding on a SCITT anchor carries ``scittOrgId``.
         """
         body: dict[str, Any] = {}
         if max_keys is not None:
@@ -469,7 +487,26 @@ class AdminResource:
         ``failed``, and ``oldestRetryingAt`` (``None`` when none retries). A
         peer reads ``delivering`` again after its next success on any record,
         while a leg that keeps failing stays pending; a record's own legs are
-        ``federation_legs`` on ``records.get()``."""
+        ``federation_legs`` on ``records.get()``.
+
+        ``backup`` is the newest database backup: ``status`` (a
+        :data:`~agledger.types.BackupStatus`; ``stale`` past ``maxAgeHours``),
+        ``lastCompletedAt``, ``lastStartedAt``, ``sizeBytes``, ``source`` (a
+        :data:`~agledger.types.BackupSource`) and ``ageSeconds``.
+        ``secretRotation`` says what still depends on a previous secret after
+        an ``API_KEY_SECRET`` or webhook-key rotation:
+        ``previousApiKeySecretConfigured``, ``apiKeys`` (``rotationStartedAt``,
+        ``active``, ``rehashed``, ``seenSinceRotation``, ``notSeen``) and
+        ``webhookSecrets`` (``underCurrentKey``, ``underPreviousKey``,
+        ``undecryptable``, ``unchecked``); a count is None when it could not be
+        read. ``vault.anchoring`` adds ``pendingAnchors`` and
+        ``oldestPendingAnchorAt`` (checkpoints waiting for their anchor),
+        ``lastAnchorError``, and ``scittStalledLogs``, ``scittLastFailureAt``
+        and ``scittStallAfterFailures`` for SCITT tree-head anchoring.
+        ``federation.peers.paused`` counts peers an operator paused and
+        ``federation.legs.held`` the legs held for them.
+        ``webhooks.ownerDeactivated`` counts subscriptions whose owning agent or
+        org was deactivated, which stops their deliveries."""
         return self._http.get("/v1/admin/ops-summary")
 
     def revoke_ephemeral_cert(self, cert_id: str) -> dict[str, Any]:
@@ -650,7 +687,8 @@ class AdminResource:
         *,
         reason: str | None = None,
     ) -> dict[str, Any]:
-        """Deactivate an org. Revokes all API keys owned by the org."""
+        """Deactivate an org. Revokes all API keys owned by the org and its
+        live ephemeral certs: ``keysRevoked`` and ``certsRevoked`` count them."""
         body: dict[str, Any] = {}
         if reason is not None:
             body["reason"] = reason
@@ -662,7 +700,8 @@ class AdminResource:
         *,
         reason: str | None = None,
     ) -> dict[str, Any]:
-        """Deactivate an agent. Revokes the agent's API keys."""
+        """Deactivate an agent. Revokes the agent's API keys and live ephemeral
+        certs: ``keysRevoked`` and ``certsRevoked`` count them."""
         body: dict[str, Any] = {}
         if reason is not None:
             body["reason"] = reason
@@ -948,7 +987,8 @@ class AdminResource:
         """List webhook dead-letter queue entries. An entry's
         ``subscriptionActive`` is False when its subscription is deleted,
         disabled or pruned: a retry is then refused, and :meth:`discard_dlq`
-        clears it."""
+        clears it. ``ownerDeactivated`` is True when the subscription's owning
+        agent or org was deactivated."""
         return self._http.get_page("/v1/admin/webhook-dlq", params=params)
 
     def retry_dlq(self, dlq_id: str) -> dict[str, Any]:
@@ -957,8 +997,9 @@ class AdminResource:
 
     def retry_all_dlq(self) -> dict[str, Any]:
         """Retry all DLQ entries. ``skippedInactive`` counts the entries left
-        in place because their subscription is inactive; discard each with
-        :meth:`discard_dlq`."""
+        in place because their subscription is inactive, and
+        ``skippedOwnerDeactivated`` those whose subscription's owning agent or
+        org is deactivated; discard each with :meth:`discard_dlq`."""
         return self._http.post("/v1/admin/webhook-dlq/retry-all")
 
     def discard_dlq(self, dlq_id: str) -> dict[str, Any]:
@@ -969,7 +1010,9 @@ class AdminResource:
         return self._http.delete(f"/v1/admin/webhook-dlq/{seg(dlq_id)}")
 
     def get_webhook_health(self, **params: Any) -> dict[str, Any]:
-        """Get health status of all webhooks."""
+        """Get health status of all webhooks. A row's ``ownerDeactivated`` is
+        True when its owning agent or org was deactivated, which stops its
+        deliveries."""
         return self._http.get_page("/v1/admin/webhooks/health", params=params)
 
     def update_circuit_breaker(self, webhook_id: str, *, state: str) -> dict[str, Any]:
@@ -1010,11 +1053,13 @@ class AdminResource:
     # --- Support / system health ---
 
     def get_system_health(self) -> dict[str, Any]:
-        """Get system health metrics (platform admin)."""
+        """Get system health metrics (platform admin). ``backup`` is the newest
+        database backup, as on :meth:`get_ops_summary`."""
         return self._http.get("/v1/admin/system-health")
 
     def get_support_bundle(self) -> dict[str, Any]:
-        """Download a diagnostic support bundle."""
+        """Download a diagnostic support bundle. ``health.backup`` is the newest
+        database backup, as on :meth:`get_ops_summary`."""
         return self._http.get("/v1/admin/support-bundle")
 
     # --- Auth cache ---
@@ -1280,7 +1325,8 @@ class AsyncAdminResource:
         ``workerScheduled``). The last of those is the platform-wide read
         transparency sweep posture; per-org detail is
         ``audit.org_reads_checkpoints.list().checkpointing``, which is a
-        different shape."""
+        different shape. The rest of the body is described on the sync
+        :meth:`AdminResource.get_ops_summary`."""
         return await self._http.get("/v1/admin/ops-summary")
 
     async def revoke_ephemeral_cert(self, cert_id: str) -> dict[str, Any]:

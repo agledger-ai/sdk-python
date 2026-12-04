@@ -78,7 +78,9 @@ class SchemasResource:
 
         ``publisher`` scopes the read when two publishers offer the same type in
         this org; without it that case is a 422 ``/problems/ambiguous-publisher``
-        listing the candidates. See ``list()``.
+        listing the candidates. See ``list()``. ``versionDisabled`` is True when
+        this version is retired on its own (:meth:`disable_version`); it stays
+        DISABLED through a type-level enable.
         """
         return self._http.get(f"/v1/schemas/{seg(type)}", params=_scope(publisher))
 
@@ -131,7 +133,19 @@ class SchemasResource:
         The result is the Server's body verbatim. ``unchanged`` is ``True`` when
         the input repeats the latest version: ``schemas.register`` would then
         answer with that version and register nothing, and
-        ``compiled.compatibilityCheck`` is ``None``."""
+        ``compiled.compatibilityCheck`` is ``None``.
+
+        ``compiled.compatibilityCheck`` holds ``record`` and ``completion``,
+        each ``{"compatible", "changes"}``; a change carries ``path``, ``type``,
+        ``breaking`` (it fails the mode the check ran under), ``breaksBackward``
+        (Records written under the earlier version can fail this one),
+        ``breaksForward`` (the reverse) and ``detail``. Each entry of
+        ``errors`` carries ``code``, ``message``, ``path`` and, where the error
+        has a specific remedy, ``recoveryHint``; every ``COMPATIBILITY`` error
+        has one. On a ``COMPATIBILITY`` error ``incompatibleWith`` names the
+        version the body would follow: ``version``, its ``compatibilityMode``,
+        its ``status`` (``ACTIVE``, or ``DISABLED`` when every version of the
+        type in scope is disabled) and ``versionsInScope``."""
         return self._http.post("/v1/schemas/preview", json=schema_input)
 
     def diff(
@@ -143,6 +157,11 @@ class SchemasResource:
         answers 422 rather than resolving each side independently, which could
         otherwise compare two unrelated publishers' schemas and report the
         difference as a breaking change.
+
+        ``record.changes`` and ``completion.changes`` list each change with
+        ``breaking`` (under ``full``, true when it breaks in either direction),
+        ``breaksBackward`` (Records written under ``from_version`` can fail
+        ``to_version``) and ``breaksForward`` (the reverse).
         """
         return self._http.get(
             f"/v1/schemas/{seg(type)}/diff",
@@ -299,11 +318,13 @@ class AsyncSchemasResource:
         return await self._http.get("/v1/schemas/_blank")
 
     async def preview(self, schema_input: dict[str, Any]) -> dict[str, Any]:
+        """See :meth:`SchemasResource.preview`."""
         return await self._http.post("/v1/schemas/preview", json=schema_input)
 
     async def diff(
         self, type: str, *, from_version: int, to_version: int, publisher: str | None = None
     ) -> dict[str, Any]:
+        """See :meth:`SchemasResource.diff`."""
         return await self._http.get(
             f"/v1/schemas/{seg(type)}/diff",
             params={"from": from_version, "to": to_version, **(_scope(publisher) or {})},

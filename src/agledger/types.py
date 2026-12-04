@@ -483,8 +483,9 @@ class CoSignPeerLeg(BaseModel):
     type, or a peer the lenient peer policy waived because it does not carry the
     co-sign type (that leg anchors a ``FEDERATION_CO_SIGN_WAIVED`` chain entry)."""
     counter_signature: str | None = Field(None, alias="counterSignature")
-    """That peer's own counter-signature, verifiable offline against its
-    published vault keys. None unless its ``status`` is ``succeeded``."""
+    """That peer's own counter-signature, made with its federation key and
+    verifiable offline against that key (``/.well-known/agledger-federation-keys.json``
+    on the peer). None unless its ``status`` is ``succeeded``."""
     attempts: int | None = None
     """Delivery attempts made to this peer."""
     last_attempted_at: str | None = Field(None, alias="lastAttemptedAt")
@@ -527,7 +528,7 @@ class SettlementSignalSummary(BaseModel):
     """Co-signature state of the signal, or None."""
     counter_signature: str | None = Field(None, alias="counterSignature")
     """The counterparty Server's counter-signature on the signal under its
-    federation key (ML-DSA-87 or ES384 as base64url without padding, ES384 as the P1363 ``r||s``; lowercase hex for an Ed25519 key registered before Server 4.0.0), or None."""
+    federation key (ML-DSA-87 by default and ES384 on a FIPS-mode Server, as base64url without padding with ES384 as the P1363 ``r||s``; lowercase hex under the Ed25519 key a Server before 4.0.0 signed with), or None."""
     valid_until: str | None = Field(None, alias="validUntil")
     """ISO 8601 expiry of the signal, or None."""
     outcome_hash: str | None = Field(None, alias="outcomeHash")
@@ -845,7 +846,7 @@ class _RecordRowFields(BaseModel):
     """Co-signature state, or None when co-sign is not configured."""
     counter_signature: str | None = Field(None, alias="counterSignature")
     """The counterparty Server's counter-signature from the most recent
-    successful co-sign, under its federation key (ML-DSA-87 or ES384 as base64url without padding, ES384 as the P1363 ``r||s``; lowercase hex for an Ed25519 key registered before Server 4.0.0), or None."""
+    successful co-sign, under its federation key (ML-DSA-87 by default and ES384 on a FIPS-mode Server, as base64url without padding with ES384 as the P1363 ``r||s``; lowercase hex under the Ed25519 key a Server before 4.0.0 signed with), or None."""
     settlement_signal: SettlementSignalSummary | None = Field(
         None, alias="settlementSignal"
     )
@@ -1417,10 +1418,13 @@ WebhookSigningAlg = Literal[
     "hmac", "ed25519", "ecdsa-p256-sha256", "ecdsa-p384-sha384", "ml-dsa-65", "ml-dsa-87"
 ]
 """How a webhook subscription's deliveries are signed: ``hmac`` with a shared
-secret, or RFC 9421 under the vault key, named for that key's algorithm:
-``ml-dsa-87`` or ``ml-dsa-65`` on an ML-DSA key, ``ecdsa-p384-sha384`` on a
-FIPS-mode Server's P-384 key. ``ed25519`` and ``ecdsa-p256-sha256`` appear on
-subscriptions created under a key of that algorithm. The create route accepts
+secret, or RFC 9421 under the Server's active vault key, named for that key's
+algorithm. From Server 4.0.0 that key is ML-DSA-87 (``ml-dsa-87``, the
+default), ES384 (``ecdsa-p384-sha384``, what a FIPS-mode Server generates) or
+ML-DSA-65 (``ml-dsa-65``). ``ed25519`` and ``ecdsa-p256-sha256`` name the keys
+a Server before 4.0.0 signed with; a Server from 4.0.0 reports one only on a
+subscription created under such a key while it has no vault key loaded. The
+create route accepts
 only the active key's name (anything else is a 422), so read
 ``capabilities.signingAlgorithms`` from ``GET /v1/conformance`` rather than
 assuming one. Closed: a value outside this set is a 400.
@@ -1931,6 +1935,97 @@ class VaultHistorySealProof(BaseModel):
     root_hash: str = Field(alias="rootHash")
 
 
+class CheckpointEvidenceCheckpoint(BaseModel):
+    """The newest signed checkpoint covering a chain, as an audit export carries it."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    id: str
+    chain_position: int = Field(alias="chainPosition")
+    chain_tip_hash: str = Field(alias="chainTipHash")
+    signing_key_id: str | None = Field(None, alias="signingKeyId")
+    created_at: str = Field(alias="createdAt")
+    cose_sign1: str = Field(alias="coseSign1")
+    """Base64 COSE_Sign1 of the checkpoint."""
+    cose_sign1_sha256: str = Field(alias="coseSign1Sha256")
+    envelope_verified: bool = Field(alias="envelopeVerified")
+    """Whether the Server verified the checkpoint's envelope when it read it."""
+    envelope_finding: str | None = Field(None, alias="envelopeFinding")
+    """Why the envelope did not verify, or None when it did."""
+
+
+class CheckpointEvidenceAnchor(BaseModel):
+    """The external anchor of the checkpoint, as an audit export carries it."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    instance_id: str | None = Field(None, alias="instanceId")
+    chain_prefix: str | None = Field(None, alias="chainPrefix")
+    object_key: str | None = Field(None, alias="objectKey")
+    document_version: int = Field(alias="documentVersion")
+    pending: bool
+    """True while the anchor has not been written yet."""
+    pending_since: str | None = Field(None, alias="pendingSince")
+    pending_attempts: int = Field(alias="pendingAttempts")
+
+
+class CheckpointEvidenceCoveredRange(BaseModel):
+    """A range of chain positions an acknowledged rewind covers, and its finding."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    lo: int
+    hi: int
+    finding: str
+
+
+class CheckpointEvidenceRewind(BaseModel):
+    """An acknowledged chain rewind whose findings the chain's coverage depends on."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    entry_id: str = Field(alias="entryId")
+    chain_position: int = Field(alias="chainPosition")
+    created_at: str = Field(alias="createdAt")
+    signing_key_id: str | None = Field(None, alias="signingKeyId")
+    cose_sign1: str = Field(alias="coseSign1")
+    covered_ranges: list[CheckpointEvidenceCoveredRange] = Field(alias="coveredRanges")
+
+
+class CheckpointEvidence(BaseModel):
+    """The signed checkpoint and external anchor that cover a chain, as read at
+    export time, and how far they reach (``exportMetadata.checkpointEvidence``
+    on an audit export). ``coverage`` says whether the chain's tip is inside
+    the newest checkpoint; ``uncovered_entries`` counts the entries after it."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    version: int
+    chain_key: str = Field(alias="chainKey")
+    evidence_read_at: str = Field(alias="evidenceReadAt")
+    anchors_judged_through_iat: int = Field(alias="anchorsJudgedThroughIat")
+    coverage: CheckpointCoverage
+    last_entry_position: int | None = Field(None, alias="lastEntryPosition")
+    covered_through_position: int | None = Field(None, alias="coveredThroughPosition")
+    uncovered_from_position: int | None = Field(None, alias="uncoveredFromPosition")
+    uncovered_entries: int = Field(alias="uncoveredEntries")
+    checkpoint: CheckpointEvidenceCheckpoint | None = None
+    anchor: CheckpointEvidenceAnchor | None = None
+    acknowledged_rewinds: list[CheckpointEvidenceRewind] = Field(
+        default_factory=list[CheckpointEvidenceRewind], alias="acknowledgedRewinds"
+    )
+
+
 class AuditExportMetadata(BaseModel):
     """Metadata envelope on a record audit export: mirrors TS RecordAuditExport.exportMetadata."""
 
@@ -1996,10 +2091,9 @@ class AuditExportMetadata(BaseModel):
     """The registration the creation entry signs (``publisher``, ``type``,
     ``version``, ``manifestDigest``; a field the Server could not resolve is
     absent), or None when it signs none."""
-    checkpoint_evidence: dict[str, Any] | None = Field(None, alias="checkpointEvidence")
+    checkpoint_evidence: CheckpointEvidence | None = Field(None, alias="checkpointEvidence")
     """The signed checkpoint and external anchor covering this chain, and how
-    far they reach: ``coverage`` is a :data:`CheckpointCoverage`, and
-    ``uncoveredEntries`` counts the entries after the newest checkpoint."""
+    far they reach."""
     batch_heads: list[VaultBatchHead] | None = Field(None, alias="batchHeads")
     """The signed batch heads that cover this chain's batched entries. Absent
     when none does."""
@@ -3124,7 +3218,9 @@ class ConformanceResponse(BaseModel):
     ``vaultBatchMaxEntries`` and ``vaultBatchPendingGraceSeconds``.
     ``agentKeyAlgorithms`` lists the algorithms of the agent key an ephemeral
     cert may bind on this Server: ``ES384``, and ``ML-DSA-87`` and
-    ``ML-DSA-65`` where its host computes them. This was typed
+    ``ML-DSA-65`` where its host computes them. ``scittConsistencyProofs`` is
+    true when the Server serves RFC 9162 consistency proofs between two tree
+    sizes of the per-org SCITT log (``scitt.get_consistency_proof()``). This was typed
     ``dict[str, bool]``, which rejects every real response, and nothing caught it
     because no method returned this model."""
     contract_types: int | None = Field(None, alias="contractTypes")
@@ -3164,6 +3260,19 @@ class AgentCard(BaseModel):
     description: str | None = None
     url: str
     capabilities: dict[str, Any] | None = None
+    """The A2A capability flags (``streaming``, ``pushNotifications``,
+    ``stateTransitionHistory``) and ``extensions``: every capability the Server
+    defines rides there as ``{"uri", "description", "required", "params"}``.
+    The extension ``https://agledger.ai/a2a/ext/actions/v1`` carries
+    ``params.actions`` (each ``{"action", "alias", "summary"}``),
+    ``params.restOnly`` (the record verbs SendMessage does not take, each
+    ``{"action", "route", "summary"}`` naming the REST route that makes it) and
+    ``params.restOnlyCredential``. The extension
+    ``https://agledger.ai/a2a/ext/schema-management/v1`` carries
+    ``params.operations`` (one ``{"operation", "method", "path", "summary"}``
+    per route under ``/v1/schemas``), ``params.dryRun`` (preview before
+    registering) and ``params.digestComparison`` (peers compare schemas by
+    manifest digest, not name)."""
     skills: list[dict[str, Any]] | None = None
 
 
@@ -3522,8 +3631,8 @@ a response, open with ``| str``."""
 
 
 FederationPeerStatus = Literal["active", "paused", "revoked"] | str
-"""``FederationPeer.status``. Pinned to a closed two-value enum at every spec
-site that serves it, including the ``status`` filter on the peer listing. A
+"""``FederationPeer.status``. Pinned to a closed enum at every spec site that
+serves it, including the ``status`` filter on the peer listing. A
 named module-level alias so the enum-parity guard
 (``tests/test_enum_parity.py``) can see and pin it. The ``| str`` still
 protects a caller against a value a newer Server adds before this SDK names

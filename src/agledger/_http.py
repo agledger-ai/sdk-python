@@ -823,20 +823,18 @@ class HttpClient:
         """
         return self._request_bytes("GET", path, accept=accept, params=params, auth_override=auth_override)
 
-    def post_bytes(
+    def post_bytes_response(
         self,
         path: str,
         *,
         body: bytes,
         content_type: str = "application/octet-stream",
         accept: str = "application/octet-stream",
-        auth_override: str | None = None,
-    ) -> bytes:
-        """Binary POST. Sends ``body`` with ``content_type`` and reads the
-        response as raw bytes."""
-        return self._request_bytes(
-            "POST", path, body=body, content_type=content_type, accept=accept, auth_override=auth_override,
-        )
+    ) -> tuple[bytes, httpx.Headers]:
+        """Binary POST. Sends ``body`` with ``content_type`` and returns the
+        raw response bytes with the response headers."""
+        response = self._send_bytes("POST", path, body=body, content_type=content_type, accept=accept)
+        return response.content, response.headers
 
     def _request_bytes(
         self,
@@ -850,6 +848,23 @@ class HttpClient:
         auth_override: str | None = None,
         timeout: float | None = None,
     ) -> bytes:
+        return self._send_bytes(
+            method, path, body=body, content_type=content_type, accept=accept,
+            params=params, auth_override=auth_override, timeout=timeout,
+        ).content
+
+    def _send_bytes(
+        self,
+        method: str,
+        path: str,
+        *,
+        body: bytes | None = None,
+        content_type: str = "application/octet-stream",
+        accept: str = "application/octet-stream",
+        params: dict[str, Any] | None = None,
+        auth_override: str | None = None,
+        timeout: float | None = None,
+    ) -> httpx.Response:
         idempotency_key = f"{self._idempotency_key_prefix}{uuid.uuid4()}" if method == "POST" else None
         headers = _base_headers(method, idempotency_key)
         headers["Accept"] = accept
@@ -858,11 +873,10 @@ class HttpClient:
         else:
             headers.pop("Content-Type", None)
         headers.update(self._signature_headers(body, auth_override))
-        response = self._send(
+        return self._send(
             method, path, headers=headers, content=body, params=params, timeout=timeout,
             auth_override=auth_override, keep_error_body=True,
         )
-        return response.content
 
     def get_ndjson(self, path: str, *, params: dict[str, Any] | None = None, **kwargs: Any) -> dict[str, Any]:
         """Fetch an NDJSON endpoint.
@@ -1131,18 +1145,17 @@ class AsyncHttpClient:
             "GET", path, accept=accept, params=params, auth_override=auth_override,
         )
 
-    async def post_bytes(
+    async def post_bytes_response(
         self,
         path: str,
         *,
         body: bytes,
         content_type: str = "application/octet-stream",
         accept: str = "application/octet-stream",
-        auth_override: str | None = None,
-    ) -> bytes:
-        return await self._request_bytes(
-            "POST", path, body=body, content_type=content_type, accept=accept, auth_override=auth_override,
-        )
+    ) -> tuple[bytes, httpx.Headers]:
+        """Binary POST that also returns the response headers."""
+        response = await self._send_bytes("POST", path, body=body, content_type=content_type, accept=accept)
+        return response.content, response.headers
 
     async def _request_bytes(
         self,
@@ -1156,6 +1169,23 @@ class AsyncHttpClient:
         auth_override: str | None = None,
         timeout: float | None = None,
     ) -> bytes:
+        return (await self._send_bytes(
+            method, path, body=body, content_type=content_type, accept=accept,
+            params=params, auth_override=auth_override, timeout=timeout,
+        )).content
+
+    async def _send_bytes(
+        self,
+        method: str,
+        path: str,
+        *,
+        body: bytes | None = None,
+        content_type: str = "application/octet-stream",
+        accept: str = "application/octet-stream",
+        params: dict[str, Any] | None = None,
+        auth_override: str | None = None,
+        timeout: float | None = None,
+    ) -> httpx.Response:
         idempotency_key = f"{self._idempotency_key_prefix}{uuid.uuid4()}" if method == "POST" else None
         headers = _base_headers(method, idempotency_key)
         headers["Accept"] = accept
@@ -1164,11 +1194,10 @@ class AsyncHttpClient:
         else:
             headers.pop("Content-Type", None)
         headers.update(self._signature_headers(body, auth_override))
-        response = await self._send(
+        return await self._send(
             method, path, headers=headers, content=body, params=params, timeout=timeout,
             auth_override=auth_override, keep_error_body=True,
         )
-        return response.content
 
     async def get_ndjson(self, path: str, *, params: dict[str, Any] | None = None, **kwargs: Any) -> dict[str, Any]:
         """Fetch an NDJSON endpoint.

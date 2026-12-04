@@ -49,14 +49,28 @@ class ReferencesResource:
         )
 
     def add_record_references(
-        self, record_id: str, references: list[dict[str, Any]], *, on_behalf_of: str | None = None
+        self,
+        record_id: str,
+        references: list[dict[str, Any]],
+        *,
+        on_behalf_of: str | None = None,
+        idempotency_key: str | None = None,
     ) -> dict[str, Any]:
-        """Add external references to a Record. ``on_behalf_of`` is sent as the
-        ``AGLedger-On-Behalf-Of`` header, as on ``records.create``."""
+        """Add external references to a Record. Append-only; a reference
+        already on the Record (same system, refType and refId) is ignored.
+        ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on
+        ``records.create``.
+
+        The call carries an ``Idempotency-Key``: ``idempotency_key`` when
+        given, otherwise one this client generates. A resend under the same key
+        within 7 days answers with the stored response; while the first
+        request is still running it answers 409 ``IDEMPOTENCY_KEY_IN_FLIGHT``,
+        which this client retries."""
         return self._http.post(
             f"/v1/records/{seg(record_id)}/references",
             json={"references": references},
             headers=on_behalf_of_headers(on_behalf_of),
+            idempotency_key=idempotency_key,
         )
 
     def get_record_references(self, record_id: str) -> dict[str, Any]:
@@ -103,12 +117,19 @@ class AsyncReferencesResource:
             yield item
 
     async def add_record_references(
-        self, record_id: str, references: list[dict[str, Any]], *, on_behalf_of: str | None = None
+        self,
+        record_id: str,
+        references: list[dict[str, Any]],
+        *,
+        on_behalf_of: str | None = None,
+        idempotency_key: str | None = None,
     ) -> dict[str, Any]:
+        """See :meth:`ReferencesResource.add_record_references`."""
         return await self._http.post(
             f"/v1/records/{seg(record_id)}/references",
             json={"references": references},
             headers=on_behalf_of_headers(on_behalf_of),
+            idempotency_key=idempotency_key,
         )
 
     async def get_record_references(self, record_id: str) -> dict[str, Any]:
