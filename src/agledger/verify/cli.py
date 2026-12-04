@@ -41,12 +41,21 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
 from agledger._version import SDK_VERSION
+from agledger.verify.anchors import (
+    AnchorDocumentInput,
+    AnchorVerdict,
+    anchor_object_key_of_path,
+    js_number,
+)
+from agledger.verify.attestation import read_compliance_records
+from agledger.verify.dump_anchors import DumpAnchorsReport
 from agledger.verify.failures import suggestion
 from agledger.verify.federation_wire import normalize_federation_key
 from agledger.verify.html_export import embedded_audit_export_json, looks_like_html
 from agledger.verify.key_statements import (
     KeyTrustReport,
     assert_not_pinned_and_distrusted,
+    instant_ms,
     parse_distrusted_keys,
     parse_trust_anchors,
     pin_predates_detail,
@@ -114,6 +123,12 @@ class ParsedArgs:
     """``--allow-after-retirement``: accept and count a peer message signed after its key retired."""
     expected_entry_count: int | None = None
     """``--expected-entry-count``: the number of entries an /audit-export must hold, supplied out of band."""
+    anchor_docs: list[str] = field(default_factory=list[str])
+    """``--anchor-doc`` paths, each an anchor document file or a directory of them."""
+    as_of: str | None = None
+    """``--as-of``: when a dump was read, RFC 3339."""
+    compliance_records: list[str] = field(default_factory=list[str])
+    """``--compliance-record`` paths, each a compliance record response."""
 
 
 class UsageError(Exception):
@@ -225,6 +240,23 @@ def parse_args(argv: Sequence[str]) -> ParsedArgs:
             i += 1
         elif arg.startswith("--expected-entry-count="):
             out.expected_entry_count = entry_count(arg[len("--expected-entry-count=") :])
+        elif arg in ("--anchor-doc", "--as-of", "--compliance-record") or arg.startswith(
+            ("--anchor-doc=", "--as-of=", "--compliance-record=")
+        ):
+            name, eq, inline = arg.partition("=")
+            if eq:
+                value = inline
+            else:
+                value = take_value(name, nxt)
+                i += 1
+            if not value:
+                raise UsageError(f"{name} requires a value")
+            if name == "--anchor-doc":
+                out.anchor_docs.append(value)
+            elif name == "--as-of":
+                out.as_of = value
+            else:
+                out.compliance_records.append(value)
         elif arg == "--require-supplied-keys":
             out.require_supplied_keys = True
         elif arg == "--require-out-of-band-keys":
@@ -252,6 +284,8 @@ Usage:
                   [--federation-key-history <file>]...
                   [--allow-after-retirement]
                   [--expected-entry-count <n>]
+                  [--anchor-doc <file|dir>]... [--as-of <instant>]
+                  [--compliance-record <file>]...
                   [--report-format text|json]
                   [--keys <file>] [--require-key-id <id>]
                   [--require-supplied-keys]
@@ -364,6 +398,49 @@ Options:
                               unsigned, so a chain cut from the end with
                               them deleted verifies; with this flag it fails
                               CHAIN_POSITION_GAP. /audit-export files only.
+  --anchor-doc <file|dir>     An anchor document from the Server's anchor
+                              bucket, or a directory of them, walked for
+                              .json files (aws s3 cp --recursive of
+                              s3://<bucket>/vault-anchors/ gives one).
+                              Repeatable. The checkpoint each document signs
+                              is compared with its chain when its signature
+                              verifies under the artifact's keys, with its
+                              signed iat inside the key's window (300 seconds
+                              of skew at each edge). A document above the
+                              last entry fails ANCHOR_CHAIN_CUT, one whose tip
+                              is not the entry at its position fails
+                              ANCHOR_CHAIN_REWRITTEN, and two documents at one
+                              position over different tips fail ANCHOR_FORK,
+                              unless a verified acknowledgement of lost
+                              history (a RESTORE_EPOCH entry on the
+                              platform-ops chain, signed after the anchor)
+                              covers it. Every other document is listed as
+                              not comparable with its reason and changes no
+                              verdict. An export judges only anchors signed at
+                              or before its anchorsJudgedThroughIat. The
+                              bucket key a document was stored under is read
+                              from its path, and the document must name it. A
+                              plain sync copies the current version of each
+                              key; fetch every object version to see a fork.
+                              A path that cannot be read, or a file that is
+                              not JSON, is exit 2.
+  --as-of <instant>           When a dump was read, as RFC 3339. Anchors
+                              signed after it are listed and not judged.
+                              Without it, an anchor above a chain's last
+                              entry is listed as not comparable. Dump
+                              directories only: an /audit-export carries its
+                              own read time.
+  --compliance-record <file>  A compliance record as GET /v1/records/{id}/
+                              compliance-records/{complianceRecordId} serves
+                              it, an array of them, or the list response.
+                              Repeatable. Each is bound by its id to the
+                              COMPLIANCE_ATTESTATION entry that names it: its
+                              attestation must hash (SHA-256 over RFC 8785) to
+                              the contentHash the entry signs
+                              (CONTENT_HASH_MISMATCH), and its fields must be
+                              the signed ones (CONTENT_FIELD_DRIFT). A record
+                              of this record that no entry names fails
+                              CONTENT_ROW_UNSIGNED. /audit-export files only.
   --require-supplied-keys     Refuse keys embedded in the export: an entry
                               whose only key is the export's own fails. This
                               says where a key came from, not that it is
@@ -643,6 +720,215 @@ def _entry_count_summary(count: EntryCount, held: int, supplied: int | None = No
         "the file's own; the export states no count and names no checkpoint, so a chain cut from the end "
         "would pass. Hold it to a count you took out of band with --expected-entry-count"
     )
+
+
+def _fs_op_message(err: OSError, path: str, op: str) -> str:
+    """An ``OSError`` in the words Node's ``fs`` uses for ``op`` (``stat``, ``open``, ``scandir``)."""
+    code = errno.errorcode.get(err.errno) if err.errno is not None else None
+    if code is None or not err.strerror:
+        return str(err)
+    return f"{code}: {err.strerror[:1].lower()}{err.strerror[1:]}, {op} '{path}'"
+
+
+def _json_files_under(directory: str) -> list[str]:
+    """Every ``.json`` file under ``directory``, in name order, depth first."""
+    out: list[str] = []
+    with os.scandir(directory) as it:
+        entries = sorted(it, key=lambda e: e.name)
+    for e in entries:
+        path = os.path.join(directory, e.name)
+        if e.is_dir(follow_symlinks=False):
+            out.extend(_json_files_under(path))
+        elif e.is_file(follow_symlinks=False) and e.name.endswith(".json"):
+            out.append(path)
+    return out
+
+
+def load_anchor_documents(paths: Sequence[str]) -> list[AnchorDocumentInput] | str:
+    """Read each ``--anchor-doc`` path: a file is one anchor document, a
+    directory is walked for ``.json`` files, and the bucket key each was
+    stored under is recovered from its path
+    (``.../vault-anchors/<instanceId>/<chainKey>/<P>.json``, or
+    ``<instanceId>/<chainKey>/<P>.json`` under a copy of the
+    ``vault-anchors/`` prefix). Returns the usage-error message for a path
+    that cannot be read or a file that is not JSON. Mirrors
+    ``@agledger/verify``'s ``loadAnchorDocuments``."""
+    out: list[AnchorDocumentInput] = []
+    for path in paths:
+        try:
+            if os.path.isdir(path):
+                files = [(f, anchor_object_key_of_path(os.path.relpath(f, path))) for f in _json_files_under(path)]
+            else:
+                os.stat(path)
+                files = [(path, anchor_object_key_of_path(path))]
+        except OSError as err:
+            return f"Cannot read --anchor-doc {path}: {_fs_op_message(err, path, 'stat')}"
+        for file, key in files:
+            try:
+                with open(file, encoding="utf-8") as fh:
+                    document: Any = json.load(fh)
+            except OSError as err:
+                return f"Cannot read --anchor-doc {file}: {_fs_message(err, file)}"
+            except ValueError as err:
+                return f"Cannot read --anchor-doc {file}: {err}"
+            out.append(AnchorDocumentInput(file, document, key))
+    return out
+
+
+def load_compliance_records(paths: Sequence[str]) -> list[Mapping[str, Any]] | str:
+    """Read each ``--compliance-record`` file (a GET response, an array of
+    them, or the list body), or return the usage-error message. Mirrors
+    ``@agledger/verify``'s ``loadComplianceRecords``."""
+    out: list[Mapping[str, Any]] = []
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                doc: Any = json.load(fh)
+        except OSError as err:
+            return f"Cannot read --compliance-record {path}: {_fs_message(err, path)}"
+        except ValueError as err:
+            return f"Cannot read --compliance-record {path}: {err}"
+        try:
+            out.extend(read_compliance_records(doc))
+        except TypeError as err:
+            return f"--compliance-record {path}: {err}"
+    return out
+
+
+def check_as_of(value: str) -> str | None:
+    """The ``--as-of`` usage-error message, or None for an RFC 3339 instant."""
+    if instant_ms(value) is None:
+        return f"--as-of must be an RFC 3339 instant, such as 2026-12-04T09:30:00Z (got {value})."
+    return None
+
+
+def _iat_iso(iat: int | float | None) -> str:
+    if iat is None:
+        return "unknown"
+    from agledger.verify.verify_export import _iso_of_ms  # pyright: ignore[reportPrivateUsage]
+
+    return _iso_of_ms(int(iat * 1000))
+
+
+def _verdict_line(v: AnchorVerdict, indent: str, chain_key: str | None = None) -> str:
+    where = f"{f'{chain_key} ' if chain_key else ''}{'' if v.position is None else f'pos {js_number(v.position)} '}"
+    if v.kind == "agree":
+        tag = f"agree, {'same envelope' if v.how == 'same_bytes' else 'same tip'}"
+    elif v.kind == "disagree":
+        tag = str(v.code)
+    elif v.kind == "accounted":
+        tag = f"accounted, {v.code}"
+    else:
+        tag = f"not comparable, {v.reason}"
+    flag = " Give --as-of to judge it." if v.kind == "not_comparable" and v.reason == "no_read_time" else ""
+    unsigned = (
+        " Unsigned fields that differ from the signed checkpoint (listed, not judged): "
+        f"{'; '.join(v.unsigned_disagreements)}."
+        if v.unsigned_disagreements
+        else ""
+    )
+    return f"{indent}[{tag}] {where}{v.detail}{flag}{unsigned}"
+
+
+def _counted(agree: int, disagree: int, accounted: int, not_comparable: int) -> str:
+    return f"agree {agree}, disagree {disagree}, accounted {accounted}, not comparable {not_comparable}"
+
+
+def _dump_anchor_lines(anchors: DumpAnchorsReport | None) -> list[str]:
+    """The anchor-bucket section of a dump's text report; empty when no ``--anchor-doc`` was given."""
+    if anchors is None:
+        return []
+    c = anchors.counts
+    lines = ["", "anchor bucket", f"  documents   : {len(anchors.verdicts)} ({_counted(c.agree, c.disagree, c.accounted, c.not_comparable)})"]
+    if c.agree + c.disagree + c.accounted == 0:
+        lines.append("  compared    : none: no document was compared with a chain, so this run holds nothing to the bucket")
+    lines.append(
+        "  read time   : none given; an anchor at or below a chain's last entry is judged, one above it is listed as "
+        "not comparable (give --as-of to judge it)"
+        if anchors.as_of is None
+        else f"  read time   : --as-of {anchors.as_of}; anchors signed after {_iat_iso(anchors.judged_through_iat)} "
+        "are listed and not judged"
+    )
+    if anchors.platform_ops_held:
+        verified = sum(1 for a in anchors.acknowledgements if a.state == "verified")
+        lines.append(
+            f"  lost history: {len(anchors.acknowledgements)} acknowledgement(s) on the platform-ops chain, {verified} "
+            "verified with their link by the walk"
+        )
+    else:
+        lines.append(
+            "  lost history: this dump holds no platform-ops chain (an org-scoped dump leaves it out), so no "
+            "acknowledgement of lost history accounts for anything here, and anchors of chains outside the dump are "
+            "not compared"
+        )
+    lines.extend(_verdict_line(v, "    ", v.chain_key) for v in anchors.verdicts)
+    return lines
+
+
+def _export_evidence_lines(result: VerifyExportResult) -> list[str]:
+    """The checkpoint-coverage, acknowledgement, anchor and attestation lines of an export's text report."""
+    lines: list[str] = []
+    cov = result.checkpoint_coverage
+    lines.append(
+        "  coverage          : "
+        + (
+            f"{', '.join(cov.checked)} held to the entries and the checkpoint"
+            if cov.applicability == "applied"
+            else "the export states none"
+        )
+    )
+    acks = result.acknowledged_rewinds
+    if acks.present > 0:
+        lines.append(
+            f"  lost history      : {acks.verified}/{acks.present} acknowledgement(s) verified from their own envelopes; "
+            "an acknowledgement's link in the platform-ops chain is established only by a dump of that chain"
+        )
+        lines.extend(f"    [{a.state}] {a.detail}" for a in acks.items)
+    anchors = result.anchors
+    if anchors.applicability == "skipped_no_input":
+        lines.append("  anchors           : none given (--anchor-doc reads documents from the anchor bucket)")
+    else:
+        c = anchors.counts
+        compared = c.agree + c.disagree + c.accounted
+        lines.append(
+            f"  anchors           : {len(anchors.verdicts)} document(s): "
+            f"{_counted(c.agree, c.disagree, c.accounted, c.not_comparable)}"
+            f"{'; none was compared with the chain, so this run holds nothing to the bucket' if compared == 0 else ''}"
+            f"; judged through iat {_iat_iso(anchors.judged_through_iat)}"
+        )
+        e = anchors.embedded_checkpoint
+        if e is not None:
+            held = (
+                "no document given holds it"
+                if e.found == "absent"
+                else f"held by {e.source if e.source is not None else 'a document'} "
+                f"({'same envelope' if e.found == 'same_bytes' else 'same tip, re-signed'})"
+            )
+            hint = "" if e.object_key is None else f"; the Server's unsigned hint names {e.object_key}"
+            lines.append(f"    embedded checkpoint at pos {e.position}: {held}{hint}")
+        lines.extend(_verdict_line(v, "    ") for v in anchors.verdicts)
+    att = result.attestations
+    if att.entries or att.other_records:
+        held_count = sum(1 for e in att.entries if e.body == "matched")
+        n = len(att.entries)
+        lines.append(
+            f"  attestations      : {n} content-bound entr{'y' if n == 1 else 'ies'}, {held_count} body held to its "
+            "signed contentHash"
+            f"{' (--compliance-record supplies a body)' if att.applicability == 'skipped_no_input' else ''}"
+        )
+        for entry in att.entries:
+            server = (
+                ""
+                if entry.server_content_binding is None
+                else " The Server's own answer, unsigned and outside this verdict: contentBinding "
+                f"{entry.server_content_binding}."
+            )
+            lines.append(f"    [{entry.body}] {entry.detail}{server}")
+        lines.extend(
+            f"    [other record] compliance record {o['id']} belongs to record {o['recordId']}; not judged here"
+            for o in att.other_records
+        )
+    return lines
 
 
 def _checkpoint_summary(cp: CheckpointEvidenceReport) -> str:
@@ -1186,6 +1472,7 @@ def _format_dump_text(
             f"    [{a.code}] {_chain_name(a)} checkpoint pos {a.position} key {a.key_id}: {a.detail}"
             for a in report.vault.accounted_checkpoints
         )
+    lines.extend(_dump_anchor_lines(report.vault.anchors))
     lines.append("")
     lines.append("org_admin_reads chain")
     lines.append(f"  orgs             : {report.org_admin_reads.org_count}")
@@ -1265,6 +1552,10 @@ def _export_to_json(result: VerifyExportResult) -> dict[str, Any]:
             "state": result.checkpoint_evidence.state,
         },
         "receipts": {"present": result.receipts.present, "verified": result.receipts.verified},
+        "checkpointCoverage": result.checkpoint_coverage.to_json(),
+        "acknowledgedRewinds": result.acknowledged_rewinds.to_json(),
+        "anchors": result.anchors.to_json(),
+        "attestations": result.attestations.to_json(),
         "uncomputable": result.uncomputable.to_json(),
     }
     if result.broken_at is not None:
@@ -1316,6 +1607,7 @@ def _format_export_text(
     lines.append(f"  entry count       : {_entry_count_summary(result.entry_count, result.total_entries, expected_entry_count)}")
     lines.append(f"  checkpoint        : {_checkpoint_summary(result.checkpoint_evidence)}")
     lines.append(f"  receipts          : {_receipts_summary(result.receipts)}")
+    lines.extend(_export_evidence_lines(result))
     cov = result.signature_coverage
     lines.append(
         f"  signature coverage: signed={cov.signed} unsigned={cov.unsigned} "
@@ -1449,6 +1741,10 @@ _OPTION_FLAGS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
         (r"\ballow_after_retirement\b", "--allow-after-retirement"),
         (r"\bexpectedEntryCount\b", "--expected-entry-count"),
         (r"\bexpected_entry_count\b", "--expected-entry-count"),
+        (r"\banchorDocuments\b", "--anchor-doc"),
+        (r"\banchor_documents\b", "--anchor-doc"),
+        (r"\bcomplianceRecords\b", "--compliance-record"),
+        (r"\bcompliance_records\b", "--compliance-record"),
     )
 )
 
@@ -1637,8 +1933,24 @@ def run_cli(argv: Sequence[str]) -> int:
             return _cannot_verify(with_history, report_format)
         federation_keys = with_history
 
+    anchor_documents: list[AnchorDocumentInput] | None = None
+    if args.anchor_docs:
+        loaded_docs = load_anchor_documents(args.anchor_docs)
+        if isinstance(loaded_docs, str):
+            return _cannot_verify(loaded_docs, report_format)
+        anchor_documents = loaded_docs
+
     # Directory -> full-vault dump.
     if os.path.isdir(target):
+        if args.compliance_records:
+            return _cannot_verify(
+                "--compliance-record applies to /audit-export files only; a dump carries no compliance record "
+                "bodies to hold one to.",
+                report_format,
+            )
+        as_of_error = None if args.as_of is None else check_as_of(args.as_of)
+        if as_of_error is not None:
+            return _cannot_verify(as_of_error, report_format)
         # A dump carries its own key registry, so a supplied key set has
         # nothing to override and a silent no-op would read as an audit that
         # honoured the policy.
@@ -1663,6 +1975,8 @@ def run_cli(argv: Sequence[str]) -> int:
                 allow_after_retirement=args.allow_after_retirement,
                 trust_anchors=trust_anchors,
                 distrusted_keys=distrusted_keys,
+                anchor_documents=anchor_documents,
+                as_of=args.as_of,
             )
         except (DumpLoadError, TypeError) as err:
             return _cannot_verify(_federation_flag_message(str(err)), report_format)
@@ -1672,6 +1986,19 @@ def run_cli(argv: Sequence[str]) -> int:
         else:
             print(_format_dump_text(report, agent_keys is not None, federation_keys is not None))
         return _exit_code_for(report.verdict, bool(trust_anchors))
+
+    if args.as_of is not None:
+        return _cannot_verify(
+            "--as-of applies to dump directories; an /audit-export carries its own read time "
+            "(checkpointEvidence.anchorsJudgedThroughIat).",
+            report_format,
+        )
+    compliance_records: list[Mapping[str, Any]] | None = None
+    if args.compliance_records:
+        loaded_records = load_compliance_records(args.compliance_records)
+        if isinstance(loaded_records, str):
+            return _cannot_verify(loaded_records, report_format)
+        compliance_records = loaded_records
 
     # File -> parse JSON (from the embedded element when it is the HTML export), branch on exportMetadata.
     try:
@@ -1722,6 +2049,8 @@ def run_cli(argv: Sequence[str]) -> int:
             trust_anchors=trust_anchors,
             distrusted_keys=distrusted_keys,
             expected_entry_count=args.expected_entry_count,
+            anchor_documents=anchor_documents,
+            compliance_records=compliance_records,
         )
     except TypeError as err:
         message = _federation_flag_message(str(err))

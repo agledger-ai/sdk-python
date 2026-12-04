@@ -44,7 +44,7 @@ import json
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from agledger.verify._host_refusal import (
     assuming,
@@ -140,6 +140,9 @@ from agledger.verify.verify_export import (
     written_while_signing,
 )
 
+if TYPE_CHECKING:
+    from agledger.verify.anchors import AnchorDocumentInput
+
 #: The kid an unsigned org_admin_reads leaf carries in its protected header:
 #: eight zero bytes, the Server's ``UNSIGNED_KID_SENTINEL``.
 UNSIGNED_KID_SENTINEL = "0000000000000000"
@@ -216,6 +219,14 @@ class _SignedClaim:
     kid: str
     subject_sha256: Any
     predicate: Mapping[str, Any]
+    #: The signed CWT ``iss`` (claim 1).
+    iss: str = ""
+    #: The signed CWT ``sub`` (claim 2): the chain key the envelope is about.
+    sub: str = ""
+    #: The signed CWT ``iat`` (claim 6), whole seconds.
+    iat: int | float = 0
+    #: The in-toto Statement's ``predicateType``.
+    predicate_type: str = ""
 
 
 def _is_number(v: object) -> bool:
@@ -279,6 +290,10 @@ def _decode_signed_claim(envelope: bytes) -> _SignedClaim | None:
         kid=kid.hex(),
         subject_sha256=digest.hex() if isinstance(digest, bytes) else _MISSING,
         predicate=cast("Mapping[str, Any]", predicate) if isinstance(predicate, Mapping) else {},
+        iss=cast("str", cwt_m.get(_CWT_LABEL_ISS)),
+        sub=cast("str", cwt_m.get(_CWT_LABEL_SUB)),
+        iat=cast("int | float", cwt_m.get(_CWT_LABEL_IAT)),
+        predicate_type=predicate_type,
     )
 
 
@@ -930,6 +945,8 @@ def verify_vault_chains(
     allow_after_retirement: bool = False,
     batches: DumpBatches | None = None,
     history_seals: DumpHistorySeals | None = None,
+    anchor_documents: Sequence[AnchorDocumentInput | Mapping[str, Any]] | None = None,
+    as_of: str | None = None,
 ) -> VaultChainsReport:
     """Verify the audit_vault chains + checkpoint cross-check. Pass a prebuilt
     ``keys`` registry to share it (and its lazy key-DER cache) with the
@@ -948,7 +965,13 @@ def verify_vault_chains(
     :func:`~agledger.verify.verify_export`; the dump does not carry them. Every
     chain walk re-verifies the sealed agent signatures whose cert thumbprint
     matches one. Anything that is not an agent cert key JWK raises
-    ``TypeError``."""
+    ``TypeError``.
+
+    ``anchor_documents`` and ``as_of`` are as on :func:`verify_dump`."""
+    from agledger.verify.dump_anchors import DumpAnchors, read_anchor_documents_option
+
+    documents = read_anchor_documents_option(anchor_documents)
+    anchors = DumpAnchors(documents, as_of) if documents is not None else None
     failures: list[Failure] = []
     accounted: list[AccountedEntry] = []
     accounted_checkpoints: list[AccountedEntry] = []
@@ -988,6 +1011,7 @@ def verify_vault_chains(
             optional_checks=optional_checks_report(set(), walked=keys is not None and keys.walked),
             batch_head_count=batches.head_count if batches is not None else 0,
             history_seal_count=history_seals.seal_count if history_seals is not None else 0,
+            anchors=anchors.report if anchors is not None else None,
         )
 
     if keys is None:
@@ -1036,6 +1060,7 @@ def verify_vault_chains(
                 applied | ({"agent_signature"} if agent_check[0] == "applied" else set()),
                 walked=keys.walked,
             ),
+            anchors=anchors.report if anchors is not None else None,
         )
 
     # The walk reads the file in producer order (chain_key, then position), as
@@ -1082,6 +1107,8 @@ def verify_vault_chains(
             dump_batches,
             seal_check,
         )
+        if anchors is not None:
+            anchors.observe_chain(chain_key, rows, results, checkpoints_by_chain.get(chain_key, []))
         signed_entries += sum(1 for r in results if r.signature == "ok")
         batched_entries += sum(1 for r in results if r.signature == "ok" and r.batched is True)
         pending_entries += sum(1 for r in results if r.signature == "pending")
@@ -1146,6 +1173,8 @@ def verify_vault_chains(
     for orphaned in checkpoints_by_chain.values():
         _verify_vault_checkpoints({}, orphaned, keys, failures, accounted_checkpoints)
     failures.extend(issuers.findings() or [])
+    if anchors is not None:
+        anchors.finish(keys, failures.append)
     return report(chain_count, len(entries))
 
 
@@ -1745,6 +1774,15 @@ def check_key_options(
         assert_not_pinned_and_distrusted(trust_anchors, distrusted_keys)
 
 
+def check_anchor_options(anchor_documents: object, as_of: object) -> None:
+    """Refuse an ``anchor_documents`` or ``as_of`` the anchor comparison cannot
+    read, before anything is read. Raises ``TypeError``."""
+    from agledger.verify.dump_anchors import read_anchor_documents_option, read_as_of
+
+    read_anchor_documents_option(anchor_documents)
+    read_as_of(as_of)
+
+
 def verify_dump_dir(
     dump_dir: str,
     *,
@@ -1753,6 +1791,8 @@ def verify_dump_dir(
     trust_anchors: str | Sequence[str] | None = None,
     distrusted_keys: str | Sequence[str | DistrustedKey] | None = None,
     allow_after_retirement: bool = False,
+    anchor_documents: Sequence[AnchorDocumentInput | Mapping[str, Any]] | None = None,
+    as_of: str | None = None,
 ) -> VerifyReport:
     """Load the dump in ``dump_dir`` and verify it, as :func:`verify_dump`
     does. The key options are checked before the directory is read, so a
@@ -1761,6 +1801,7 @@ def verify_dump_dir(
     ``verifyDumpStreaming`` refuse it. Raises ``DumpLoadError`` when the
     directory cannot be read."""
     check_key_options(trust_anchors, distrusted_keys)
+    check_anchor_options(anchor_documents, as_of)
     return verify_dump(
         load_dump(dump_dir),
         agent_keys=agent_keys,
@@ -1768,6 +1809,8 @@ def verify_dump_dir(
         trust_anchors=trust_anchors,
         distrusted_keys=distrusted_keys,
         allow_after_retirement=allow_after_retirement,
+        anchor_documents=anchor_documents,
+        as_of=as_of,
     )
 
 
@@ -1779,6 +1822,8 @@ def verify_dump(
     trust_anchors: str | Sequence[str] | None = None,
     distrusted_keys: str | Sequence[str | DistrustedKey] | None = None,
     allow_after_retirement: bool = False,
+    anchor_documents: Sequence[AnchorDocumentInput | Mapping[str, Any]] | None = None,
+    as_of: str | None = None,
 ) -> VerifyReport:
     """Verify a full-vault dump. Runs the key-statement walk (given
     ``trust_anchors``), the vault-chain pass and the org_admin_reads pass, and
@@ -1809,7 +1854,23 @@ def verify_dump(
     ``VAULT_DISTRUSTED_KEYS`` (``sha256:<64 hex>``, optionally ``@<RFC 3339 instant>``). What such a key
     stored from the instant on (with none, from the retirement a trusted key
     signed for it) counts for nothing in the walk. Requires ``trust_anchors``.
+
+    ``anchor_documents``: anchor documents read from the anchor bucket
+    (``vault-anchors/<instanceId>/<chainKey>/<chainPosition>.json``), each an
+    :class:`~agledger.verify.anchors.AnchorDocumentInput` or a mapping
+    ``{"source", "document", "objectKey"?}`` with ``document`` the parsed
+    JSON. Each is compared with the chain its checkpoint signs
+    (``vault.anchors``), and the platform-ops chain's RESTORE_EPOCH
+    acknowledgements account for what they cover. An unaccounted cut, rewrite
+    or fork fails ``ANCHOR_CHAIN_CUT``, ``ANCHOR_CHAIN_REWRITTEN`` or
+    ``ANCHOR_FORK``.
+
+    ``as_of``: when the dump was read, as an RFC 3339 instant. Anchors signed
+    after it are listed and not judged. With none, an anchor above a chain's
+    last entry is listed as ``no_read_time``. Anything else raises
+    ``TypeError``.
     """
+    check_anchor_options(anchor_documents, as_of)
     # The host refusals this run meets are recorded for it alone; the verdict
     # reads them (see agledger.verify._host_refusal).
     with recording_host_refusals():
@@ -1820,6 +1881,8 @@ def verify_dump(
             allow_after_retirement=allow_after_retirement,
             trust_anchors=trust_anchors,
             distrusted_keys=distrusted_keys,
+            anchor_documents=anchor_documents,
+            as_of=as_of,
         )
 
 
@@ -1831,6 +1894,8 @@ def _verify_dump_run(
     trust_anchors: str | Sequence[str] | None = None,
     distrusted_keys: str | Sequence[str | DistrustedKey] | None = None,
     allow_after_retirement: bool = False,
+    anchor_documents: Sequence[AnchorDocumentInput | Mapping[str, Any]] | None = None,
+    as_of: str | None = None,
 ) -> VerifyReport:
     """:func:`verify_dump`, inside the scope that records its host refusals."""
     # Build the signing-key registry once and share it across both passes; they
@@ -1849,6 +1914,8 @@ def _verify_dump_run(
         allow_after_retirement=allow_after_retirement,
         batches=DumpBatches(dump.batch_heads, dump.batch_leaves, keys),
         history_seals=DumpHistorySeals(dump.history_seals, dump.history_seal_leaves, keys, trust),
+        anchor_documents=anchor_documents,
+        as_of=as_of,
     )
     org_admin_reads = verify_org_admin_reads_chains(
         dump.org_admin_reads, dump.org_admin_reads_checkpoints, dump.signing_keys, keys
@@ -1861,7 +1928,12 @@ def _verify_dump_run(
 
     def passes_unpinned() -> bool:
         return verify_dump(
-            dump, agent_keys=agent_keys, federation_keys=federation_keys, allow_after_retirement=allow_after_retirement
+            dump,
+            agent_keys=agent_keys,
+            federation_keys=federation_keys,
+            allow_after_retirement=allow_after_retirement,
+            anchor_documents=anchor_documents,
+            as_of=as_of,
         ).ok
 
     def passes_pinned_on(anchors: list[str]) -> bool:
@@ -1872,6 +1944,8 @@ def _verify_dump_run(
             allow_after_retirement=allow_after_retirement,
             trust_anchors=anchors,
             distrusted_keys=distrusted_keys,
+            anchor_documents=anchor_documents,
+            as_of=as_of,
         ).ok
 
     # A pinned dump that fails only because the pin reaches none of its keys,
@@ -1908,6 +1982,8 @@ def _verify_dump_run(
             allow_after_retirement=allow_after_retirement,
             trust_anchors=trust_anchors,
             distrusted_keys=distrusted_keys,
+            anchor_documents=anchor_documents,
+            as_of=as_of,
         )
         rerun.append(report)
         return report.ok

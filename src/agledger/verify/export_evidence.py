@@ -19,12 +19,15 @@ import json
 from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
+from agledger.verify.anchors import VAULT_CHECKPOINT_PREDICATE_TYPE, place_signed_iat
 from agledger.verify.failures import FailureCode
 from agledger.verify.verify_dump import (
+    _MISSING,  # pyright: ignore[reportPrivateUsage]
     UNSIGNED_KID_SENTINEL,
     _decode_signed_claim,  # pyright: ignore[reportPrivateUsage]
     _same,  # pyright: ignore[reportPrivateUsage]
     _shown,  # pyright: ignore[reportPrivateUsage]
+    _SignedClaim,  # pyright: ignore[reportPrivateUsage]
     _uuid_subject_digest,  # pyright: ignore[reportPrivateUsage]
 )
 from agledger.verify.verify_export import (
@@ -39,7 +42,6 @@ from agledger.verify.verify_export import (
     decode_cose_parts,
     distrust_accounts,
     js_text,
-    place_in_key_window,
     verify_cose_sign1,
     verify_org_read_inclusion,
     written_while_signing,
@@ -74,6 +76,14 @@ def _key_verdict(key_id: str, key: RegisteredKey, label: str) -> tuple[FailureCo
             ),
         )
     return None
+
+
+def _range_member(predicate: Mapping[str, Any], name: str) -> object:
+    """``predicate.range?.[name]``: undefined unless range is an object holding it."""
+    rng = predicate.get("range")
+    if not isinstance(rng, Mapping):
+        return _MISSING
+    return cast("Mapping[str, Any]", rng).get(name, _MISSING)
 
 
 def _first_disagreement(fields: list[tuple[str, object, object]]) -> str | None:
@@ -161,7 +171,11 @@ def verify_export_checkpoint(
         if claim is None
         else _first_disagreement(
             [
+                ("predicateType", claim.predicate_type, VAULT_CHECKPOINT_PREDICATE_TYPE),
                 ("position", claim.position, at),
+                ("count", claim.predicate.get("count", _MISSING), at),
+                ("range.start", _range_member(claim.predicate, "start"), 1),
+                ("range.end", _range_member(claim.predicate, "end"), at),
                 ("chain_tip_hash", claim.predicate.get("chain_tip_hash"), f"sha256:{tip}"),
                 ("subject digest", claim.subject_sha256, _uuid_subject_digest(record_id)),
                 ("kid", claim.kid, UNSIGNED_KID_SENTINEL if key_id is None else key_id),
@@ -199,7 +213,9 @@ def verify_export_checkpoint(
                 f"{label}: this checkpoint's signature could NOT BE CHECKED: key {kid} commits to an algorithm this host cannot compute.",
             )
         return fail(at, "CHECKPOINT_SIGNATURE_INVALID", f"{label}: checkpoint COSE_Sign1 signature does not verify ({outcome})")
-    placed = place_in_key_window(kid, key, created_at, "Checkpoint")
+    # Placed by the iat it signs, with the Server's clock-skew allowance at
+    # each edge: the row's createdAt is unsigned.
+    placed = place_signed_iat(kid, key, cast("_SignedClaim", claim).iat, "Checkpoint")
     if placed.placement in ("inside", "accounted"):
         return "applied", CheckpointEvidenceReport(position=at, state="verified"), None
     if placed.placement == "not-yet-active":

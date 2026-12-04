@@ -913,6 +913,106 @@ whether the Server signs `per-entry` or `batched`, and a Record's
 `signed_statement.attestation.state` reads `pending_batch` until a head covers
 its newest entry.
 
+### The anchor bucket
+
+A Server with anchoring on writes each checkpoint to its anchor bucket, once
+per position for the life of the install, at
+`vault-anchors/<instanceId>/<chainKey>/<chainPosition>.json`. The bucket sits
+outside the database, so it holds a chain to what the Server signed even after
+the database was restored or rewritten. Read the documents from the bucket (or
+a copy of it) and pass them as `anchor_documents`, each as
+`AnchorDocumentInput(source, document, object_key)` or the mapping
+`{"source", "document", "objectKey"}`, with `document` the parsed JSON and the
+key the bucket stored it under:
+
+```python
+import json
+from pathlib import Path
+
+from agledger.verify import AnchorDocumentInput, anchor_object_key_of_path, verify_export
+
+root = Path("anchors")  # aws s3 cp --recursive s3://<bucket>/vault-anchors/ ./anchors
+documents = [
+    AnchorDocumentInput(str(p), json.loads(p.read_text()), anchor_object_key_of_path(str(p.relative_to(root))))
+    for p in sorted(root.rglob("*.json"))
+]
+result = verify_export(export_data, anchor_documents=documents)
+print(result.anchors.counts)  # AnchorCounts(agree=..., disagree=..., accounted=..., not_comparable=...)
+```
+
+Only the signed checkpoint inside a document is evidence. A document is
+compared when that checkpoint verifies under one of the export's keys,
+resolved and anchored like the entries' keys, with its signed `iat` inside the
+key's window (300 seconds of skew at each edge). Each verdict in
+`result.anchors.verdicts` reads:
+
+- `agree`: its signed tip is the `payloadHash` of the entry at its position
+  (`how` is `same_bytes` when it holds the very envelope the export embeds).
+- `disagree`, which fails the verdict: `ANCHOR_CHAIN_CUT` when its position is
+  above the last entry, `ANCHOR_CHAIN_REWRITTEN` when the entry there has
+  another `payloadHash`, `ANCHOR_FORK` when two compared documents sign
+  different tips for one position.
+- `accounted`: a disagreement an acknowledgement of lost history covers: a
+  RESTORE_EPOCH entry on the platform-ops chain, written by
+  `POST /v1/admin/vault/rewind/acknowledge` and signed after the anchor, whose
+  signed `coveredFindings` name the chain with `lo < position <= hi` and `lo`
+  at or below the last entry. An export lists the ones naming its chain in
+  `checkpointEvidence.acknowledgedRewinds`; each is verified from its own
+  envelope and its unsigned `coveredRanges` held to the signed findings, else
+  `REWIND_ACKNOWLEDGEMENT_INVALID`. `result.acknowledged_rewinds` reports
+  them, with `link_checked` false: an acknowledgement's link in the
+  platform-ops chain is established by a dump of that chain.
+- `not_comparable`, with a `reason`, for everything else: a file that is no
+  version 2 anchor document, a SCITT tree-head anchor, a checkpoint of another
+  chain, one that is unsigned, under an unknown, unanchored or distrusted key,
+  whose signature fails, or outside its key's window. These change no verdict.
+  Nor does an anchor signed after `checkpointEvidence.anchorsJudgedThroughIat`
+  (`signed_after_read`), which may cover entries written since the export was
+  read.
+
+An anchor whose signature this host refuses to compute (an Ed25519 key on a
+FIPS-locked host) reads `not_comparable` with reason `unsupported_algorithm`
+and `if_verified` naming what it would show, and the result reads
+`unverifiable`: such an anchor is evidence neither way. A cut shown by an
+anchor this host verified still fails. Each document's unsigned fields that
+differ from its signed claim are listed in its `unsigned_disagreements`, and
+`result.anchors.embedded_checkpoint` says whether a supplied document holds
+the checkpoint the export embeds. A plain sync of the bucket copies the
+current version of each key; supply every object version of a key to see a
+fork. `compare_checkpoint_anchors` runs the same comparison on a chain you
+hold some other way.
+
+`verify_dump` takes `anchor_documents` too, with `as_of`, the RFC 3339 instant
+the dump was taken: anchors signed after it are listed and not judged, and
+without it an anchor above a chain's last entry is listed as `no_read_time`.
+A dump reads its acknowledgements from its own platform-ops chain, verified
+with their links. A dump scoped to one org holds no platform-ops chain, so no
+acknowledgement accounts for anything there and an anchor of a chain outside
+the dump reads `chain_not_held`. `report.vault.anchors` reports the comparison.
+
+The checkpoint block's coverage fields (`lastEntryPosition`,
+`coveredThroughPosition`, `coverage`, `uncoveredFromPosition` and
+`uncoveredEntries`) must be the values the entries and the embedded checkpoint
+give, else `CHECKPOINT_COVERAGE_MISMATCH`; a `lastEntryPosition` above the
+last entry carried fails `CHAIN_POSITION_GAP`. `result.checkpoint_coverage`
+lists the fields held.
+
+A `COMPLIANCE_ATTESTATION` or `AI_IMPACT_ASSESSMENT` entry that signs
+`contentHash` or `attestedAt` must sign them in the Server's forms (`sha256:`
+and 64 lowercase hex characters; an RFC 3339 instant), else
+`CONTENT_BINDING_MALFORMED`. Pass the responses of
+`GET /v1/records/{id}/compliance-records/{complianceRecordId}` as
+`compliance_records` (one, a list, or the list body `{"data": [...]}`) and
+each is bound by its `id` to the entry that names it: its `attestation` must
+hash, as SHA-256 over its RFC 8785 form, to the signed `contentHash` (else
+`CONTENT_HASH_MISMATCH`), and its `recordId`, `recordType`, `attestedBy` and
+`attestedAt` must be the signed values (else `CONTENT_FIELD_DRIFT`). A
+supplied record of this record that no entry names fails
+`CONTENT_ROW_UNSIGNED`; one of another record is listed in
+`result.attestations.other_records`. Each entry's `server_content_binding` is
+the export's `integrity.contentBinding`: the Server's own answer, unsigned,
+reported beside the verdict and kept out of it.
+
 ### Cross-record exports
 
 `verify_export` reads one record's audit export
@@ -1137,7 +1237,13 @@ keys, on a target that verifies without it, reads `[NOT ANCHORED]`: check the
 pin. A failure is `[FAIL]`. `--expected-entry-count <n>` holds an
 `/audit-export` to an entry count taken out of band (the counts an export
 states are unsigned), and `--allow-after-retirement` accepts a peer message
-signed after its key's retirement.
+signed after its key's retirement. `--anchor-doc <file|dir>` (repeatable; a
+directory is walked for `.json` files) compares the anchor bucket's documents
+with a dump or an `/audit-export`, `--as-of <instant>` gives the time a dump
+was taken, and `--compliance-record <file>` (repeatable) holds an
+`/audit-export`'s compliance record bodies to the entries that sign them (see
+"The anchor bucket" above). A path that cannot be read, a file that is not
+JSON, or a flag given to the wrong kind of target is exit `2`.
 
 The exit code is `0` for a pass with no `--trust-anchor` (read the verdict),
 or one anchored to the pin; `1` for a failed verification; `3` when a

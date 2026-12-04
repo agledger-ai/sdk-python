@@ -102,6 +102,10 @@ def test_expected_entry_count_fails_a_tail_cut_export_whose_counts_were_deleted(
     doc["entries"] = doc["entries"][:-1]
     doc["exportMetadata"].pop("expectedEntries", None)
     doc["exportMetadata"].pop("totalEntries", None)
+    # The checkpoint block's coverage fields are as unsigned as the counts.
+    evidence = doc["exportMetadata"].get("checkpointEvidence") or {}
+    for name in ("lastEntryPosition", "coveredThroughPosition", "coverage", "uncoveredFromPosition", "uncoveredEntries"):
+        evidence.pop(name, None)
     cut = tmp_path / "cut.json"
     cut.write_text(json.dumps(doc))
     assert run_cli([str(cut), "--trust-anchor", pin]) == _EXIT_OK

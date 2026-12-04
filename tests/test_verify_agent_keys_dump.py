@@ -115,6 +115,8 @@ def test_the_export_reports_every_input_gated_check_it_ran():
         "entry_count": "applied",
         "checkpoint_evidence": "skipped_no_input",
         "receipts": "skipped_no_input",
+        "anchors": "skipped_no_input",
+        "attestation_bodies": "skipped_no_input",
     }
     assert (result.agent_signatures.present, result.agent_signatures.verified) == (6, 6)
 

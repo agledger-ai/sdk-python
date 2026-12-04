@@ -69,6 +69,10 @@ def _project(r: VerifyExportResult) -> dict[str, Any]:
         "receipts": {"present": r.receipts.present, "verified": r.receipts.verified},
         "uncomputable": r.uncomputable.to_json(),
         "verdict": r.verdict,
+        "checkpointCoverage": r.checkpoint_coverage.to_json(),
+        "acknowledgedRewinds": r.acknowledged_rewinds.to_json(),
+        "anchors": r.anchors.to_json(),
+        "attestations": r.attestations.to_json(),
         "keyTrust": trust,
     }
 
@@ -168,3 +172,29 @@ def test_verify_export_gives_verify_core_s_result_on_an_embedded_checkpoint_or_r
     doc = json.loads((SIGNED_EVIDENCE_DIR / run["file"]).read_text())
     result = verify_export(doc, trust_anchors=run["trustAnchors"])
     assert _project(result) == run["result"]
+
+
+_ANCHOR_INPUTS: dict[str, Any] = json.loads((Path(__file__).parent / "fixtures" / "anchors-4.0.0" / "inputs.json").read_text())
+
+
+def test_the_fixture_covers_every_anchor_case() -> None:
+    assert set(_RECORDED["anchored"]) == set(_ANCHOR_INPUTS["cases"])
+
+
+@pytest.mark.parametrize("case_id", sorted(_ANCHOR_INPUTS["cases"]))
+def test_verify_export_gives_verify_core_s_result_on_anchors_acknowledgements_coverage_and_attestations(
+    case_id: str,
+) -> None:
+    """An export given anchor documents, acknowledgements of lost history,
+    edited coverage fields or compliance records: the anchor, acknowledgement,
+    coverage and attestation reports, every verdict's detail, the failure code
+    and its detail are verify-core's, byte for byte."""
+    from .anchor_parity_inputs import rebuild
+
+    c = _ANCHOR_INPUTS["cases"][case_id]
+    result = verify_export(
+        rebuild(_ANCHOR_INPUTS["exports"], c["export"]),
+        anchor_documents=c["anchorDocuments"],
+        compliance_records=c["complianceRecords"],
+    )
+    assert _project(result) == _RECORDED["anchored"][case_id]["result"]

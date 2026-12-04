@@ -45,6 +45,10 @@ function project(r) {
     receipts: r.receipts,
     uncomputable: r.uncomputable,
     verdict: r.verdict,
+    checkpointCoverage: r.checkpointCoverage,
+    acknowledgedRewinds: r.acknowledgedRewinds,
+    anchors: r.anchors,
+    attestations: r.attestations,
     keyTrust: {
       status: r.keyTrust.status,
       detail: r.keyTrust.detail,
@@ -144,6 +148,23 @@ for (const file of readdirSync(CHECKPOINT_DIR).filter((f) => f.endsWith('.json')
   }
 }
 
-const out = { verifyCore: `${pkg.version} @ ${sha}`, runs, distrust, evidence, signedEvidence };
+// Exports given anchor documents, acknowledgements of lost history, edited
+// coverage fields and compliance records: one case per check, written by
+// tests/anchor_parity_inputs.py. An export is stored as the top-level fields
+// it changes on the export it names in `from`.
+const ANCHOR_INPUTS = JSON.parse(readFileSync(join('tests', 'fixtures', 'anchors-4.0.0', 'inputs.json'), 'utf8'));
+const rebuild = (name) => {
+  const { from, ...fields } = ANCHOR_INPUTS.exports[name];
+  return structuredClone(from === undefined ? fields : { ...ANCHOR_INPUTS.exports[from], ...fields });
+};
+const anchored = {};
+for (const [id, c] of Object.entries(ANCHOR_INPUTS.cases)) {
+  const options = {};
+  if (c.anchorDocuments !== null) options.anchorDocuments = c.anchorDocuments;
+  if (c.complianceRecords !== null) options.complianceRecords = c.complianceRecords;
+  anchored[id] = { result: project(verifyAuditExport(rebuild(c.export), options)) };
+}
+
+const out = { verifyCore: `${pkg.version} @ ${sha}`, runs, distrust, evidence, signedEvidence, anchored };
 writeFileSync(join('tests', 'fixtures', 'verify-core-exports.json'), JSON.stringify(out, null, 1) + '\n');
 console.error(`recorded ${Object.keys(runs).length} runs from @agledger/verify-core ${out.verifyCore}`);

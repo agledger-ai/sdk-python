@@ -217,6 +217,9 @@ def test_rule2_is_inclusive_at_the_activation_instant_and_silent_one_ms_before()
     before = _valid_all_nulled()
     before["entries"] = before["entries"][:1]
     before["exportMetadata"]["totalEntries"] = 1
+    # The coverage fields describe the chain the export carries.
+    if isinstance(before["exportMetadata"].get("checkpointEvidence"), dict):
+        before["exportMetadata"]["checkpointEvidence"].update(lastEntryPosition=1, uncoveredEntries=1)
     before["exportMetadata"]["signingKeyWindows"] = {
         "k": {"activatedAt": _shift_ms(created, 1), "retiredAt": None}
     }

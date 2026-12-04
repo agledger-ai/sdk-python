@@ -12,7 +12,7 @@ verification path's only third-party needs are ``cbor2`` + ``cryptography``.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from agledger.verify.failures import FailureCode
 from agledger.verify.federation_wire import FederationWireCounts
@@ -25,6 +25,9 @@ from agledger.verify.key_statements import (
 #: One loaded dump row, keyed by DB column name (snake_case), as parsed from
 #: NDJSON. Aliased for readability at call sites.
 DumpRow = dict[str, Any]
+
+if TYPE_CHECKING:
+    from agledger.verify.dump_anchors import DumpAnchorsReport
 
 
 @dataclass
@@ -282,6 +285,9 @@ class VaultChainsReport:
     """Each classical key no seal covers, once, with what would seal it. A key
     lands here through an entry or a vault checkpoint it signed, and a report
     with any never reads ``trusted``."""
+    anchors: DumpAnchorsReport | None = None
+    """The anchor documents given (``anchor_documents``) against the chains, or
+    None when none were given."""
     optional_checks: dict[str, Literal["applied", "skipped_no_input", "not_checked"]] = field(
         default_factory=lambda: dict.fromkeys(
             (
@@ -362,6 +368,7 @@ class VaultChainsReport:
             "unsealedEntries": self.unsealed_entries,
             "unsealedKeys": [k.to_json() for k in self.unsealed_keys],
             "historySealCount": self.history_seal_count,
+            "anchors": None if self.anchors is None else self.anchors.to_json(),
         }
 
 

@@ -52,7 +52,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
-from typing import Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel
 
@@ -115,6 +115,14 @@ from agledger.verify.types import (
     Uncomputable,
     UncomputableAlgorithm,
 )
+
+if TYPE_CHECKING:
+    from agledger.verify.anchors import AcknowledgementReport, AnchorDocumentInput
+    from agledger.verify.attestation import AttestationReport
+    from agledger.verify.export_anchors import (
+        CheckpointCoverageReport,
+        ExportAnchorsReport,
+    )
 
 try:
     import cbor2 as _cbor2
@@ -477,6 +485,8 @@ def optional_checks_report(
     entry_count: CheckApplicability | None = None,
     checkpoint_evidence: CheckApplicability | None = None,
     receipts: CheckApplicability | None = None,
+    anchors: CheckApplicability | None = None,
+    attestation_bodies: CheckApplicability | None = None,
 ) -> dict[str, CheckApplicability]:
     """The ``optionalChecks`` map for a set of checks that ran. With ``walked``
     (trust anchors were given), ``key_anchoring`` is ``not_checked`` rather
@@ -493,6 +503,10 @@ def optional_checks_report(
         out["checkpoint_evidence"] = checkpoint_evidence
     if receipts is not None:
         out["receipts"] = receipts
+    if anchors is not None:
+        out["anchors"] = anchors
+    if attestation_bodies is not None:
+        out["attestation_bodies"] = attestation_bodies
     return out
 
 
@@ -592,6 +606,8 @@ class VerifyExportResult:
             "entry_count": "skipped_no_input",
             "checkpoint_evidence": "skipped_no_input",
             "receipts": "skipped_no_input",
+            "anchors": "skipped_no_input",
+            "attestation_bodies": "skipped_no_input",
         }
     )
     #: Whether the keys were anchored, and to what. ``status == "no_anchor"``
@@ -624,6 +640,20 @@ class VerifyExportResult:
     #: Receipts on a ``?receipts=true`` export: present vs verified. Mirrors
     #: ``receipts`` in ``@agledger/verify-core``.
     receipts: ReceiptCounts = field(default_factory=lambda: ReceiptCounts())
+    #: How ``checkpointEvidence``'s coverage fields (``lastEntryPosition``,
+    #: ``coveredThroughPosition``, ``coverage``, ``uncoveredFromPosition``,
+    #: ``uncoveredEntries``) stand against the entries and the embedded
+    #: checkpoint: a stated last position above the last entry carried fails
+    #: CHAIN_POSITION_GAP, any other disagreement CHECKPOINT_COVERAGE_MISMATCH.
+    checkpoint_coverage: CheckpointCoverageReport = field(default_factory=lambda: _empty_coverage())
+    #: The acknowledgements of lost history ``checkpointEvidence.acknowledgedRewinds``
+    #: lists, each verified from its own envelope.
+    acknowledged_rewinds: AcknowledgementReport = field(default_factory=lambda: _empty_acknowledgements())
+    #: The supplied anchor documents against the chain (see ``anchor_documents``).
+    anchors: ExportAnchorsReport = field(default_factory=lambda: _empty_anchors(""))
+    #: The content-bound entries (COMPLIANCE_ATTESTATION, AI_IMPACT_ASSESSMENT)
+    #: and each supplied compliance record held to its entry (see ``compliance_records``).
+    attestations: AttestationReport = field(default_factory=lambda: _empty_attestations())
     #: Set when a pinned run failed only because the pin reaches none of the
     #: export's keys (see :func:`~agledger.verify.key_statements.pin_not_met`).
     pin_not_met: bool = False
@@ -668,6 +698,58 @@ class VerifyExportResult:
         return sealed_verdict(
             "trusted" if self.key_trust.status == "walked" else "unanchored", self.history_seal.unsealed
         )
+
+
+def _empty_coverage() -> CheckpointCoverageReport:
+    from agledger.verify.export_anchors import CheckpointCoverageReport
+
+    return CheckpointCoverageReport()
+
+
+def _empty_acknowledgements() -> AcknowledgementReport:
+    from agledger.verify.anchors import AcknowledgementReport
+
+    return AcknowledgementReport()
+
+
+def _empty_anchors(chain_key: str) -> ExportAnchorsReport:
+    from agledger.verify.export_anchors import empty_export_anchors
+
+    return empty_export_anchors(chain_key)
+
+
+def _empty_attestations() -> AttestationReport:
+    from agledger.verify.attestation import AttestationReport
+
+    return AttestationReport()
+
+
+def _read_anchor_documents_option(value: object) -> list[AnchorDocumentInput] | None:
+    """The ``anchor_documents`` option, held to its shape at the boundary:
+    each an :class:`~agledger.verify.anchors.AnchorDocumentInput` or a mapping
+    ``{"source", "document", "objectKey"?}``."""
+    from agledger.verify.anchors import AnchorDocumentInput
+
+    if value is None:
+        return None
+    if not isinstance(value, (list, tuple)):
+        raise TypeError("verify_export: anchor_documents must be a list of { source, document, objectKey? }.")
+    out: list[AnchorDocumentInput] = []
+    for i, d in enumerate(cast("Sequence[object]", value)):
+        if isinstance(d, AnchorDocumentInput):
+            if isinstance(d.source, str) and (d.object_key is None or isinstance(d.object_key, str)):  # pyright: ignore[reportUnnecessaryIsInstance]
+                out.append(d)
+                continue
+        elif isinstance(d, Mapping):
+            m = cast("Mapping[str, Any]", d)
+            object_key = m.get("objectKey")
+            if isinstance(m.get("source"), str) and "document" in m and (object_key is None or isinstance(object_key, str)):
+                out.append(AnchorDocumentInput(m["source"], m["document"], object_key))
+                continue
+        raise TypeError(
+            f"verify_export: anchor_documents[{i}] is not {{ source: string, document: <parsed JSON>, objectKey?: string }}."
+        )
+    return out
 
 
 def audit_vault_export_kind(value: object) -> Literal["bulk", "schema-chain"] | None:
@@ -717,6 +799,8 @@ def verify_export(
     distrusted_keys: str | Sequence[str | DistrustedKey] | None = None,
     allow_after_retirement: bool = False,
     expected_entry_count: int | None = None,
+    anchor_documents: Sequence[AnchorDocumentInput | Mapping[str, Any]] | None = None,
+    compliance_records: object = None,
 ) -> VerifyExportResult:
     """Verify a record audit export offline.
 
@@ -805,6 +889,21 @@ def verify_export(
         one cannot be edited from the document. An export carrying a different
         number of entries fails :data:`CHAIN_POSITION_GAP`. A value that is not a
         non-negative integer raises ``TypeError``.
+    :param anchor_documents: Anchor documents read from the anchor bucket
+        (``vault-anchors/<instanceId>/<chainKey>/<chainPosition>.json``), each
+        an :class:`~agledger.verify.anchors.AnchorDocumentInput` or a mapping
+        ``{"source", "document", "objectKey"?}`` with ``document`` the parsed
+        JSON. Each checkpoint a document carries that verifies under the
+        export's keys is compared with the chain (``result.anchors``); an
+        unaccounted cut, rewrite or fork fails ``ANCHOR_CHAIN_CUT``,
+        ``ANCHOR_CHAIN_REWRITTEN`` or ``ANCHOR_FORK``. Anything else raises
+        ``TypeError``.
+    :param compliance_records: Compliance records as
+        ``GET /v1/records/{id}/compliance-records/{complianceRecordId}`` serves
+        them: one response, a list, or the list body ``{"data": [...]}``. Each
+        is bound by its ``id`` to the COMPLIANCE_ATTESTATION entry that names
+        it, and its attestation is held to the signed contentHash
+        (``attestation_bodies``). Anything else raises ``TypeError``.
     :returns: A :class:`VerifyExportResult` with per-entry outcomes, a
         signature-coverage discriminator, a key-provenance tally, the agent
         signatures present and verified, and the key-trust report.
@@ -823,6 +922,8 @@ def verify_export(
             distrusted_keys=distrusted_keys,
             allow_after_retirement=allow_after_retirement,
             expected_entry_count=expected_entry_count,
+            anchor_documents=anchor_documents,
+            compliance_records=compliance_records,
         )
 
 
@@ -838,6 +939,8 @@ def _verify_export_run(
     distrusted_keys: str | Sequence[str | DistrustedKey] | None = None,
     allow_after_retirement: bool = False,
     expected_entry_count: int | None = None,
+    anchor_documents: Sequence[AnchorDocumentInput | Mapping[str, Any]] | None = None,
+    compliance_records: object = None,
 ) -> VerifyExportResult:
     """:func:`verify_export`, inside the scope that records its host refusals."""
     if isinstance(export_data, BaseModel):
@@ -854,6 +957,10 @@ def _verify_export_run(
         raise TypeError(
             "Expected an /audit-export document: { exportMetadata: { recordId, ... }, entries: [...] }."
         )
+    documents = _read_anchor_documents_option(anchor_documents)
+    from agledger.verify.attestation import read_compliance_records
+
+    supplied_records = read_compliance_records(compliance_records) if compliance_records is not None else None
     other_export = audit_vault_export_kind(export_data)
     if other_export is not None:
         raise TypeError(NOT_A_RECORD_EXPORT[other_export])
@@ -949,9 +1056,64 @@ def _verify_export_run(
         [(chain_row(e).chain_position, chain_row(e).cose_sign1, receipt_of(e)) for e in entries],
         registry,
     )
+    # The coverage fields, the acknowledgements of lost history and the
+    # anchor bucket, and the bodies content-bound entries sign, each held to
+    # the record the export signs.
+    from agledger.verify.attestation import AttestationEntryView, verify_attestations
+    from agledger.verify.export_anchors import (
+        verify_checkpoint_coverage,
+        verify_export_anchors,
+    )
+
+    signed_id, id_finding = (
+        _signed_record_id(meta, entries)
+        if entries
+        else (record_id if isinstance(meta.get("recordId"), str) else "", None)
+    )
+    evidence = meta.get("checkpointEvidence")
+    held_rows = [(chain_row(e).chain_position, chain_row(e).payload_hash) for e in entries]
+    coverage_report, coverage_finding = verify_checkpoint_coverage(evidence, [p for p, _ in held_rows])
+    anchors_report, rewinds_report, bucket_findings = verify_export_anchors(
+        signed_id, evidence, held_rows, documents, registry, registry.signing_since
+    )
+    attestation_report, attestation_findings = verify_attestations(
+        signed_id,
+        [
+            AttestationEntryView(chain_row(e).chain_position, chain_row(e).cose_sign1, _content_binding_of(e))
+            for e in entries
+        ],
+        supplied_records,
+    )
+    # Placed after every earlier export-level finding, so the break a result
+    # names on an export without these inputs is unchanged.
+    evidence_findings = [
+        BrokenAt(position=f.position, code=f.code, detail=f.detail)  # pyright: ignore[reportArgumentType]
+        for f in [
+            *([coverage_finding] if coverage_finding is not None else []),
+            *bucket_findings,
+            *attestation_findings,
+        ]
+    ]
+    evidence_checks: dict[str, Any] = {
+        "anchors": anchors_report.applicability,
+        "attestation_bodies": attestation_report.applicability,
+    }
+    evidence_fields: dict[str, Any] = {
+        "checkpoint_coverage": coverage_report,
+        "acknowledged_rewinds": rewinds_report,
+        "anchors": anchors_report,
+        "attestations": attestation_report,
+    }
 
     if len(entries) == 0:
-        empty_count, _empty_finding, empty_applied = _stated_entry_count(meta, 0, expected_entry_count)
+        empty_count, empty_finding, empty_applied = _stated_entry_count(meta, 0, expected_entry_count)
+        empty_trust = settle_key_trust(walk_report, 0)
+        empty_codes = [
+            "CHAIN_EMPTY",
+            *(f.code for f in empty_trust.findings),
+            *(f.code for f in (checkpoint_finding, empty_finding, receipts_finding) if f is not None),
+            *(f.code for f in evidence_findings),
+        ]
         return VerifyExportResult(
             valid=False,
             total_entries=0,
@@ -966,12 +1128,24 @@ def _verify_export_run(
                 entry_count="applied" if empty_applied else "skipped_no_input",
                 checkpoint_evidence=checkpoint_check,
                 receipts=receipts_check,
+                **evidence_checks,
             ),
-            key_trust=settle_key_trust(walk_report, 0),
+            key_trust=empty_trust,
             unsigned_projection_fields=_unsigned_projection_fields(export_data),
             entry_count=empty_count,
             checkpoint_evidence=checkpoint_report,
             receipts=receipt_counts,
+            uncomputable=uncomputable_of(
+                empty_codes,
+                [
+                    *(k.spki_base64 for _, k in registry.items()),
+                    *(k.public_key for k in _trust_keys_of(meta, supplied)),
+                    *(agent_registry or {}).values(),
+                    *(k.public_key for keys in (federation_registry or {}).values() for k in keys),
+                ],
+                trust.statements.unverifiable if trust is not None else 0,
+            ),
+            **evidence_fields,
         )
 
     # An entry's ``payload`` and ``entryType`` are what the binding check and
@@ -1121,15 +1295,21 @@ def _verify_export_run(
         first = key_trust.findings[0]
         broken_at = BrokenAt(position=0, code=first.code, detail=first.detail)
     entry_count, count_finding, count_applied = _stated_entry_count(meta, len(sorted_entries), expected_entry_count)
-    signed_id, id_finding = _signed_record_id(meta, entries)
     if broken_at is None:
-        broken_at = id_finding or checkpoint_finding or count_finding or receipts_finding
+        broken_at = (
+            id_finding
+            or checkpoint_finding
+            or count_finding
+            or receipts_finding
+            or next(iter(evidence_findings), None)
+        )
     checks = optional_checks_report(
         applied | ({"agent_signature"} if agent_check[0] == "applied" else set()),
         walked=trust is not None,
         entry_count="applied" if count_applied else "skipped_no_input",
         checkpoint_evidence=checkpoint_check,
         receipts=receipts_check,
+        **evidence_checks,
     )
     # A check some entry could not take part in is not a check that ran.
     if unbound_payload:
@@ -1144,6 +1324,7 @@ def _verify_export_run(
         and id_finding is None
         and checkpoint_finding is None
         and receipts_finding is None
+        and not evidence_findings
     )
 
     def passes_unpinned() -> bool:
@@ -1156,6 +1337,8 @@ def _verify_export_run(
             federation_keys=federation_keys,
             allow_after_retirement=allow_after_retirement,
             expected_entry_count=expected_entry_count,
+            anchor_documents=anchor_documents,
+            compliance_records=compliance_records,
         ).valid
 
     def passes_pinned_on(anchors: list[str]) -> bool:
@@ -1170,12 +1353,15 @@ def _verify_export_run(
             trust_anchors=anchors,
             distrusted_keys=distrusted_keys,
             expected_entry_count=expected_entry_count,
+            anchor_documents=anchor_documents,
+            compliance_records=compliance_records,
         ).valid
 
     failure_codes = [
         *(e.code for e in entry_results if e.code is not None),
         *(f.code for f in key_trust.findings),
         *(f.code for f in (id_finding, checkpoint_finding, count_finding, receipts_finding) if f is not None),
+        *(f.code for f in evidence_findings),
     ]
     uncomputable = uncomputable_of(
         failure_codes,
@@ -1204,6 +1390,8 @@ def _verify_export_run(
             trust_anchors=trust_anchors,
             distrusted_keys=distrusted_keys,
             expected_entry_count=expected_entry_count,
+            anchor_documents=anchor_documents,
+            compliance_records=compliance_records,
         )
         rerun.append(result)
         return result.valid
@@ -1271,7 +1459,9 @@ def _verify_export_run(
         rerun_break = rerun[0].broken_at if rerun else None
         broken_at = (
             _first_refutation(
-                entry_results, key_trust, (id_finding, checkpoint_finding, count_finding, receipts_finding)
+                entry_results,
+                key_trust,
+                (id_finding, checkpoint_finding, count_finding, receipts_finding, *evidence_findings),
             )
             or (rerun_break if rerun_break is not None and rerun_break.code != "CHAIN_UNSUPPORTED_ALGORITHM" else None)
             or broken_at
@@ -1300,7 +1490,14 @@ def _verify_export_run(
         pin_predates_successors=predates,
         uncomputable=uncomputable,
         unverifiable=unverifiable,
+        **evidence_fields,
     )
+
+
+def _content_binding_of(entry: Mapping[str, Any]) -> object:
+    """An entry's ``integrity.contentBinding``: the Server's own answer, unsigned."""
+    integrity = entry.get("integrity")
+    return cast("Mapping[str, Any]", integrity).get("contentBinding") if isinstance(integrity, Mapping) else None
 
 
 def _first_refutation(
@@ -1494,6 +1691,7 @@ def _early_failure(
         ],
         broken_at=BrokenAt(position=0, code="UNSUPPORTED_FORMAT", detail=detail),
         signature_coverage=coverage,
+        anchors=_empty_anchors(record_id),
     )
 
 
