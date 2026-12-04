@@ -484,3 +484,58 @@ def test_written_while_signing_is_inclusive_and_fails_closed_on_a_row_with_no_ti
     # Once signing began, a row with no readable time fails closed.
     for blank in (None, "", "garbage", 7):
         assert written_while_signing(blank, since) is True
+
+
+# --- an unsigned entry is classified by its null signingKeyId ---------------
+
+
+def _re_encode(cose_sign1: str, alg: int, signature_length: int, previous_hash: str | None) -> str:
+    """An unsigned entry's envelope under another header ``alg`` and another
+    zero-filled signature length, relinked to ``previous_hash``."""
+    protected, unprotected, payload, _sig = cbor2.loads(base64.b64decode(cose_sign1)).value
+    header: dict[int, Any] = cbor2.loads(protected)
+    header[1] = alg
+    header[-65537][2] = None if previous_hash is None else bytes.fromhex(previous_hash)
+    envelope = cbor2.CBORTag(18, [cbor2.dumps(header, canonical=True), unprotected, payload, bytes(signature_length)])
+    return base64.b64encode(cbor2.dumps(envelope, canonical=True)).decode()
+
+
+def _unsigned_as(shapes: list[tuple[int, int]]) -> dict[str, Any]:
+    """unsigned.json with each entry's envelope under the given ``alg`` and
+    sentinel length, hashes relinked."""
+    exp = _load("export/unsigned.json")
+    previous: str | None = None
+    for i, e in enumerate(exp["entries"]):
+        alg, length = shapes[min(i, len(shapes) - 1)]
+        cose = _re_encode(e["integrity"]["coseSign1"], alg, length, previous)
+        payload_hash = hashlib.sha256(base64.b64decode(cose)).hexdigest()
+        e["integrity"].update(coseSign1=cose, payloadHash=payload_hash, previousHash=previous)
+        previous = payload_hash
+    exp["exportMetadata"].pop("checkpointEvidence", None)
+    return exp
+
+
+_OLD, _ML_DSA_87, _ES384 = (-8, 64), (-50, 4627), (-35, 96)
+
+
+def test_an_ml_dsa_87_shaped_unsigned_entry_is_reduced_coverage() -> None:
+    result = verify_export(_unsigned_as([_ML_DSA_87]))
+    assert result.valid is True
+    assert (result.signature_coverage.signed, result.signature_coverage.skipped) == (0, 3)
+
+
+def test_one_chain_holds_both_the_ed25519_and_the_ml_dsa_87_shaped_unsigned_entries() -> None:
+    result = verify_export(_unsigned_as([_OLD, _ML_DSA_87, _ES384]))
+    assert result.valid is True
+    assert [e.signature for e in result.entries] == ["skipped", "skipped", "skipped"]
+
+
+def test_a_zero_filled_signature_is_not_unsigned_when_the_entry_names_a_key() -> None:
+    signed = _load("export/valid.json")
+    key_id, _ = _real_window()
+    exp = _unsigned_as([_ML_DSA_87])
+    exp["exportMetadata"]["signingPublicKeys"] = signed["exportMetadata"]["signingPublicKeys"]
+    exp["entries"][0]["integrity"]["signingKeyId"] = key_id
+    result = verify_export(exp, public_keys=_oob_keys())
+    assert result.valid is False
+    assert result.broken_at is not None and result.broken_at.position == 1
