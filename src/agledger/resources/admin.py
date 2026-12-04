@@ -172,6 +172,11 @@ class AdminVaultSigningKeysResource:
         chain's tip, written when a key whose algorithm is not ML-DSA is
         retired by a process signing with ML-DSA. None otherwise.
         ``compliance.list_history_seals()`` lists every seal.
+
+        ``historyUnsealedUnder`` is the algorithm this process signs with when
+        that is why the retired key has no history seal: neither it nor the
+        retired key is ML-DSA (ES384 on a FIPS-mode host), and a seal is an
+        ML-DSA signature. None otherwise.
         """
         body: dict[str, Any] = {}
         if force is not None:
