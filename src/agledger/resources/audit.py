@@ -91,7 +91,12 @@ class OrgReadsCheckpointsResource:
         )
 
     def proof(self, checkpoint_id: str, leaf: int) -> OrgReadsInclusionProof:
-        """Get the inclusion proof for a leaf within this checkpoint."""
+        """Get the inclusion proof for a leaf within this checkpoint.
+
+        Every proof served reproduces the checkpoint's signed root. A 409 means
+        the log is missing a leaf the checkpoint signed, or holds leaf hashes
+        that no longer reproduce that root; ``admin.vault.scan`` checks every
+        leaf."""
         return OrgReadsInclusionProof.model_validate(
             self._http.get(
                 f"/v1/audit/org-reads/checkpoints/{seg(checkpoint_id)}/proof",

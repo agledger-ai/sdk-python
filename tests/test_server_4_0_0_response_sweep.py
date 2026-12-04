@@ -5,7 +5,7 @@ checkpoint evidence model."""
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, NotRequired, get_args, get_origin, get_type_hints
 
 import httpx
 import pytest
@@ -18,7 +18,15 @@ from agledger import (
     CheckpointEvidence,
     ScittRegistration,
 )
-from agledger.types import CheckpointEvidenceAnchor
+from agledger.types import (
+    CheckpointEvidenceAnchor,
+    VaultScanBreakReason,
+    VaultScanFirstFindingReason,
+    VaultScanGlobalChains,
+    VaultScanResult,
+    VaultScanUncheckedChain,
+    VaultScanUncheckedRecord,
+)
 
 BASE = "https://agledger.example.com"
 RECEIPT = b"\xd2\x84receipt"
@@ -172,3 +180,41 @@ def test_checkpoint_evidence_parses_into_its_model() -> None:
     assert evidence.checkpoint is not None and evidence.checkpoint.envelope_verified is True
     assert evidence.anchor.pending is False
     assert evidence.acknowledged_rewinds[0].covered_ranges[0].hi == 4
+
+
+@respx.mock
+def test_a_vault_scan_lists_the_chains_its_host_could_not_check_apart_from_the_breaks() -> None:
+    result = {
+        "recordsScanned": 2, "verified": 1, "broken": 0, "signatureErrors": 0, "unsupportedAlgorithm": 1,
+        "healthy": True, "recordsMissingChain": 0, "missingChainRecords": [], "brokenRecords": [],
+        "brokenRecordsTruncated": False, "uncheckedRecords": [{"recordId": "rec-1", "position": 0}],
+        "globalChains": {
+            "total": 1, "verified": 0, "broken": 0, "signatureErrors": 0, "unsupportedAlgorithm": 1,
+            "uncheckedChains": [{"chain": "admin", "orgId": None, "position": 3}],
+            "brokenChains": [], "brokenChainsTruncated": False,
+        },
+    }
+    respx.get(f"{BASE}/v1/admin/vault/scan/job-1").mock(
+        return_value=httpx.Response(200, json={"jobId": "job-1", "state": "completed", "result": result})
+    )
+    job = _client().admin.vault.scan.status("job-1")
+    scan = job["result"]
+    assert scan is not None
+    unchecked: list[VaultScanUncheckedRecord] = scan.get("uncheckedRecords", [])
+    assert unchecked == [{"recordId": "rec-1", "position": 0}]
+    global_chains = scan.get("globalChains")
+    assert global_chains is not None
+    chains: list[VaultScanUncheckedChain] = global_chains.get("uncheckedChains", [])
+    assert chains == [{"chain": "admin", "orgId": None, "position": 3}]
+
+
+def test_unsupported_algorithm_is_a_first_finding_and_not_a_break() -> None:
+    assert "unsupported_algorithm" not in get_args(get_args(VaultScanBreakReason)[0])
+    assert "signature_invalid" in get_args(get_args(VaultScanBreakReason)[0])
+    assert "unsupported_algorithm" in get_args(VaultScanFirstFindingReason)
+    # Required and optional as the spec states them.
+    assert get_origin(get_type_hints(VaultScanResult, include_extras=True)["uncheckedRecords"]) is NotRequired
+    assert get_origin(get_type_hints(VaultScanGlobalChains, include_extras=True)["uncheckedChains"]) is NotRequired
+    for typed in (VaultScanUncheckedRecord, VaultScanUncheckedChain):
+        assert all(get_origin(h) is not NotRequired for h in get_type_hints(typed, include_extras=True).values())
+    assert set(get_type_hints(VaultScanUncheckedChain)) == {"chain", "orgId", "position"}

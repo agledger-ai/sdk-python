@@ -1393,7 +1393,6 @@
         "signing_key_unanchored",
         "signing_key_unknown",
         "signing_key_unpublished",
-        "unsupported_algorithm",
         "verification_error"
       ],
       "specSites": [

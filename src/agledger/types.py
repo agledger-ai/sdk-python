@@ -2322,7 +2322,6 @@ VaultScanBreakReason = (
         "signature_missing",
         "signing_key_unpublished",
         "signing_key_unanchored",
-        "unsupported_algorithm",
         "signing_key_drift",
         "batch_unattested",
         "batch_leaf_mismatch",
@@ -2352,7 +2351,11 @@ meanings match :data:`AuditChainIntegrityReasonCode`;
 ``accounted_checkpoint_only`` is a chain with no entry whose only checkpoints
 are ones a ``VAULT_DISTRUSTED_KEYS`` entry accounts for (see
 ``distrustedCheckpoints``), and ``verification_error`` is a walk that could not
-run. Open with ``| str`` so a code a newer Server adds still type-checks."""
+run. Every reason is a break: a chain this host could not check (an entry
+under an algorithm it cannot compute) is in ``uncheckedRecords`` or
+``globalChains.uncheckedChains`` instead, and ``unsupported_algorithm``
+remains a :data:`VaultScanFirstFindingReason`. Open with ``| str`` so a code a
+newer Server adds still type-checks."""
 
 VaultScanFirstFindingReason = Literal[
     "key_expired", "key_not_yet_active", "unsupported_algorithm", "signing_key_distrusted"
@@ -2440,6 +2443,29 @@ class VaultScanBrokenChain(TypedDict):
     distrusted entry in the same chain, when there was one."""
 
 
+class VaultScanUncheckedRecord(TypedDict):
+    """A record chain a vault scan could not check on its host: an entry is
+    signed under an algorithm the host cannot compute (Ed25519 or ML-DSA
+    history on a FIPS host). Not a finding. Verify it off-host from its audit
+    export or a vault dump."""
+
+    recordId: str
+    position: int
+    """Chain position of the first entry this host cannot check."""
+
+
+class VaultScanUncheckedChain(TypedDict):
+    """A record-less chain a vault scan could not check on its host. Not a
+    finding."""
+
+    chain: Literal["admin", "schema"]
+    orgId: str | None
+    """The org whose schema chain it is; None for the platform-ops chain and
+    platform-level schema events."""
+    position: int
+    """Chain position of the first entry this host cannot check."""
+
+
 class VaultScanGlobalChains(TypedDict):
     """The record-less chains a full scan walks: the platform-ops chain and
     each org's schema-registration chain. A tamper here folds into
@@ -2452,9 +2478,14 @@ class VaultScanGlobalChains(TypedDict):
     signatureErrors: int
     """Subset of ``broken``, broken on per-entry signature verification."""
     unsupportedAlgorithm: NotRequired[int]
-    """Chains holding an entry under an algorithm this Server cannot verify."""
+    """Chains holding an entry under an algorithm this host cannot compute. Not
+    checked here and not findings; each is listed in ``uncheckedChains``."""
+    uncheckedChains: NotRequired[list[VaultScanUncheckedChain]]
+    """The chains ``unsupportedAlgorithm`` counts, capped at 100: not checked
+    on this host, not findings, and not in ``brokenChains``."""
     brokenChains: list[VaultScanBrokenChain]
-    """Capped at 100 entries; ``brokenChainsTruncated`` means more broke."""
+    """Capped at 100 entries; ``brokenChainsTruncated`` means more broke. Every
+    entry is a break."""
     brokenChainsTruncated: bool
     distrustedSigned: NotRequired[int]
     """Record-less chains whose only findings are entries a distrusted key
@@ -2657,8 +2688,9 @@ class VaultScanResult(TypedDict):
     signatureErrors: int
     unsupportedAlgorithm: NotRequired[int]
     """Record chains this Server cannot verify because the key's algorithm is
-    not available to it. Not in ``broken`` and not in ``healthy``; listed under
-    ``brokenRecords`` with reason ``unsupported_algorithm``."""
+    not available to it (Ed25519 history on a FIPS host). Not in ``broken`` and
+    not in ``healthy``; each is listed in ``uncheckedRecords``. Verify them
+    off-host with the offline verifier."""
     healthy: bool
     """The single field to branch on: true iff nothing broke across record
     chains, record-less chains, chain-less records and the read log, and the
@@ -2672,8 +2704,15 @@ class VaultScanResult(TypedDict):
     missingChainRecords: list[str]
     """Ids behind ``recordsMissingChain``, newest first, capped at 100."""
     brokenRecords: list[VaultScanBrokenRecord]
-    """Capped at 100 entries; ``brokenRecordsTruncated`` means more broke."""
+    """Capped at 100 entries; ``brokenRecordsTruncated`` means more broke.
+    Every entry is a break: a chain this host could not check is in
+    ``uncheckedRecords`` instead."""
     brokenRecordsTruncated: bool
+    uncheckedRecords: NotRequired[list[VaultScanUncheckedRecord]]
+    """The record chains ``unsupportedAlgorithm`` counts, capped at 100: an
+    entry is signed under an algorithm this host cannot compute, so the chain
+    was not checked here. None is a finding. Verify each off-host from its
+    audit export or a vault dump."""
     distrustedSigned: NotRequired[int]
     """Record chains whose only findings are entries a
     ``VAULT_DISTRUSTED_KEYS`` key signed before a key this Server trusts
