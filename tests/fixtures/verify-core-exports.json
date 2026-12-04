@@ -1,5 +1,5 @@
 {
- "verifyCore": "3.0.0 @ 5bff0d1d",
+ "verifyCore": "3.0.0 @ b8b52836",
  "runs": {
   "export/valid.json|keysFile": {
    "file": "export/valid.json",
@@ -662,7 +662,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_LINK_BROKEN",
-     "detail": "Expected previousHash=be136ac16cd834207fe736e3915526b0bef9c1f8e0c652c278aee80dfa718519, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+     "detail": "Expected previousHash=2a32cc026628831dee01eb0115334646d6ea1593951d494270943898147a4cf0, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
     },
     "entries": [
      {
@@ -676,7 +676,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_LINK_BROKEN",
-      "detail": "Expected previousHash=be136ac16cd834207fe736e3915526b0bef9c1f8e0c652c278aee80dfa718519, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+      "detail": "Expected previousHash=2a32cc026628831dee01eb0115334646d6ea1593951d494270943898147a4cf0, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
       "signature": "not-checked"
      },
      {
@@ -770,7 +770,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_LINK_BROKEN",
-     "detail": "Expected previousHash=be136ac16cd834207fe736e3915526b0bef9c1f8e0c652c278aee80dfa718519, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+     "detail": "Expected previousHash=2a32cc026628831dee01eb0115334646d6ea1593951d494270943898147a4cf0, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
     },
     "entries": [
      {
@@ -784,7 +784,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_LINK_BROKEN",
-      "detail": "Expected previousHash=be136ac16cd834207fe736e3915526b0bef9c1f8e0c652c278aee80dfa718519, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+      "detail": "Expected previousHash=2a32cc026628831dee01eb0115334646d6ea1593951d494270943898147a4cf0, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
       "signature": "not-checked"
      },
      {
@@ -880,7 +880,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_HASH_MISMATCH",
-     "detail": "sha256(cose_sign1) 07e241599288bc6f... does not match stored payloadHash bbbbbbbbbbbbbbbb..."
+     "detail": "sha256(cose_sign1) 6c85b7a2907dec4e... does not match stored payloadHash bbbbbbbbbbbbbbbb..."
     },
     "entries": [
      {
@@ -894,14 +894,14 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_HASH_MISMATCH",
-      "detail": "sha256(cose_sign1) 07e241599288bc6f... does not match stored payloadHash bbbbbbbbbbbbbbbb...",
+      "detail": "sha256(cose_sign1) 6c85b7a2907dec4e... does not match stored payloadHash bbbbbbbbbbbbbbbb...",
       "signature": "not-checked"
      },
      {
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=07e241599288bc6f7b9c3d2ea36e02ec90f51c014c943b1d96b66d21a13f0cfc) diverges from row columns (position=3, prev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb).",
+      "detail": "Signed protected-header chain claim (position=3, prev=6c85b7a2907dec4e37c90443eca78180dc7cc1beb4ffc84f7d270eb60c789333) diverges from row columns (position=3, prev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb).",
       "signature": "not-checked"
      }
     ],
@@ -988,7 +988,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_HASH_MISMATCH",
-     "detail": "sha256(cose_sign1) 07e241599288bc6f... does not match stored payloadHash bbbbbbbbbbbbbbbb..."
+     "detail": "sha256(cose_sign1) 6c85b7a2907dec4e... does not match stored payloadHash bbbbbbbbbbbbbbbb..."
     },
     "entries": [
      {
@@ -1002,14 +1002,14 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_HASH_MISMATCH",
-      "detail": "sha256(cose_sign1) 07e241599288bc6f... does not match stored payloadHash bbbbbbbbbbbbbbbb...",
+      "detail": "sha256(cose_sign1) 6c85b7a2907dec4e... does not match stored payloadHash bbbbbbbbbbbbbbbb...",
       "signature": "not-checked"
      },
      {
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=07e241599288bc6f7b9c3d2ea36e02ec90f51c014c943b1d96b66d21a13f0cfc) diverges from row columns (position=3, prev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb).",
+      "detail": "Signed protected-header chain claim (position=3, prev=6c85b7a2907dec4e37c90443eca78180dc7cc1beb4ffc84f7d270eb60c789333) diverges from row columns (position=3, prev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb).",
       "signature": "not-checked"
      }
     ],
@@ -1337,7 +1337,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=07e241599288bc6f7b9c3d2ea36e02ec90f51c014c943b1d96b66d21a13f0cfc) diverges from row columns (position=3, prev=8c9575299c03c6d6a437f54d259abcbe57bb95c7ebcbc28ce8ff52fed5e91d80).",
+      "detail": "Signed protected-header chain claim (position=3, prev=6c85b7a2907dec4e37c90443eca78180dc7cc1beb4ffc84f7d270eb60c789333) diverges from row columns (position=3, prev=8c9575299c03c6d6a437f54d259abcbe57bb95c7ebcbc28ce8ff52fed5e91d80).",
       "signature": "not-checked"
      }
     ],
@@ -1445,7 +1445,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=07e241599288bc6f7b9c3d2ea36e02ec90f51c014c943b1d96b66d21a13f0cfc) diverges from row columns (position=3, prev=8c9575299c03c6d6a437f54d259abcbe57bb95c7ebcbc28ce8ff52fed5e91d80).",
+      "detail": "Signed protected-header chain claim (position=3, prev=6c85b7a2907dec4e37c90443eca78180dc7cc1beb4ffc84f7d270eb60c789333) diverges from row columns (position=3, prev=8c9575299c03c6d6a437f54d259abcbe57bb95c7ebcbc28ce8ff52fed5e91d80).",
       "signature": "not-checked"
      }
     ],
@@ -1534,7 +1534,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_COSE_HEADER_MISMATCH",
-     "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=be136ac16cd834207fe736e3915526b0bef9c1f8e0c652c278aee80dfa718519)."
+     "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=2a32cc026628831dee01eb0115334646d6ea1593951d494270943898147a4cf0)."
     },
     "entries": [
      {
@@ -1548,7 +1548,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=be136ac16cd834207fe736e3915526b0bef9c1f8e0c652c278aee80dfa718519).",
+      "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=2a32cc026628831dee01eb0115334646d6ea1593951d494270943898147a4cf0).",
       "signature": "not-checked"
      },
      {
@@ -1642,7 +1642,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_COSE_HEADER_MISMATCH",
-     "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=be136ac16cd834207fe736e3915526b0bef9c1f8e0c652c278aee80dfa718519)."
+     "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=2a32cc026628831dee01eb0115334646d6ea1593951d494270943898147a4cf0)."
     },
     "entries": [
      {
@@ -1656,7 +1656,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=be136ac16cd834207fe736e3915526b0bef9c1f8e0c652c278aee80dfa718519).",
+      "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=2a32cc026628831dee01eb0115334646d6ea1593951d494270943898147a4cf0).",
       "signature": "not-checked"
      },
      {
@@ -1993,7 +1993,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=07e241599288bc6f7b9c3d2ea36e02ec90f51c014c943b1d96b66d21a13f0cfc) diverges from row columns (position=3, prev=5ff9ede64b0d0cfd3f6dc4b7b2c4327e9bd07aaf9f5300f5cf8f948ba697e1a9).",
+      "detail": "Signed protected-header chain claim (position=3, prev=6c85b7a2907dec4e37c90443eca78180dc7cc1beb4ffc84f7d270eb60c789333) diverges from row columns (position=3, prev=10a4242bd09ddafb65d038ba81b5232b29c3e8e625d8a94fa0f51d7721b27c5d).",
       "signature": "not-checked"
      }
     ],
@@ -2103,7 +2103,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=07e241599288bc6f7b9c3d2ea36e02ec90f51c014c943b1d96b66d21a13f0cfc) diverges from row columns (position=3, prev=5ff9ede64b0d0cfd3f6dc4b7b2c4327e9bd07aaf9f5300f5cf8f948ba697e1a9).",
+      "detail": "Signed protected-header chain claim (position=3, prev=6c85b7a2907dec4e37c90443eca78180dc7cc1beb4ffc84f7d270eb60c789333) diverges from row columns (position=3, prev=10a4242bd09ddafb65d038ba81b5232b29c3e8e625d8a94fa0f51d7721b27c5d).",
       "signature": "not-checked"
      }
     ],
@@ -4050,7 +4050,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_ACTOR_ATTRIBUTION_MISMATCH",
-     "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed be3b25d8-c455-46e9-ba59-7d80baf2b135)."
+     "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 254651a6-935a-4563-bed0-281640630831)."
     },
     "entries": [
      {
@@ -4064,7 +4064,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_ACTOR_ATTRIBUTION_MISMATCH",
-      "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed be3b25d8-c455-46e9-ba59-7d80baf2b135).",
+      "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 254651a6-935a-4563-bed0-281640630831).",
       "signature": "not-checked"
      },
      {
@@ -4160,7 +4160,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_ACTOR_ATTRIBUTION_MISMATCH",
-     "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed be3b25d8-c455-46e9-ba59-7d80baf2b135)."
+     "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 254651a6-935a-4563-bed0-281640630831)."
     },
     "entries": [
      {
@@ -4174,7 +4174,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_ACTOR_ATTRIBUTION_MISMATCH",
-      "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed be3b25d8-c455-46e9-ba59-7d80baf2b135).",
+      "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 254651a6-935a-4563-bed0-281640630831).",
       "signature": "not-checked"
      },
      {
@@ -5319,14 +5319,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert 5a8cb18d-b130-4ef2-91b1-75a893a7ca72 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf."
+     "detail": "Sealed agent_signature for cert cc800520-4475-4398-9159-5f1beb740d83 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert 5a8cb18d-b130-4ef2-91b1-75a893a7ca72 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf.",
+      "detail": "Sealed agent_signature for cert cc800520-4475-4398-9159-5f1beb740d83 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf.",
       "signature": "ok"
      }
     ],
@@ -5416,14 +5416,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert 5a8cb18d-b130-4ef2-91b1-75a893a7ca72 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf."
+     "detail": "Sealed agent_signature for cert cc800520-4475-4398-9159-5f1beb740d83 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert 5a8cb18d-b130-4ef2-91b1-75a893a7ca72 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf.",
+      "detail": "Sealed agent_signature for cert cc800520-4475-4398-9159-5f1beb740d83 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf.",
       "signature": "ok"
      }
     ],
@@ -5895,14 +5895,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert 5a8cb18d-b130-4ef2-91b1-75a893a7ca72 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87."
+     "detail": "Sealed agent_signature for cert cc800520-4475-4398-9159-5f1beb740d83 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert 5a8cb18d-b130-4ef2-91b1-75a893a7ca72 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87.",
+      "detail": "Sealed agent_signature for cert cc800520-4475-4398-9159-5f1beb740d83 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87.",
       "signature": "ok"
      }
     ],
@@ -5992,14 +5992,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert 5a8cb18d-b130-4ef2-91b1-75a893a7ca72 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87."
+     "detail": "Sealed agent_signature for cert cc800520-4475-4398-9159-5f1beb740d83 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert 5a8cb18d-b130-4ef2-91b1-75a893a7ca72 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87.",
+      "detail": "Sealed agent_signature for cert cc800520-4475-4398-9159-5f1beb740d83 does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87.",
       "signature": "ok"
      }
     ],
@@ -6279,14 +6279,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert 20a23ee3-d6d9-4067-80f9-84379eec846a does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19."
+     "detail": "Sealed agent_signature for cert e7c4bfb8-5a6e-4d18-a218-e698c6dbacf9 does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert 20a23ee3-d6d9-4067-80f9-84379eec846a does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19.",
+      "detail": "Sealed agent_signature for cert e7c4bfb8-5a6e-4d18-a218-e698c6dbacf9 does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19.",
       "signature": "ok"
      }
     ],
@@ -6376,14 +6376,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert 20a23ee3-d6d9-4067-80f9-84379eec846a does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19."
+     "detail": "Sealed agent_signature for cert e7c4bfb8-5a6e-4d18-a218-e698c6dbacf9 does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert 20a23ee3-d6d9-4067-80f9-84379eec846a does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19.",
+      "detail": "Sealed agent_signature for cert e7c4bfb8-5a6e-4d18-a218-e698c6dbacf9 does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19.",
       "signature": "ok"
      }
     ],
@@ -6663,14 +6663,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert 30ae3656-53f9-46b4-a4b6-568a06c6a7c7 does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af."
+     "detail": "Sealed agent_signature for cert 9a2f0855-e2c9-4f16-9198-15fe1fff0ec4 does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert 30ae3656-53f9-46b4-a4b6-568a06c6a7c7 does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af.",
+      "detail": "Sealed agent_signature for cert 9a2f0855-e2c9-4f16-9198-15fe1fff0ec4 does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af.",
       "signature": "ok"
      }
     ],
@@ -6760,14 +6760,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert 30ae3656-53f9-46b4-a4b6-568a06c6a7c7 does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af."
+     "detail": "Sealed agent_signature for cert 9a2f0855-e2c9-4f16-9198-15fe1fff0ec4 does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert 30ae3656-53f9-46b4-a4b6-568a06c6a7c7 does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af.",
+      "detail": "Sealed agent_signature for cert 9a2f0855-e2c9-4f16-9198-15fe1fff0ec4 does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af.",
       "signature": "ok"
      }
     ],
@@ -7776,21 +7776,21 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_ENTRY_UNSIGNED",
-     "detail": "Entry has no signingKeyId but was written 2026-12-04T05:20:00.966Z, at or after the earliest signing key activation 2026-12-04T05:19:56.754Z."
+     "detail": "Entry has no signingKeyId but was written 2026-12-04T06:57:26.119Z, at or after the earliest signing key activation 2026-12-04T06:57:19.672Z."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_ENTRY_UNSIGNED",
-      "detail": "Entry has no signingKeyId but was written 2026-12-04T05:20:00.966Z, at or after the earliest signing key activation 2026-12-04T05:19:56.754Z.",
+      "detail": "Entry has no signingKeyId but was written 2026-12-04T06:57:26.119Z, at or after the earliest signing key activation 2026-12-04T06:57:19.672Z.",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "CHAIN_ENTRY_UNSIGNED",
-      "detail": "Entry has no signingKeyId but was written 2026-12-04T05:20:00.970Z, at or after the earliest signing key activation 2026-12-04T05:19:56.754Z.",
+      "detail": "Entry has no signingKeyId but was written 2026-12-04T06:57:26.125Z, at or after the earliest signing key activation 2026-12-04T06:57:19.672Z.",
       "signature": "not-checked"
      }
     ],
@@ -7877,21 +7877,21 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_ENTRY_UNSIGNED",
-     "detail": "Entry has no signingKeyId but was written 2026-12-04T05:20:00.966Z, at or after the earliest signing key activation 2026-12-04T05:19:56.754Z."
+     "detail": "Entry has no signingKeyId but was written 2026-12-04T06:57:26.119Z, at or after the earliest signing key activation 2026-12-04T06:57:19.672Z."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_ENTRY_UNSIGNED",
-      "detail": "Entry has no signingKeyId but was written 2026-12-04T05:20:00.966Z, at or after the earliest signing key activation 2026-12-04T05:19:56.754Z.",
+      "detail": "Entry has no signingKeyId but was written 2026-12-04T06:57:26.119Z, at or after the earliest signing key activation 2026-12-04T06:57:19.672Z.",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "CHAIN_ENTRY_UNSIGNED",
-      "detail": "Entry has no signingKeyId but was written 2026-12-04T05:20:00.970Z, at or after the earliest signing key activation 2026-12-04T05:19:56.754Z.",
+      "detail": "Entry has no signingKeyId but was written 2026-12-04T06:57:26.125Z, at or after the earliest signing key activation 2026-12-04T06:57:19.672Z.",
       "signature": "not-checked"
      }
     ],
@@ -8245,19 +8245,19 @@
       {
        "code": "KEY_CLOSURE_INVALID",
        "keyId": "9756bc27d1ff53e5",
-       "statementId": "01a23f7e-d23b-7171-baf9-a1603e086d7c",
-       "detail": "the closure is signed by 9158bd72882ef02d, which is reached but not anchored, and still counts: it ends 9756bc27d1ff53e5's window at 2026-12-04T05:20:05.689185Z, earlier than any closure a published key signs. No key surface publishes 9158bd72882ef02d, so an offline walk over the published statements cannot verify it, and every audit export carrying them fails offline verification. If 9158bd72882ef02d is honest, pin sha256:9158bd72882ef02d0f32c5f62e40a4c08128db70ecaa1b71a2a9f598a45e418a in trustAnchors (VAULT_TRUST_ANCHORS on the Server, which publishes it). If it leaked, distrustedKeys sha256:9158bd72882ef02d0f32c5f62e40a4c08128db70ecaa1b71a2a9f598a45e418a@2026-12-04T05:20:05.691136Z (VAULT_DISTRUSTED_KEYS on the Server) makes this closure, and what 9158bd72882ef02d signed after it, count for nothing."
+       "statementId": "01a23fd8-0ee0-701e-b2a4-e30e8d794437",
+       "detail": "the closure is signed by 9158bd72882ef02d, which is reached but not anchored, and still counts: it ends 9756bc27d1ff53e5's window at 2026-12-04T06:57:33.917283Z, earlier than any closure a published key signs. No key surface publishes 9158bd72882ef02d, so an offline walk over the published statements cannot verify it, and every audit export carrying them fails offline verification. If 9158bd72882ef02d is honest, pin sha256:9158bd72882ef02d0f32c5f62e40a4c08128db70ecaa1b71a2a9f598a45e418a in trustAnchors (VAULT_TRUST_ANCHORS on the Server, which publishes it). If it leaked, distrustedKeys sha256:9158bd72882ef02d0f32c5f62e40a4c08128db70ecaa1b71a2a9f598a45e418a@2026-12-04T06:57:33.920066Z (VAULT_DISTRUSTED_KEYS on the Server) makes this closure, and what 9158bd72882ef02d signed after it, count for nothing."
       },
       {
        "code": "KEY_STATEMENT_INVALID",
        "keyId": "59a2127aa1d5562d",
-       "statementId": "01a23f7e-d289-72d4-a506-95f84e1d07c5",
+       "statementId": "01a23fd8-0f39-7d28-b60f-7b20a56dafb3",
        "detail": "a succession that touches no anchored key"
       },
       {
        "code": "KEY_CLOSURE_INVALID",
        "keyId": "9158bd72882ef02d",
-       "statementId": "01a23f7e-d301-72ea-a748-0cdd7ac434f2",
+       "statementId": "01a23fd8-0fce-7542-b5fb-6fe6e2a2df8a",
        "detail": "the closure is signed by a key that is not anchored"
       }
      ],
@@ -8362,7 +8362,7 @@
      "unsealedKeys": [
       {
        "keyId": "9756bc27d1ff53e5",
-       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-04T05:20:05.689185Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
+       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-04T06:57:33.917283Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
       },
       {
        "keyId": "9158bd72882ef02d",
@@ -8744,7 +8744,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert 2418bc65-aa89-4385-88d3-e74c2184d8d3 does not verify under the supplied key with thumbprint sha256:652f7e245605b1e93ccd52fc130c2f8e1194b003138abb236b1ff1d9dc534f93."
+     "detail": "Sealed agent_signature for cert ff1d20d7-8689-470d-bb78-e0bd7eec5fb2 does not verify under the supplied key with thumbprint sha256:652f7e245605b1e93ccd52fc130c2f8e1194b003138abb236b1ff1d9dc534f93."
     },
     "entries": [
      {
@@ -8758,7 +8758,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert 2418bc65-aa89-4385-88d3-e74c2184d8d3 does not verify under the supplied key with thumbprint sha256:652f7e245605b1e93ccd52fc130c2f8e1194b003138abb236b1ff1d9dc534f93.",
+      "detail": "Sealed agent_signature for cert ff1d20d7-8689-470d-bb78-e0bd7eec5fb2 does not verify under the supplied key with thumbprint sha256:652f7e245605b1e93ccd52fc130c2f8e1194b003138abb236b1ff1d9dc534f93.",
       "signature": "ok"
      }
     ],
@@ -8855,7 +8855,7 @@
     "brokenAt": {
      "position": 3,
      "code": "HISTORY_SEAL_EXCEEDED",
-     "detail": "Entry at position 3 is signed by key 9756bc27d1ff53e5, and history seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82, which covers that key, sealed this chain at position 2."
+     "detail": "Entry at position 3 is signed by key 9756bc27d1ff53e5, and history seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb, which covers that key, sealed this chain at position 2."
     },
     "entries": [
      {
@@ -8876,7 +8876,7 @@
       "position": 3,
       "valid": false,
       "code": "HISTORY_SEAL_EXCEEDED",
-      "detail": "Entry at position 3 is signed by key 9756bc27d1ff53e5, and history seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82, which covers that key, sealed this chain at position 2.",
+      "detail": "Entry at position 3 is signed by key 9756bc27d1ff53e5, and history seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb, which covers that key, sealed this chain at position 2.",
       "signature": "ok"
      }
     ],
@@ -8976,14 +8976,14 @@
     "brokenAt": {
      "position": 1,
      "code": "HISTORY_SEAL_MISSING_CHAIN",
-     "detail": "Entry is signed by key 9756bc27d1ff53e5, and history seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82, which covers that key, has no leaf for this chain."
+     "detail": "Entry is signed by key 9756bc27d1ff53e5, and history seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb, which covers that key, has no leaf for this chain."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "HISTORY_SEAL_MISSING_CHAIN",
-      "detail": "Entry is signed by key 9756bc27d1ff53e5, and history seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82, which covers that key, has no leaf for this chain.",
+      "detail": "Entry is signed by key 9756bc27d1ff53e5, and history seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb, which covers that key, has no leaf for this chain.",
       "signature": "ok"
      }
     ],
@@ -9083,7 +9083,7 @@
     "brokenAt": {
      "position": 3,
      "code": "HISTORY_SEAL_INVALID",
-     "detail": "History seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82's signature does not verify under key 59a2127aa1d5562d."
+     "detail": "History seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb's signature does not verify under key 59a2127aa1d5562d."
     },
     "entries": [
      {
@@ -9104,14 +9104,14 @@
       "position": 3,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82's signature does not verify under key 59a2127aa1d5562d.",
+      "detail": "History seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb's signature does not verify under key 59a2127aa1d5562d.",
       "signature": "ok"
      },
      {
       "position": 4,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82's signature does not verify under key 59a2127aa1d5562d.",
+      "detail": "History seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb's signature does not verify under key 59a2127aa1d5562d.",
       "signature": "ok"
      },
      {
@@ -9171,7 +9171,7 @@
      "unsealedKeys": [
       {
        "keyId": "9756bc27d1ff53e5",
-       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-04T05:20:05.689185Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
+       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-04T06:57:33.917283Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
       }
      ]
     },
@@ -9230,7 +9230,7 @@
     "brokenAt": {
      "position": 3,
      "code": "HISTORY_SEAL_INVALID",
-     "detail": "History seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back."
+     "detail": "History seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back."
     },
     "entries": [
      {
@@ -9251,14 +9251,14 @@
       "position": 3,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
+      "detail": "History seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
       "signature": "ok"
      },
      {
       "position": 4,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
+      "detail": "History seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
       "signature": "ok"
      },
      {
@@ -9318,7 +9318,7 @@
      "unsealedKeys": [
       {
        "keyId": "9756bc27d1ff53e5",
-       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-04T05:20:05.689185Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
+       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-04T06:57:33.917283Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
       }
      ]
     },
@@ -9377,7 +9377,7 @@
     "brokenAt": {
      "position": 3,
      "code": "HISTORY_SEAL_INVALID",
-     "detail": "History seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back."
+     "detail": "History seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back."
     },
     "entries": [
      {
@@ -9398,14 +9398,14 @@
       "position": 3,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
+      "detail": "History seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
       "signature": "ok"
      },
      {
       "position": 4,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
+      "detail": "History seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
       "signature": "ok"
      },
      {
@@ -9465,7 +9465,7 @@
      "unsealedKeys": [
       {
        "keyId": "9756bc27d1ff53e5",
-       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-04T05:20:05.689185Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
+       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-04T06:57:33.917283Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
       }
      ]
     },
@@ -9524,7 +9524,7 @@
     "brokenAt": {
      "position": 3,
      "code": "HISTORY_SEAL_INVALID",
-     "detail": "History seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82 names a closure of 9158bd72882ef02d (payload digest 77dc75a0979116ef...) that is not among the closures of that key this walk counts."
+     "detail": "History seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb names a closure of 9158bd72882ef02d (payload digest cae8c050b86afcb5...) that is not among the closures of that key this walk counts."
     },
     "entries": [
      {
@@ -9545,14 +9545,14 @@
       "position": 3,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82 names a closure of 9158bd72882ef02d (payload digest 77dc75a0979116ef...) that is not among the closures of that key this walk counts.",
+      "detail": "History seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb names a closure of 9158bd72882ef02d (payload digest cae8c050b86afcb5...) that is not among the closures of that key this walk counts.",
       "signature": "ok"
      },
      {
       "position": 4,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a23f7e-d2ff-7bbf-809b-d129a513ee82 names a closure of 9158bd72882ef02d (payload digest 77dc75a0979116ef...) that is not among the closures of that key this walk counts.",
+      "detail": "History seal 01a23fd8-0fcb-722a-b89b-f0e084c646eb names a closure of 9158bd72882ef02d (payload digest cae8c050b86afcb5...) that is not among the closures of that key this walk counts.",
       "signature": "ok"
      },
      {
@@ -9612,7 +9612,7 @@
      "unsealedKeys": [
       {
        "keyId": "9756bc27d1ff53e5",
-       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-04T05:20:05.689185Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
+       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-04T06:57:33.917283Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
       }
      ]
     },
@@ -9766,7 +9766,7 @@
      "unsealedKeys": [
       {
        "keyId": "9756bc27d1ff53e5",
-       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-04T05:20:05.689185Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
+       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-04T06:57:33.917283Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
       },
       {
        "keyId": "9158bd72882ef02d",
@@ -10072,7 +10072,7 @@
     "brokenAt": {
      "position": 4,
      "code": "BATCH_UNATTESTED",
-     "detail": "Entry carries the batch marker and no inclusion proof, and was written 2026-12-04T05:20:07.187Z, before 2026-12-04T05:25:07.277Z: longer before the artifact was cut than an entry waits for its batch head."
+     "detail": "Entry carries the batch marker and no inclusion proof, and was written 2026-12-04T06:57:36.079Z, before 2026-12-04T07:02:36.217Z: longer before the artifact was cut than an entry waits for its batch head."
     },
     "entries": [
      {
@@ -10100,7 +10100,7 @@
       "position": 4,
       "valid": false,
       "code": "BATCH_UNATTESTED",
-      "detail": "Entry carries the batch marker and no inclusion proof, and was written 2026-12-04T05:20:07.187Z, before 2026-12-04T05:25:07.277Z: longer before the artifact was cut than an entry waits for its batch head.",
+      "detail": "Entry carries the batch marker and no inclusion proof, and was written 2026-12-04T06:57:36.079Z, before 2026-12-04T07:02:36.217Z: longer before the artifact was cut than an entry waits for its batch head.",
       "signature": "not-checked"
      }
     ],
@@ -10195,21 +10195,21 @@
     "brokenAt": {
      "position": 1,
      "code": "BATCH_LEAF_MISMATCH",
-     "detail": "The batch proof does not reach the root head 01a23f7e-d800-725c-af10-b8d82ab5559f signs from this entry's leaf (chain key, position 1, payloadHash)."
+     "detail": "The batch proof does not reach the root head 01a23fd8-1735-7173-9f70-a4a9eac594ad signs from this entry's leaf (chain key, position 1, payloadHash)."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "BATCH_LEAF_MISMATCH",
-      "detail": "The batch proof does not reach the root head 01a23f7e-d800-725c-af10-b8d82ab5559f signs from this entry's leaf (chain key, position 1, payloadHash).",
+      "detail": "The batch proof does not reach the root head 01a23fd8-1735-7173-9f70-a4a9eac594ad signs from this entry's leaf (chain key, position 1, payloadHash).",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "BATCH_LEAF_MISMATCH",
-      "detail": "The batch proof does not reach the root head 01a23f7e-d800-725c-af10-b8d82ab5559f signs from this entry's leaf (chain key, position 2, payloadHash).",
+      "detail": "The batch proof does not reach the root head 01a23fd8-1735-7173-9f70-a4a9eac594ad signs from this entry's leaf (chain key, position 2, payloadHash).",
       "signature": "not-checked"
      },
      {
@@ -10318,21 +10318,21 @@
     "brokenAt": {
      "position": 1,
      "code": "BATCH_HEAD_INVALID",
-     "detail": "Batch head 01a23f7e-d800-725c-af10-b8d82ab5559f's signature does not verify under key 607cffcecf2e74be."
+     "detail": "Batch head 01a23fd8-1735-7173-9f70-a4a9eac594ad's signature does not verify under key 607cffcecf2e74be."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "BATCH_HEAD_INVALID",
-      "detail": "Batch head 01a23f7e-d800-725c-af10-b8d82ab5559f's signature does not verify under key 607cffcecf2e74be.",
+      "detail": "Batch head 01a23fd8-1735-7173-9f70-a4a9eac594ad's signature does not verify under key 607cffcecf2e74be.",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "BATCH_HEAD_INVALID",
-      "detail": "Batch head 01a23f7e-d800-725c-af10-b8d82ab5559f's signature does not verify under key 607cffcecf2e74be.",
+      "detail": "Batch head 01a23fd8-1735-7173-9f70-a4a9eac594ad's signature does not verify under key 607cffcecf2e74be.",
       "signature": "not-checked"
      },
      {
@@ -10441,21 +10441,21 @@
     "brokenAt": {
      "position": 1,
      "code": "BATCH_HEAD_INVALID",
-     "detail": "Batch head 01a23f7e-d800-725c-af10-b8d82ab5559f's signature does not verify under key 607cffcecf2e74be."
+     "detail": "Batch head 01a23fd8-1735-7173-9f70-a4a9eac594ad's signature does not verify under key 607cffcecf2e74be."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "BATCH_HEAD_INVALID",
-      "detail": "Batch head 01a23f7e-d800-725c-af10-b8d82ab5559f's signature does not verify under key 607cffcecf2e74be.",
+      "detail": "Batch head 01a23fd8-1735-7173-9f70-a4a9eac594ad's signature does not verify under key 607cffcecf2e74be.",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "BATCH_HEAD_INVALID",
-      "detail": "Batch head 01a23f7e-d800-725c-af10-b8d82ab5559f's signature does not verify under key 607cffcecf2e74be.",
+      "detail": "Batch head 01a23fd8-1735-7173-9f70-a4a9eac594ad's signature does not verify under key 607cffcecf2e74be.",
       "signature": "not-checked"
      },
      {
@@ -10564,21 +10564,21 @@
     "brokenAt": {
      "position": 1,
      "code": "BATCH_HEAD_INVALID",
-     "detail": "Batch head 01a23f7e-d800-725c-af10-b8d82ab5559f's key d9522272b79e9a34 is not linked by any signed key statement to a pinned trust anchor."
+     "detail": "Batch head 01a23fd8-1735-7173-9f70-a4a9eac594ad's key d9522272b79e9a34 is not linked by any signed key statement to a pinned trust anchor."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "BATCH_HEAD_INVALID",
-      "detail": "Batch head 01a23f7e-d800-725c-af10-b8d82ab5559f's key d9522272b79e9a34 is not linked by any signed key statement to a pinned trust anchor.",
+      "detail": "Batch head 01a23fd8-1735-7173-9f70-a4a9eac594ad's key d9522272b79e9a34 is not linked by any signed key statement to a pinned trust anchor.",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "BATCH_HEAD_INVALID",
-      "detail": "Batch head 01a23f7e-d800-725c-af10-b8d82ab5559f's key d9522272b79e9a34 is not linked by any signed key statement to a pinned trust anchor.",
+      "detail": "Batch head 01a23fd8-1735-7173-9f70-a4a9eac594ad's key d9522272b79e9a34 is not linked by any signed key statement to a pinned trust anchor.",
       "signature": "not-checked"
      },
      {
@@ -10822,7 +10822,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=1d1049985e833dd2117b888a0a381df3356f71eb464365b9b0f5f17c238a6ea1) diverges from row columns (position=3, prev=debad11ed6e54a09e7b261d3771b3bdfb95cfe3e542ebd80c5235bd707922b5a).",
+      "detail": "Signed protected-header chain claim (position=3, prev=50c146642a36f6e4060cd2a47f2bfb05987b3c8284e5695cd70955e601388891) diverges from row columns (position=3, prev=8e97c9c70e95a5b37733a98f607a1247f3c4f076fc0f897e988005292a1f069e).",
       "signature": "not-checked"
      }
     ],
@@ -11166,7 +11166,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=63c4d9da7b68c72d9d518060b78ea61288773addba0b6c13e06913f0b130071a) diverges from row columns (position=3, prev=290e31b3b2153b0200462d2acf4b44a059819b317b9119dfdb2d48ec66feefbd).",
+      "detail": "Signed protected-header chain claim (position=3, prev=20766e5c6fbd59ee3ebd82f37c9adcafa01437848022ca55a0d6198cb8104dcc) diverges from row columns (position=3, prev=17bc80665f57dc99c289303931dcadd10057ba64dc59e2aab5ad001aee1c55d7).",
       "signature": "not-checked"
      }
     ],
