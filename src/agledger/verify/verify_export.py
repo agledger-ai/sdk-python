@@ -58,7 +58,10 @@ from pydantic import BaseModel
 
 from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
 from agledger.verify._host_refusal import (
+    anchored_among,
     assuming,
+    assuming_here,
+    has_computable_anchor,
     holds_with_host_refusals_verified,
     host_refused,
     recording_host_refusals,
@@ -96,6 +99,7 @@ from agledger.verify.key_statements import (
     is_unverifiable,
     key_statements_from_export,
     no_anchor_report,
+    parse_trust_anchors,
     pin_not_met,
     pin_predates_successors,
     report_key_trust,
@@ -1183,8 +1187,12 @@ def _verify_export_run(
         trust.statements.unverifiable if trust is not None else 0,
     )
 
+    # The rerun's own result, when it ran: on a failed result its first break
+    # is one the host's refusals do not explain, by construction.
+    rerun: list[VerifyExportResult] = []
+
     def passes_as_if_host_computed() -> bool:
-        return verify_export(
+        result = verify_export(
             export_data,
             public_keys=public_keys,
             require_key_id=require_key_id,
@@ -1195,15 +1203,24 @@ def _verify_export_run(
             trust_anchors=trust_anchors,
             distrusted_keys=distrusted_keys,
             expected_entry_count=expected_entry_count,
-        ).valid
+        )
+        rerun.append(result)
+        return result.valid
 
     # The could-not-compute rule comes first: unverifiable when the same input
     # and options would be valid had exactly the checks this host refused
     # verified (see agledger.verify._host_refusal). The reruns behind the
     # unanchored readings run only when it does not hold, and never inside
     # that rerun, which reads only ``valid``.
+    # Under a pin this host can compute, a key is trusted only through
+    # signatures this host computed: the rerun assumes no key statement.
+    anchors = parse_trust_anchors(trust_anchors) if trust_anchors else None
+    anchor_keys = [*(k.spki_base64 for _, k in registry.items()), *(k.public_key for k in _trust_keys_of(meta, supplied))]
+    statements_assumed = not has_computable_anchor(anchors, anchor_keys, _host_computes_key)
     unverifiable = is_unverifiable(
-        valid, uncomputable, lambda: holds_with_host_refusals_verified(passes_as_if_host_computed)
+        valid,
+        uncomputable,
+        lambda: holds_with_host_refusals_verified(passes_as_if_host_computed, statements=statements_assumed),
     )
     not_met = not unverifiable and not assuming() and pin_not_met(valid, key_trust, passes_unpinned)
     predates = (
@@ -1214,16 +1231,30 @@ def _verify_export_run(
         and pin_predates_successors(key_trust, passes_pinned_on)
     )
     if unverifiable:
-        uncomputable = _with_consequences(uncomputable, failure_codes)
+        uncomputable = _with_consequences(
+            uncomputable,
+            failure_codes,
+            statements_assumed=statements_assumed,
+            anchors=anchors,
+            public_keys=anchor_keys,
+        )
     # On a failed result the break named is the first one that is not a check
     # this host or build could not compute; those are summed up in
-    # ``uncomputable``. Where nothing else failed, the first of them stands.
+    # ``uncomputable``. Where this run found none, the rerun's first break
+    # names what failed with the refused checks assumed; where neither did (a
+    # key of a type this build cannot compute, which the input alone asserts),
+    # the first of them stands.
     if not valid and not unverifiable and not not_met and not predates and broken_at is not None and (
         broken_at.code == "CHAIN_UNSUPPORTED_ALGORITHM"
     ):
-        broken_at = _first_refutation(
-            entry_results, key_trust, (id_finding, checkpoint_finding, count_finding, receipts_finding)
-        ) or broken_at
+        rerun_break = rerun[0].broken_at if rerun else None
+        broken_at = (
+            _first_refutation(
+                entry_results, key_trust, (id_finding, checkpoint_finding, count_finding, receipts_finding)
+            )
+            or (rerun_break if rerun_break is not None and rerun_break.code != "CHAIN_UNSUPPORTED_ALGORITHM" else None)
+            or broken_at
+        )
     return VerifyExportResult(
         valid=valid,
         total_entries=len(sorted_entries),
@@ -1543,9 +1574,15 @@ def _resolve_key_algorithm(
     host itself answered. Mirrors verify-core ``resolveKeyAlgorithm``.
     """
     resolved = _resolve_on_host(spki_base64)
-    if resolved == "unparseable" and assuming():
+    if resolved == "unparseable" and assuming_here():
         return _runtime_refused_key(spki_base64) or resolved
     return resolved
+
+
+def _host_computes_key(spki_base64: str) -> bool:
+    """Whether this host computes the algorithm of a key, by its own answer."""
+    key_alg = _resolve_on_host(spki_base64)
+    return isinstance(key_alg, KeyAlgorithm) and key_alg.verifiable and _runtime_can_compute(key_alg)
 
 
 def _resolve_on_host(
@@ -1642,7 +1679,9 @@ def _describe_runtime_refusal(key_id: str, key_alg: KeyAlgorithm) -> str:
     """The host-refused-this-algorithm sentence, shared by both ways of
     reaching it: a key that resolved, and a key this host would not load."""
     cause = (
-        "most likely because this 'cryptography' build predates ML-DSA support; upgrade cryptography"
+        "the OpenSSL FIPS provider active on this host did not compute it"
+        if key_alg.name.startswith("ML-DSA-") and _openssl_fips_active()
+        else "most likely because this 'cryptography' build predates ML-DSA support; upgrade cryptography"
         if key_alg.name.startswith("ML-DSA-")
         else "an active OpenSSL FIPS provider carries no EdDSA"
     )
@@ -1674,6 +1713,8 @@ def _runtime_refusal_cause(name: str) -> str:
     # to EdDSA: a FIPS provider computes ECDSA P-256 and P-384.
     if name == "Ed25519" and _openssl_fips_active():
         return " because the OpenSSL FIPS provider is active, and it carries no EdDSA."
+    if name.startswith("ML-DSA-") and _openssl_fips_active():
+        return " because the OpenSSL FIPS provider active on this host did not compute it."
     if name.startswith("ML-DSA-"):
         return (
             ", most likely because this cryptography build, or the OpenSSL it uses, predates ML-DSA "
@@ -1722,11 +1763,38 @@ def uncomputable_of(
     return Uncomputable(count, uncomputable_algorithms(public_keys) if count else [])
 
 
-def _with_consequences(uncomputable: Uncomputable, failure_codes: Sequence[str]) -> Uncomputable:
+def _with_consequences(
+    uncomputable: Uncomputable,
+    failure_codes: Sequence[str],
+    *,
+    statements_assumed: bool,
+    anchors: Sequence[str] | None,
+    public_keys: Sequence[str],
+) -> Uncomputable:
     """``uncomputable`` on an unverifiable result: the distinct other codes
-    are consequences of the checks this host refused."""
+    are consequences of the checks this host refused, and it says what the
+    rerun behind it assumed, with the algorithms of the anchors given when it
+    assumed the key statements too."""
     codes = list(dict.fromkeys(c for c in failure_codes if c != "CHAIN_UNSUPPORTED_ALGORITHM"))
-    return replace(uncomputable, consequences=codes)
+    if not statements_assumed:
+        return replace(uncomputable, consequences=codes, assumed="data")
+    algorithms: dict[str, None] = {}
+    for spki in anchored_among(anchors, public_keys):
+        key_alg = _host_algorithm_of(spki)
+        if key_alg is not None:
+            algorithms[key_alg.name] = None
+    return replace(
+        uncomputable, consequences=codes, assumed="data-and-key-statements", anchor_algorithms=list(algorithms)
+    )
+
+
+def _host_algorithm_of(spki_base64: str) -> KeyAlgorithm | None:
+    """The algorithm a key is as this host reads it: a key it refused to load
+    is the algorithm its bytes declare."""
+    key_alg = _resolve_on_host(spki_base64)
+    if isinstance(key_alg, KeyAlgorithm):
+        return key_alg
+    return _runtime_refused_key(spki_base64) if key_alg == "unparseable" else None
 
 
 def _list_of(items: Sequence[str]) -> str:
@@ -1760,11 +1828,13 @@ def uncomputable_note(uncomputable: Uncomputable) -> str:
 def unverifiable_detail(uncomputable: Uncomputable) -> str:
     """What to tell the holder of a result whose verdict is ``unverifiable``:
     how many signature checks could not be computed and under which
-    algorithms, that nothing was found wrong and nothing was verified, that it
-    is neither evidence of tampering nor a pass, and the remedy for each cause.
-    Built from the same claims as the ``CHAIN_UNSUPPORTED_ALGORITHM`` detail
-    lines. Show it only where the verdict is ``unverifiable``: it says
-    nothing was found wrong, which a ``failed`` result does not support.
+    algorithms, that nothing was verified and it is not a pass, and the remedy
+    for each cause. With ``assumed`` ``data-and-key-statements`` (no pin this
+    host computes) it names the pin given, or that none was, says the other
+    findings rest on key statements this host could not check, and names the
+    two ways out; otherwise it says nothing was found wrong. Built from the
+    same claims as the ``CHAIN_UNSUPPORTED_ALGORITHM`` detail lines. Show it
+    only where the verdict is ``unverifiable``.
     Mirrors verify-core ``unverifiableDetail``, with this package's
     runtime named where verify-core names Node.js."""
     count, algorithms = uncomputable.count, uncomputable.algorithms
@@ -1792,18 +1862,50 @@ def unverifiable_detail(uncomputable: Uncomputable) -> str:
     )
     if build:
         parts.append(f"This verifier build cannot compute {_list_of([name(a) for a in build])}.")
+    refused = _list_of([name(a) for a in host]) or "the algorithm"
+    if uncomputable.assumed == "data-and-key-statements":
+        # No anchor this host computes: the keys here rest on key statements
+        # this host could not check, so the result reads the same for a forgery.
+        anchors = uncomputable.anchor_algorithms
+        parts.append(
+            f"The trust anchor given is {_list_of([f'an {a} key' for a in anchors])}, which this host cannot use: "
+            "the key statements that would link the keys here to it could not be checked, so no key was "
+            "established on this host."
+            if anchors
+            else "No trust anchor this host can use was given, so no key was established on this host."
+        )
+        if uncomputable.consequences:
+            parts.append(
+                f"The other findings listed ({_list_of(uncomputable.consequences)}) rest on key statements this "
+                "host could not check."
+            )
+        parts.append("Nothing was verified: the record is neither verified nor refuted, and this is not a pass.")
+        parts.append(
+            "To verify it, pin the Server's current key of an algorithm this host computes (confirm it with the "
+            f"Server's operator), or re-run the verification on a host whose runtime computes {refused}; the "
+            "input is portable and the verification is offline."
+        )
+        if build:
+            parts.append("Upgrade the verifier to a build that computes it, and verify again.")
+        return " ".join(parts)
     if uncomputable.consequences:
         parts.append(
             f"The other findings listed ({_list_of(uncomputable.consequences)}) follow from those checks: with "
             "them verified, nothing fails. They are listed, and they are not evidence of tampering."
         )
+    anchored = (
+        " Every key a signature here was checked under was trusted through signatures this host computed; only "
+        "signatures over data were left unchecked."
+        if uncomputable.assumed == "data"
+        else ""
+    )
     parts.append(
         "Nothing was found wrong and nothing was verified: those signatures were never checked, so the chain is "
-        "neither verified nor refuted. This is NOT tamper evidence, and it is not a pass."
+        f"neither verified nor refuted.{anchored} This is NOT tamper evidence, and it is not a pass."
     )
     if host:
         parts.append(
-            f"Re-run the verification on a host whose runtime computes {_list_of([name(a) for a in host])}; "
+            f"Re-run the verification on a host whose runtime computes {refused}; "
             "the input is portable and the verification is offline."
         )
     if build:
@@ -2601,18 +2703,26 @@ def verify_entry(
                     f"to a pinned trust anchor."
                 ),
             )
-        if registered.trust == "undecided":
-            return EntryVerificationResult(
-                position=position,
-                valid=False,
-                code="CHAIN_UNSUPPORTED_ALGORITHM",
-                detail=(
-                    f"Key {signing_key_id} is linked to a pinned anchor only through a key "
-                    f"statement signed under an algorithm this host cannot compute, and "
-                    f"{_unsupported_algorithm_clause(signing_key_id, registered.spki_base64)}"
-                ),
-                signature="unsupported",
-            )
+    # A key linked to a pin only through a statement this host could not check.
+    # The checks that need no computation (the registry's own consistency, the
+    # window, the signature's shape) still run first, so a failure they find is
+    # named whatever this host can compute; only an entry that passes them reads
+    # as could-not-compute.
+    undecided = (
+        EntryVerificationResult(
+            position=position,
+            valid=False,
+            code="CHAIN_UNSUPPORTED_ALGORITHM",
+            detail=(
+                f"Key {signing_key_id} is linked to a pinned anchor only through a key "
+                f"statement signed under an algorithm this host cannot compute, and "
+                f"{_unsupported_algorithm_clause(signing_key_id, registered.spki_base64)}"
+            ),
+            signature="unsupported",
+        )
+        if registered.trust == "undecided"
+        else None
+    )
 
     # Registry self-consistency: when the input declares an algorithm for this
     # key (vault_signing_keys.algorithm), it must agree with what the SPKI key
@@ -2702,6 +2812,8 @@ def verify_entry(
     # The batched cadence: the marker in the protected header says the entry is
     # signed through a batch head. An entry without the marker is held to its
     # own signature below, where an empty one fails CHAIN_SIGNATURE_INVALID.
+    if undecided is not None and is_batched_protected_header(parts[0]):
+        return undecided
     if is_batched_protected_header(parts[0]):
         judged = _judge_batched_entry(row, position, parts, registered, signing_key_id, batch_context)
         if judged.result is not None:
@@ -2725,6 +2837,12 @@ def verify_entry(
         )
 
     outcome = _verify_cose_signature(parts, registered, keys, signing_key_id)
+    # Under an undecided key only a failure that needed no computation stands
+    # on its own (a malformed envelope, the all-zero sentinel, a wrong length,
+    # a header alg the key cannot produce); anything else, a signature a rerun
+    # assumes included, is the could-not-compute reading.
+    if undecided is not None and outcome not in ("unsigned", "alg-mismatch", "invalid"):
+        return undecided
     if outcome == "unsigned":
         # An all-zero signature slot on an entry that CLAIMS a signing key. The
         # Server writes a key id only beside a signature it made with that key,
@@ -3226,6 +3344,8 @@ def verify_agent_signature(
             return "malformed"
     if len(signature_bytes) != key_alg.signature_length:
         return "malformed"
+    if not any(signature_bytes):
+        return "invalid"
     if not _runtime_can_compute(key_alg):
         return "ok" if host_refused(key_alg.name) else "unsupported"
     message = f"{AGENT_SIGNATURE_CONTEXT}{match.group(1)}".encode()
@@ -3809,18 +3929,19 @@ def _extract_kid(protected_bstr: bytes) -> str | None:
     return bytes(kid).hex()
 
 
-def _assumed_verified(
-    key_alg: KeyAlgorithm, protected_bstr: bytes, signature: bytes
-) -> Literal["ok", "unsigned", "alg-mismatch"]:
-    """A host-refused COSE signature inside the counterfactual rerun: the
-    label and the unsigned sentinel are still read, and the signature itself
-    counts as verified."""
-    header_alg = _extract_header_alg(protected_bstr)
-    if header_alg is None or header_alg not in key_alg.cose_algs:
-        return "alg-mismatch"
-    if len(signature) == key_alg.signature_length and all(b == 0 for b in signature):
+def _signature_precheck(key_alg: KeyAlgorithm, signature: bytes) -> Literal["unsigned", "invalid"] | None:
+    """The checks a signature under an algorithm this build supports takes
+    that need no algorithm computed, run before the host is asked whether it
+    computes the algorithm: a signature of another length than the
+    algorithm's is ``invalid`` on every host, and the all-zero signature of
+    the right length is ``unsigned``, for the caller's unsigned rules to
+    classify. None when the signature takes the computation. Mirrors
+    verify-core."""
+    if len(signature) != key_alg.signature_length:
+        return "invalid"
+    if not any(signature):
         return "unsigned"
-    return "ok"
+    return None
 
 
 CoseVerifyOutcome = Literal[
@@ -3858,15 +3979,12 @@ def _verify_cose_signature(
     # it". Judged from the OID rather than from capability alone, so genuinely
     # tampered key material still reads as tamper on every host, and both
     # verifiers agree on garbage bytes.
+    refused_at_load = False
     if key_alg == "unparseable":
         refused = _runtime_refused_key(key.spki_base64)
         if refused is None:
             return "invalid"
-        # Inside the counterfactual rerun a refused check counts as verified;
-        # the checks that need no computation still run.
-        if not host_refused(refused.name):
-            return "unsupported-key-algorithm"
-        return _assumed_verified(refused, protected_bstr, signature)
+        key_alg, refused_at_load = refused, True
     if key_alg == "unrecognized":
         return "unsupported-key-algorithm"
 
@@ -3878,13 +3996,13 @@ def _verify_cose_signature(
     # Both must read as "not verified", never "did not verify".
     if not key_alg.verifiable:
         return "unsupported-key-algorithm"
-    if not _runtime_can_compute(key_alg):
-        if not host_refused(key_alg.name):
-            return "unsupported-key-algorithm"
-        return _assumed_verified(key_alg, protected_bstr, signature)
-
-    if len(signature) == key_alg.signature_length and all(b == 0 for b in signature):
-        return "unsigned"
+    # What needs no algorithm computed is read first, on every host.
+    precheck = _signature_precheck(key_alg, signature)
+    if precheck is not None:
+        return precheck
+    if refused_at_load or not _runtime_can_compute(key_alg):
+        # Inside the counterfactual rerun a refused check counts as verified.
+        return "ok" if host_refused(key_alg.name) else "unsupported-key-algorithm"
 
     if loader is not None and key_id is not None:
         public_key = loader.public_key(key_id)

@@ -429,8 +429,9 @@ verdicts:
   the pin predates the move to ML-DSA.
 - `"unverifiable"`: `valid` is false, this host refused to compute signatures
   under an algorithm this verifier supports, and the result would be valid if
-  the checks this host refused had verified. Nothing was found wrong and
-  nothing was verified (see "FIPS-locked host" below).
+  the checks this host refused had verified. Under a pin this host can
+  compute, a key is trusted only through signatures this host computed.
+  Nothing was verified (see "FIPS-locked host" below).
 - `"failed"`: anything else that failed. A real failure anywhere (a hash
   mismatch, a signature that was checked and did not verify, a key-statement
   finding, a count that does not hold) is `"failed"`, whatever else is
@@ -736,6 +737,10 @@ verification):
 pip install 'agledger[verify]'
 ```
 
+`import agledger.verify` and `agledger-verify` do not import the HTTP client
+or `httpx`, so they run on a Python whose `hashlib` has no MD5 (a FIPS-only
+OpenSSL build), where `httpx` fails to import and the client cannot be used.
+
 Decodes canonical COSE_Sign1 envelopes (RFC 9052), walks the hash chain, and
 verifies each signature under the algorithm the verification key commits to
 (Ed25519, ES256, ES384 or ML-DSA). Format 2.0. Pass `public_keys={...}` to supply keys yourself (these override the
@@ -754,23 +759,61 @@ one is grounds for a tamper investigation.
 
 When this host refused signature checks under an algorithm this verifier
 supports, the verifier runs the same input again with the same options, as
-though exactly those checks had verified. If that run is valid, the `verdict`
-is `"unverifiable"`: nothing was found wrong and nothing was verified. Nothing
-else is assumed in that run: a key of a type this verifier cannot compute
-still cannot be computed, a signature that was checked and did not verify
-still fails, and hash, link and count checks run as they are, so any of those
-makes the verdict `"failed"`. `valid` (or a dump's `ok`) stays false, because
-an unverified chain is not a verified one, and every failure is still listed.
-On a host that computes every algorithm this verifier supports, the second run
-never starts.
+though those checks had verified. If that run is valid, the `verdict` is
+`"unverifiable"`. Nothing else is assumed in that run: a key of a type this
+verifier cannot compute still cannot be computed, a signature that was checked
+and did not verify still fails, and hash, link and count checks run as they
+are, so any of those makes the verdict `"failed"`. `valid` (or a dump's `ok`)
+stays false, because an unverified chain is not a verified one, and every
+failure is still listed. On a host that computes every algorithm this verifier
+supports, the second run never starts.
 
-A finding that follows only from a refused check is listed too: pinned on an
+What that run assumes depends on the pin:
+
+- **A trust anchor this host computes** (one of `trust_anchors` is the digest
+  of a key in the export or dump whose algorithm this host computes): under a
+  pin this host can compute, a key is trusted only through signatures this
+  host computed. The run assumes only the refused signatures over data
+  (entries, batch heads, checkpoints, receipts, agent signatures, peer
+  messages, history seals). A key statement whose signatures this host
+  refused in part carries only the links whose own half this host computed
+  and found valid, and only out of a key the walk already trusts; nothing is
+  assumed about the refused half, and a refused closure is not assumed. So a
+  pinned ES384 key reaches the Ed25519 key it succeeded through its own half
+  of the succession, while entries re-signed under a key of someone else's,
+  with a forged succession whose Ed25519 endorsement this host cannot check,
+  still read `"failed"`.
+  `result.uncomputable.assumed` is `"data"`: nothing was found wrong, and only
+  signatures over data were left unchecked.
+- **No such anchor** (no `trust_anchors`, or every one that names a key here
+  is of an algorithm this host refused, such as the pre-move Ed25519 pin on a
+  FIPS-locked host): this host cannot establish any key itself, so the run
+  assumes the refused key statements too, and the verdict reads the same for
+  an export and a forgery of it. `result.uncomputable.assumed` is
+  `"data-and-key-statements"`, `result.uncomputable.anchor_algorithms` names
+  the algorithms of the pins given that name a key here, and the sentence says
+  only what is true: nothing was verified, and the two ways out are to pin the
+  Server's current key of an algorithm this host computes (confirm it with the
+  Server's operator) or to verify on a host that computes the algorithm.
+
+A finding that follows from a refused check is listed too: pinned on an
 Ed25519 key on a FIPS-locked host, the key statements that key signed cannot
 be checked, so the walk does not reach the keys after it, and their closures
 and entries read `KEY_CLOSURE_INVALID` or `CHAIN_SIGNING_KEY_UNANCHORED`.
 `result.uncomputable.consequences` names those codes on an `"unverifiable"`
-result, and the sentence says they follow from the checks this host could not
-compute.
+result.
+
+Checks that need no computation run before the host is asked whether it
+computes the algorithm, so they read the same on every host: a signature of
+the wrong length is `CHAIN_SIGNATURE_INVALID`, an all-zero signature is the
+unsigned sentinel, and a protected-header `alg` the key cannot produce is
+`CHAIN_ALG_MISMATCH`. They run on an entry whose key this host could not
+establish too, and so does the key's window: an entry written after its key
+retired reads `CHAIN_KEY_EXPIRED` whatever this host can compute. Where this
+run finds no failure but could-not-compute ones and the second run fails,
+`broken_at` is the second run's first break, which the refused checks do not
+explain. A dump's checkpoints, read-log leaves and read-log tree heads are held
+to their signature's shape and their key's window the same way.
 
 `result.uncomputable` counts the signature checks that could not be computed
 (entries, batch heads, checkpoints, receipts, agent signatures, peer
@@ -793,15 +836,17 @@ if result.verdict == "unverifiable":
     print(unverifiable_detail(result.uncomputable))
 ```
 
-The same holds under a pin. A Server that moved from Ed25519 to ES384 keeps
-its Ed25519 history, and a pin on the ES384 key reaches that history through
-the succession both keys signed. On a FIPS-locked host the Ed25519 half of it
-cannot be checked, so the Ed25519 key is undecided rather than anchored or
-unanchored, its entries are `CHAIN_UNSUPPORTED_ALGORITHM`, and the verdict is
-`"unverifiable"`. A pin on the Ed25519 key alone, the one an installer before
-the move printed, reads `"unverifiable"` too, with the findings above listed
-as its consequences. On a host that computes Ed25519 the same export reads
-`"trusted"` under each of those pins. `verify_dump` reads a dump the same way;
+A Server that moved from Ed25519 to ES384 keeps its Ed25519 history, and a
+pin on the ES384 key reaches that history through the succession both keys
+signed. On a FIPS-locked host the Ed25519 half of it cannot be checked, so
+the Ed25519 key is undecided rather than anchored or unanchored, and its
+entries are `CHAIN_UNSUPPORTED_ALGORITHM`. Under the ES384 pin, alone or with
+the Ed25519 pin, that history reads `"unverifiable"` with `assumed` `"data"`:
+the ES384 key's own half of the succession, which this host computes, links
+it back to the Ed25519 key. Under the Ed25519 pin alone, the one an installer
+before the move printed, and unpinned, it reads `"unverifiable"` with every
+key statement assumed. On a host that computes
+Ed25519 the same export reads `"trusted"` under each of those pins. `verify_dump` reads a dump the same way;
 its report's `broken_at` is the failure to name first (on a `"failed"` report,
 the first that is not a check this host or build could not compute), and its
 `vault` and `org_admin_reads` carry `first_failure` and `first_refutation`.
@@ -813,10 +858,12 @@ A vault key can be a **post-quantum ML-DSA key** (NIST FIPS 204): ML-DSA-44,
 -65 or -87, published as SPKI, with COSE `alg` -48, -49 or -50. A chain signed
 under it holds against a forger with a quantum computer, which Ed25519 and
 ES256 do not, and a chain can mix both kinds of history. The Python verifier
-checks ML-DSA through `cryptography`; a build that cannot compute it reports
-`CHAIN_UNSUPPORTED_ALGORITHM` (upgrade cryptography), never a signature
-failure, and its verdict `"unverifiable"`, the same way an Ed25519 chain reads
-on a FIPS-locked host.
+checks ML-DSA through `cryptography`, and needs a build whose OpenSSL carries
+it and a host whose active provider computes it. On a host that does not, an
+ML-DSA chain is `CHAIN_UNSUPPORTED_ALGORITHM`, never a signature failure: the
+detail says the active OpenSSL FIPS provider did not compute it when one is
+active, and to upgrade cryptography otherwise. Its verdict follows the rule
+above, the same way an Ed25519 chain reads on a FIPS-locked host.
 
 A key of a type this verifier cannot compute at all (P-521, secp256k1, RSA,
 X25519, Ed448) also reports `CHAIN_UNSUPPORTED_ALGORITHM`, and a result whose

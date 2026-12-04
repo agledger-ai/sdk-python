@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from agledger.verify import Dump
 
-from .key_statement_helpers import TestKey, statement
+from .key_statement_helpers import _STATEMENT_ALG, TestKey, raw_sign, statement
 
 
 @dataclass(frozen=True, eq=False)
@@ -80,7 +80,7 @@ def _cbor(value: object) -> bytes:
 def build_cose_sign1(
     *,
     kind: Literal["record-state", "org-read", "vault-checkpoint"],
-    key: KeyMaterial,
+    key: KeyMaterial | TestKey,
     sub: str,
     iat: int,
     chain_position: int,
@@ -90,9 +90,9 @@ def build_cose_sign1(
 ) -> bytes:
     """A tagged COSE_Sign1 envelope as the Server writes one."""
     header = {
-        1: _COSE_ALG_EDDSA,
+        1: _COSE_ALG_EDDSA if isinstance(key, KeyMaterial) else _STATEMENT_ALG[key.alg],
         3: _IN_TOTO_CBOR_CTY,
-        4: bytes.fromhex(key.key_id),
+        4: bytes.fromhex(_key_id(key)),
         15: {
             1: _ISS,
             2: sub,
@@ -114,8 +114,13 @@ def build_cose_sign1(
             "subject": subject,
         }
     )
-    signature = key.private_key.sign(_cbor(["Signature1", protected, b"", payload]))
+    to_be_signed = _cbor(["Signature1", protected, b"", payload])
+    signature = key.private_key.sign(to_be_signed) if isinstance(key, KeyMaterial) else raw_sign(key, to_be_signed)
     return _cbor(cbor2.CBORTag(18, [protected, {}, payload, signature]))
+
+
+def _key_id(key: KeyMaterial | TestKey) -> str:
+    return key.key_id if isinstance(key, KeyMaterial) else key.kid
 
 
 def _uuid_subject(uuid: str) -> list[dict[str, Any]]:
@@ -128,7 +133,7 @@ def build_vault_entry(
     previous_hash: str | None,
     entry_type: str,
     payload: dict[str, Any],
-    key: KeyMaterial,
+    key: KeyMaterial | TestKey,
     created_at: str = "2026-02-01T00:00:00.000Z",
 ) -> dict[str, Any]:
     record_uuid = stable_uuid_from_string(record)
@@ -151,7 +156,7 @@ def build_vault_entry(
         "previous_hash": previous_hash,
         "chain_position": position,
         "cose_sign1": base64.b64encode(envelope).decode(),
-        "signing_key_id": key.key_id,
+        "signing_key_id": _key_id(key),
         "actor_key_id": _ACTOR["key_id"],
         "actor_role": _ACTOR["role"],
         "actor_owner_id": _ACTOR["owner_id"],

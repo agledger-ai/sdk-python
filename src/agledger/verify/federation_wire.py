@@ -40,7 +40,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
-from agledger.verify._host_refusal import host_refused
+from agledger.verify._host_refusal import host_refused, judging_key_statements
 from agledger.verify.key_statements import rfc3339_ms
 
 if TYPE_CHECKING:
@@ -123,6 +123,11 @@ def _cannot_compute(alg: KeyAlgorithm) -> str:
     """Why this host cannot compute ``alg``, for a line that says nothing was verified."""
     if alg.name == "Ed25519":
         return "this host cannot compute Ed25519 (an active OpenSSL FIPS provider carries no EdDSA)"
+    # Imported here: verify_export imports this module.
+    from agledger.verify.verify_export import _openssl_fips_active  # pyright: ignore[reportPrivateUsage]
+
+    if alg.name.startswith("ML-DSA") and _openssl_fips_active():
+        return f"this host cannot compute {alg.name} (the OpenSSL FIPS provider active on this host did not compute it)"
     return f"this host cannot compute {alg.name}"
 
 
@@ -319,11 +324,14 @@ def _verify_statement_signature(public_key: str, signature: object, payload: str
     alg = _federation_key_algorithm(public_key)
     if alg is None:
         return False
+    # Checks that need no computation run before this host's capability is asked.
+    raw = _federation_signature_bytes(alg, signature)
+    if raw is None or not any(raw):
+        return False
     if not runtime_can_compute(alg.name):
         raise TypeError(f"The federation key history for hub {hub_id} cannot be checked: {_cannot_compute(alg)}.")
-    raw = _federation_signature_bytes(alg, signature)
     message = f"{FEDERATION_KEY_STATEMENT_DOMAIN}:{payload}".encode()
-    return raw is not None and _verify_signature(public_key, message, raw)
+    return _verify_signature(public_key, message, raw)
 
 
 def _verify_key_statement(stmt: object, hub_id: str) -> _Statement | str:
@@ -447,7 +455,11 @@ def _trusted_keys_from_history(
             # A statement that does not verify takes no part in the walk, as on
             # the Server: a row is not trust, and a statement the pinned key
             # does not rest on cannot take the pin's own history down.
-            verified = _verify_key_statement(cast("object", stmt), hub_id)
+            # A federation key's history decides which keys a peer hub signs
+            # with: a key statement, read as this host reads it in a rerun
+            # that assumes none.
+            with judging_key_statements():
+                verified = _verify_key_statement(cast("object", stmt), hub_id)
             if isinstance(verified, str):
                 dropped.append(f"{label}.statements[{j}] ({ident}): {verified}")
             else:
@@ -818,19 +830,20 @@ def check_federation_wire(
             "invalid",
             f"The federation key supplied for {wire['senderHubId']} is not an ML-DSA-87, ES384 or Ed25519 key.",
         )
+    # Checks that need no computation run before this host's capability is asked.
+    signature = _federation_signature_bytes(alg, wire["signature"])
+    if signature is None or not any(signature):
+        return FederationWireOutcome(
+            "invalid",
+            f"Sealed signature from {wire['senderHubId']} is not {_signature_spelling(alg)} and not all zero, the "
+            f"form a signature under its {alg.name} federation key takes.",
+        )
     assumed = not runtime_can_compute(alg.name) and host_refused(alg.name)
     if not runtime_can_compute(alg.name) and not assumed:
         return FederationWireOutcome(
             "unsupported",
             f"Sealed message from {wire['senderHubId']} could not be checked: {_cannot_compute(alg)}. Not "
             "verified, and not tamper evidence.",
-        )
-    signature = _federation_signature_bytes(alg, wire["signature"])
-    if signature is None:
-        return FederationWireOutcome(
-            "invalid",
-            f"Sealed signature from {wire['senderHubId']} is not {_signature_spelling(alg)}, the form a signature "
-            f"under its {alg.name} federation key takes.",
         )
     verified = assumed or _verify_signature(key.public_key, federation_sign_input(wire).encode("utf-8"), signature)
     if not verified:
@@ -903,13 +916,14 @@ def _check_peer_signature(
             f"{what} names a signer key that is not a federation key: ML-DSA-87 or ES384 as base64 SPKI DER, "
             "or the Ed25519 key of a Server before 4.0.0."
         )
+    # Checks that need no computation run before this host's capability is asked.
+    raw = _federation_signature_bytes(alg, signature)
+    if raw is None or not any(raw):
+        return _invalid_peer_signature(
+            f"{what} is not a signature in the form of its {alg.name} key: {_signature_spelling(alg)}, not all zero."
+        )
     if not runtime_can_compute(alg.name):
         return FederationSignatureOutcome("unsupported", detail=f"{what} cannot be checked: {_cannot_compute(alg)}.")
-    raw = _federation_signature_bytes(alg, signature)
-    if raw is None:
-        return _invalid_peer_signature(
-            f"{what} is not a signature in the form of its {alg.name} key: {_signature_spelling(alg)}."
-        )
     if not _verify_signature(spki, sign_input.encode("utf-8"), raw):
         return _invalid_peer_signature(f"{what} does not verify under the signer's {alg.name} key.")
     return FederationSignatureOutcome("ok")

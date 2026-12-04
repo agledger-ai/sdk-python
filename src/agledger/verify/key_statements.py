@@ -66,7 +66,11 @@ from functools import cmp_to_key
 from typing import Any, Literal, Protocol, cast
 
 from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
-from agledger.verify._host_refusal import host_refused
+from agledger.verify._host_refusal import (
+    host_refused,
+    is_data_only_rerun,
+    judging_key_statements,
+)
 from agledger.verify.cbor_strict import check_strict
 
 try:
@@ -1285,26 +1289,33 @@ def _verify_bytes(spki: str, alg: _Alg, to_be_signed: bytes, signature: bytes) -
     return False
 
 
+_STATEMENT_SIGNATURE_LENGTH: dict[str, int] = {
+    "Ed25519": 64,
+    "ES256": 64,
+    "ES384": 96,
+    "ML-DSA-44": 2420,
+    "ML-DSA-65": 3309,
+    "ML-DSA-87": 4627,
+}
+
+
 def _check_signature(sign1: _Sign1, key: _Material, expect_kid: str) -> Literal["ok", "bad", "unsupported"]:
     spki, alg = key
-    if alg == "unsupported":
-        # Inside the counterfactual rerun a check this host refused counts as
-        # verified (see agledger.verify._host_refusal); the header and the
-        # unsigned sentinel are still read.
-        refused = _statement_algorithm_of(spki) or declared_key_algorithm(_b64decode(spki))
-        if not host_refused(refused or "unknown"):
-            return "unsupported"
-        if sign1.cty != KEY_STATEMENT_CTY or sign1.kid != expect_kid:
-            return "bad"
-        if refused in _STATEMENT_COSE_ALG and sign1.alg != _STATEMENT_COSE_ALG[refused]:
-            return "bad"
-        return "bad" if all(b == 0 for b in sign1.signature) else "ok"
     if alg == "invalid":
         return "bad"
-    if sign1.cty != KEY_STATEMENT_CTY or sign1.kid != expect_kid or sign1.alg != _STATEMENT_COSE_ALG[alg]:
-        return "bad"
-    if all(b == 0 for b in sign1.signature):
-        return "bad"
+    # Checks that need no computation run before the host's capability is
+    # asked, so a malformed half reads ``bad`` on every host.
+    named = (_statement_algorithm_of(spki) or declared_key_algorithm(_b64decode(spki))) if alg == "unsupported" else alg
+    if named is not None:
+        if sign1.cty != KEY_STATEMENT_CTY or sign1.kid != expect_kid or sign1.alg != _STATEMENT_COSE_ALG.get(named):
+            return "bad"
+        length = _STATEMENT_SIGNATURE_LENGTH.get(named)
+        if length is not None and (len(sign1.signature) != length or not any(sign1.signature)):
+            return "bad"
+    if alg == "unsupported":
+        # Inside the counterfactual rerun a check this host refused counts as
+        # verified (see agledger.verify._host_refusal).
+        return "ok" if host_refused(named or "unknown") else "unsupported"
     return "ok" if _verify_bytes(spki, alg, _sig_structure(sign1.protected_bstr, sign1.payload_bstr), sign1.signature) else "bad"
 
 
@@ -1529,6 +1540,22 @@ def compute_key_trust(
     at all, and when some statements carry ``created_at`` and others do not.
     Mirrors verify-core ``computeKeyTrust``.
     """
+    # Every statement signature is judged in here, so a counterfactual rerun
+    # that assumes no key statement reads each one as this host does.
+    with judging_key_statements():
+        return _compute_key_trust_on_host(
+            keys=keys, statements=statements, trust_anchors=trust_anchors, distrusted_keys=distrusted_keys
+        )
+
+
+def _compute_key_trust_on_host(
+    *,
+    keys: Sequence[TrustKeyInput],
+    statements: Sequence[KeyStatementInput],
+    trust_anchors: str | Sequence[str],
+    distrusted_keys: str | Sequence[str | DistrustedKey] | None = None,
+) -> KeyTrust:
+    """:func:`compute_key_trust`, inside the scope that judges key statements."""
     anchor_digests = parse_trust_anchors(trust_anchors)
     if not anchor_digests:
         raise TypeError(
@@ -1717,6 +1744,21 @@ def compute_key_trust(
         return out
 
     edges = [edge for s in valid for edge in edges_of(s)]
+    # In the rerun that assumes no key statement, a statement whose signatures
+    # this host partly refused contributes exactly the edges whose carrying
+    # half it computed and found valid: the forward edge through the
+    # endorser's half, the edge back through the subject's. Nothing is assumed
+    # about the refused half, whose algorithm-free checks already passed, and
+    # each edge still leaves only a key the walk reaches, under the same rules.
+    if is_data_only_rerun():
+        for s in in_write_order:
+            if s.check.verdict != "unverifiable":
+                continue
+            edges.extend(
+                edge
+                for edge in edges_of(s)
+                if (s.check.endorser_signed if edge.from_ == s.endorser else s.check.subject_signed)
+            )
 
     # Distrusted keys and the instant each one's statements stop counting from.
     distrust = {d.spki_sha256 for d in distrusted_list}

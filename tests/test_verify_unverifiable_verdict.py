@@ -157,9 +157,10 @@ def test_pinned_on_its_own_ed25519_vault_key_it_is_unverifiable_too(fips_host: A
     assert r.key_trust.findings == []
 
 
-def test_ed25519_history_under_an_es384_pin_is_unverifiable_where_the_pinned_rules_alone_read_failed(
-    fips_host: Any,
-) -> None:
+def test_ed25519_history_under_the_es384_pin_alone_is_unverifiable_assuming_only_data(fips_host: Any) -> None:
+    """The ES384 pin is one this host computes. The ES384 key's own half of
+    the succession, which this host computed, carries the edge back to the
+    Ed25519 key, so only the Ed25519 key's data signatures are assumed."""
     exp, pin, ed25519, _es384 = ed25519_history_es384_successor()
     r = verify_export(exp, trust_anchors=[pin])
     assert r.valid is False
@@ -171,7 +172,9 @@ def test_ed25519_history_under_an_es384_pin_is_unverifiable_where_the_pinned_rul
     assert r.key_trust.successor_pins == []
     assert all(e.code == "CHAIN_UNSUPPORTED_ALGORITHM" for e in r.entries)
     # Every entry, and the two key statements the Ed25519 key signed.
-    assert r.uncomputable == Uncomputable(r.total_entries + 2, [UncomputableAlgorithm("Ed25519", "host")])
+    assert r.uncomputable == Uncomputable(
+        r.total_entries + 2, [UncomputableAlgorithm("Ed25519", "host")], assumed="data"
+    )
     # Without the could-not-compute rule: no anchored signature, the pin is
     # met (the ES384 key is anchored), no successor pins, so failed.
     assert r.key_trust.status == "no_anchored_signature"
@@ -208,7 +211,9 @@ def test_the_same_mixed_export_with_the_es384_signature_intact_is_unverifiable(f
     assert (r.entries[2].valid, r.entries[2].signature) == (True, "ok")
     assert r.verified_entries == 1
     assert r.verdict == "unverifiable"
-    assert r.uncomputable == Uncomputable(2, [UncomputableAlgorithm("Ed25519", "host")])
+    assert r.uncomputable == Uncomputable(
+        2, [UncomputableAlgorithm("Ed25519", "host")], assumed="data-and-key-statements"
+    )
 
 
 # --- a key this build cannot compute ---
@@ -455,9 +460,9 @@ def test_the_same_dump_on_a_host_that_computes_ed25519_is_not_unverifiable() -> 
 # --- the CLI ---
 
 
-_LISTED = (
+_LISTED_UNCHECKED = (
     "Each failure is listed below; the could-not-compute ones read CHAIN_UNSUPPORTED_ALGORITHM, and any other "
-    "is marked as following from them."
+    "is marked as resting on key statements this host could not check."
 )
 
 
@@ -475,8 +480,11 @@ def test_the_cli_reads_could_not_verify_and_exits_4_on_an_export(
     assert code == 4
     assert out.splitlines()[0] == "[COULD NOT VERIFY] AGLedger offline verification (audit-export)"
     flat = " ".join(line.strip() for line in out.splitlines())
-    assert unverifiable_detail(Uncomputable(3, [UncomputableAlgorithm("Ed25519", "host")])) in flat
-    assert _LISTED in flat
+    assert (
+        unverifiable_detail(Uncomputable(3, [UncomputableAlgorithm("Ed25519", "host")], assumed="data-and-key-statements"))
+        in flat
+    )
+    assert _LISTED_UNCHECKED in flat
     assert re.search(r"broken at pos \d+: \[CHAIN_UNSUPPORTED_ALGORITHM\]", out)
     assert "[FAIL]" not in out
     code, out = _cli([str(target), "--report-format", "json"], capsys)
@@ -487,6 +495,8 @@ def test_the_cli_reads_could_not_verify_and_exits_4_on_an_export(
         "count": 3,
         "algorithms": [{"algorithm": "Ed25519", "cause": "host"}],
         "consequences": [],
+        "assumed": "data-and-key-statements",
+        "anchorAlgorithms": [],
     }
 
 
@@ -496,7 +506,7 @@ def test_the_cli_reads_could_not_verify_and_exits_4_on_a_dump(
     code, out = _cli([str(LIVE_DUMP)], capsys)
     assert code == 4
     assert out.splitlines()[0] == "[COULD NOT VERIFY] AGLedger offline verification (dump)"
-    assert _LISTED in " ".join(line.strip() for line in out.splitlines())
+    assert _LISTED_UNCHECKED in " ".join(line.strip() for line in out.splitlines())
     assert "[CHAIN_UNSUPPORTED_ALGORITHM]" in out
     code, out = _cli([str(LIVE_DUMP), "-f", "json"], capsys)
     assert code == 4

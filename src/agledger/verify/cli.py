@@ -40,7 +40,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
-from agledger._http import SDK_VERSION
+from agledger._version import SDK_VERSION
 from agledger.verify.failures import suggestion
 from agledger.verify.federation_wire import normalize_federation_key
 from agledger.verify.html_export import embedded_audit_export_json, looks_like_html
@@ -439,10 +439,16 @@ Exit codes:
      Ed25519 signature on a host whose OpenSSL FIPS provider is active, or an
      ML-DSA signature on a cryptography build without ML-DSA. Findings that follow
      from those checks (a closure or an entry the walk could not reach past
-     them) are listed and marked so. Nothing was found wrong and nothing was
-     verified: re-run on a host whose runtime computes the algorithm. Anything
-     else failing is 1, and so is a check under a key of a type this verifier
-     cannot compute, which the input alone asserts.
+     them) are listed and marked so. Under a --trust-anchor this host
+     computes, a key is trusted only through signatures this host computed,
+     and only signatures over data are assumed. With no such pin (none, or
+     only one of an algorithm this host refused) the key statements this host
+     could not check are assumed too, so a forgery reads the same: pin the
+     Server's current key of an algorithm this host computes (confirm it with
+     the operator), or run on a host whose runtime computes the algorithm.
+     Nothing was verified either way. Anything else failing is 1, and so is a
+     check under a key of a type this verifier cannot compute, which the
+     input alone asserts.
 
 Codes 1, 2 and 4 mean different things. Treat only 1 as evidence of tampering.
 """
@@ -863,17 +869,24 @@ _FROM_STALE_PIN = "follows from the old pin, as the headline says; not evidence 
 #: checks this host refused.
 _FROM_REFUSED = "follows from the checks this host could not compute, as the headline says; not evidence of tampering"
 
+#: The same, where no pin this host computes was given and the key statements
+#: this host could not check were assumed.
+_ON_UNCHECKED_STATEMENTS = "rests on key statements this host could not check, as the headline says"
+
 _UNSUPPORTED = "CHAIN_UNSUPPORTED_ALGORITHM"
 
 
-def _consequence_mark(verdict: str, stale_pin: bool) -> str | None:
+def _consequence_mark(verdict: str, stale_pin: bool, uncomputable: Uncomputable) -> str | None:
     """The mark a report puts beside a finding that is not one on its own, or
     None: one that follows from a stale pin, or, on an ``unverifiable``
-    report, from the checks this host refused. As ``@agledger/verify`` marks
-    it."""
+    report, from the checks this host refused, or, where the rerun assumed
+    the key statements too, one that rests on them. As ``@agledger/verify``
+    marks it."""
     if stale_pin:
         return _FROM_STALE_PIN
-    return _FROM_REFUSED if verdict == "unverifiable" else None
+    if verdict != "unverifiable":
+        return None
+    return _ON_UNCHECKED_STATEMENTS if uncomputable.assumed == "data-and-key-statements" else _FROM_REFUSED
 
 
 def _marked(code: str, mark: str | None) -> str:
@@ -927,12 +940,17 @@ def headline(
     nothing wrong but anchored nothing can never be read, or grepped, as a
     trusted PASS; a pin that anchored no signature says so in its own."""
     if verdict == "unverifiable":
+        held = uncomputable or Uncomputable()
+        marked_as = (
+            "resting on key statements this host could not check"
+            if held.assumed == "data-and-key-statements"
+            else "following from them"
+        )
         return [
             f"[COULD NOT VERIFY] AGLedger offline verification ({kind})",
             *_wrapped(
-                f"{unverifiable_detail(uncomputable or Uncomputable())} Each failure is listed below; the "
-                "could-not-compute ones read CHAIN_UNSUPPORTED_ALGORITHM, and any other is marked as following "
-                "from them.",
+                f"{unverifiable_detail(held)} Each failure is listed below; the "
+                f"could-not-compute ones read CHAIN_UNSUPPORTED_ALGORITHM, and any other is marked as {marked_as}.",
                 "  ",
             ),
         ]
@@ -1104,7 +1122,7 @@ def _format_dump_text(
         ),
     ]
     stale = report.pin_predates_successors
-    mark = _consequence_mark(report.verdict, stale)
+    mark = _consequence_mark(report.verdict, stale, report.uncomputable)
     # Counts already say each follows from a stale pin; then the lines do not.
     list_mark = None if stale else mark
     if report.broken_at is not None:
@@ -1305,7 +1323,7 @@ def _format_export_text(
     prov = result.key_provenance
     lines.append(f"  key provenance    : supplied={prov.supplied} embedded={prov.embedded}")
     stale = result.pin_predates_successors
-    mark = _consequence_mark(result.verdict, stale)
+    mark = _consequence_mark(result.verdict, stale, result.uncomputable)
     lines.extend(_key_trust_lines(result.key_trust, mark))
     lines.append(
         "  agent signatures  : "

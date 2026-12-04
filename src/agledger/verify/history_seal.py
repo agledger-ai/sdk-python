@@ -83,6 +83,7 @@ from agledger.verify.verify_export import (
     _resolve_key_algorithm,  # pyright: ignore[reportPrivateUsage]
     _runtime_can_compute,  # pyright: ignore[reportPrivateUsage]
     _runtime_refused_key,  # pyright: ignore[reportPrivateUsage]
+    _signature_precheck,  # pyright: ignore[reportPrivateUsage]
     _unsupported_algorithm_clause,  # pyright: ignore[reportPrivateUsage]
     chain_row,
     js_text,
@@ -431,6 +432,19 @@ def judge_history_seal(seal: HistorySealInput | Mapping[str, Any], keys: KeyCach
             f"History seal {seal_id} is signed by {signing_key_id}, which is not an ML-DSA key; only an ML-DSA "
             f"signature seals what classical keys signed."
         )
+    # Checks that need no computation run before this host's capability or the
+    # key's undecided trust is asked, so they read the same on every host.
+    if algorithm.verifiable:
+        if sign1.alg is None or sign1.alg != _STATEMENT_COSE_ALG.get(algorithm.name):
+            return bad(
+                f"History seal {seal_id}'s protected-header alg is not the one key {signing_key_id} "
+                f"({algorithm.name}) signs under."
+            )
+        if _signature_precheck(algorithm, sign1.signature) is not None:
+            return bad(
+                f"History seal {seal_id}'s signature is not a signature under key {signing_key_id} "
+                f"({algorithm.name}): all zero, or not {algorithm.signature_length} bytes."
+            )
     # Inside the counterfactual rerun a check this host refused counts as
     # verified (see agledger.verify._host_refusal); everything else still runs.
     assumed = algorithm.verifiable and not _runtime_can_compute(algorithm) and host_refused(algorithm.name)
@@ -446,11 +460,6 @@ def judge_history_seal(seal: HistorySealInput | Mapping[str, Any], keys: KeyCach
             f"History seal {seal_id}'s key {signing_key_id} is not linked by any signed key statement to a pinned "
             f"trust anchor."
         )
-    if sign1.alg is None or sign1.alg != _STATEMENT_COSE_ALG.get(algorithm.name):
-        return bad(
-            f"History seal {seal_id}'s protected-header alg is not the one key {signing_key_id} "
-            f"({algorithm.name}) signs under."
-        )
     written_at: object = None if created_at is _ABSENT else created_at
     placed = place_in_key_window(signing_key_id, key, written_at, f"History seal {seal_id}")
     if placed.placement != "inside":
@@ -459,15 +468,8 @@ def judge_history_seal(seal: HistorySealInput | Mapping[str, Any], keys: KeyCach
             if placed.detail is not None
             else f"History seal {seal_id} was written outside key {signing_key_id}'s window."
         )
-    if (
-        len(sign1.signature) == 0
-        or all(b == 0 for b in sign1.signature)
-        or (
-            not assumed
-            and not verify_spki_signature(
-                key.spki_base64, _sig_structure(sign1.protected_bstr, sign1.payload_bstr), sign1.signature
-            )
-        )
+    if not assumed and not verify_spki_signature(
+        key.spki_base64, _sig_structure(sign1.protected_bstr, sign1.payload_bstr), sign1.signature
     ):
         return bad(f"History seal {seal_id}'s signature does not verify under key {signing_key_id}.")
     return verdict(

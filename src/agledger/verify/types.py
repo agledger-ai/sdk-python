@@ -467,15 +467,32 @@ class Uncomputable:
     """On an ``unverifiable`` result, the distinct failure codes other than
     ``CHAIN_UNSUPPORTED_ALGORITHM`` that follow from the checks this host
     refused (``KEY_CLOSURE_INVALID`` from a closure the walk could not reach,
-    for one). None of them is evidence of tampering. Empty on any other
-    verdict."""
+    for one). Empty on any other verdict."""
+    assumed: Literal["data", "data-and-key-statements"] | None = None
+    """On an ``unverifiable`` result, what the rerun behind it assumed
+    verified. ``data``: a trust anchor this host computes was given, so every
+    key was trusted through signatures this host computed, and only
+    signatures over data that this host refused were assumed.
+    ``data-and-key-statements``: no such anchor, so the key statements this
+    host could not check were assumed too, and the result is the same for an
+    artifact and a forgery of it; nothing about its keys was established
+    here. None on any other verdict."""
+    anchor_algorithms: list[str] = field(default_factory=list[str])
+    """With ``assumed`` ``data-and-key-statements``, the algorithms of the
+    trust anchors given that name a key here; empty when none was given or
+    none names a key here."""
 
     def to_json(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "count": self.count,
             "algorithms": [a.to_json() for a in self.algorithms],
             "consequences": list(self.consequences),
         }
+        if self.assumed is not None:
+            out["assumed"] = self.assumed
+            if self.assumed == "data-and-key-statements":
+                out["anchorAlgorithms"] = list(self.anchor_algorithms)
+        return out
 
 
 @dataclass

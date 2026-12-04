@@ -55,6 +55,7 @@ from agledger.verify.verify_export import (
     _resolve_key_algorithm,  # pyright: ignore[reportPrivateUsage]
     _runtime_can_compute,  # pyright: ignore[reportPrivateUsage]
     _runtime_refused_key,  # pyright: ignore[reportPrivateUsage]
+    _signature_precheck,  # pyright: ignore[reportPrivateUsage]
     _unsupported_algorithm_clause,  # pyright: ignore[reportPrivateUsage]
     _verify_signature_bytes,  # pyright: ignore[reportPrivateUsage]
     distrust_accounts,
@@ -219,13 +220,6 @@ def judge_batch_head(head: BatchHeadInput | Mapping[str, Any], keys: KeyCache) -
     def with_key(state: BatchHeadState, detail: str) -> BatchHeadVerdict:
         return replace(verdict(state, detail, payload), key_source=key.source)
 
-    if key.trust == "undecided":
-        return with_key(
-            "unsupported",
-            f"Batch head {head_id}'s key {signing_key_id} is linked to a pinned anchor only through a key statement "
-            f"signed under an algorithm this host cannot compute, and "
-            f"{_unsupported_algorithm_clause(signing_key_id, key.spki_base64)}",
-        )
     # A key whose bytes declare Ed25519 or ML-DSA and that this host refused to
     # load is a host refusal, as it is for an entry's key, not a malformed key.
     algorithm = _resolve_key_algorithm(key.spki_base64)
@@ -244,23 +238,44 @@ def judge_batch_head(head: BatchHeadInput | Mapping[str, Any], keys: KeyCache) -
             f"The key registry declares algorithm={key.algorithm} for key {signing_key_id}, but the key material "
             f"is {algorithm.name}.",
         )
-    # Before the alg label: a key this build or host cannot compute is not
-    # verified, and that is not tamper evidence, whatever label its head carries.
-    # Inside the counterfactual rerun a check this host refused counts as
-    # verified (see agledger.verify._host_refusal); everything else still runs.
-    assumed = algorithm.verifiable and not _runtime_can_compute(algorithm) and host_refused(algorithm.name)
-    if not algorithm.verifiable or (not _runtime_can_compute(algorithm) and not assumed):
+    # Before the alg label: a key this build cannot compute is not verified,
+    # and that is not tamper evidence, whatever label its head carries.
+    if not algorithm.verifiable:
         return with_key(
             "unsupported",
             f"Batch head {head_id}'s key {signing_key_id} "
             f"{_unsupported_algorithm_clause(signing_key_id, key.spki_base64)}",
         )
+    # Checks that need no computation run before this host's capability or the
+    # key's undecided trust is asked, so they read the same on every host.
     expected_alg = _STATEMENT_COSE_ALG.get(algorithm.name)
     if sign1.alg is None or expected_alg is None or sign1.alg != expected_alg:
         return with_key(
             "invalid",
             f"Batch head {head_id}'s protected-header alg is not the one key {signing_key_id} "
             f"({algorithm.name}) signs under.",
+        )
+    if _signature_precheck(algorithm, sign1.signature) is not None:
+        return with_key(
+            "invalid",
+            f"Batch head {head_id}'s signature is not a signature under key {signing_key_id} ({algorithm.name}): "
+            f"all zero, or not {algorithm.signature_length} bytes.",
+        )
+    if key.trust == "undecided":
+        return with_key(
+            "unsupported",
+            f"Batch head {head_id}'s key {signing_key_id} is linked to a pinned anchor only through a key statement "
+            f"signed under an algorithm this host cannot compute, and "
+            f"{_unsupported_algorithm_clause(signing_key_id, key.spki_base64)}",
+        )
+    # Inside the counterfactual rerun a check this host refused counts as
+    # verified (see agledger.verify._host_refusal); everything else still runs.
+    assumed = not _runtime_can_compute(algorithm) and host_refused(algorithm.name)
+    if not _runtime_can_compute(algorithm) and not assumed:
+        return with_key(
+            "unsupported",
+            f"Batch head {head_id}'s key {signing_key_id} "
+            f"{_unsupported_algorithm_clause(signing_key_id, key.spki_base64)}",
         )
     # The distrust entry accounts for a head its key signed before a trusted
     # key retired it; the signature below still has to verify.
@@ -283,19 +298,12 @@ def judge_batch_head(head: BatchHeadInput | Mapping[str, Any], keys: KeyCache) -
                 else f"Batch head {head_id} was written outside key {signing_key_id}'s window.",
             )
     public_key = None if assumed else keys.public_key(signing_key_id)
-    if (
-        len(sign1.signature) == 0
-        or all(b == 0 for b in sign1.signature)
-        or (
-            not assumed
-            and (
-                public_key is None
-                or _verify_signature_bytes(
-                    public_key, algorithm, _sig_structure(sign1.protected_bstr, sign1.payload_bstr), sign1.signature
-                )
-                != "ok"
-            )
+    if not assumed and (
+        public_key is None
+        or _verify_signature_bytes(
+            public_key, algorithm, _sig_structure(sign1.protected_bstr, sign1.payload_bstr), sign1.signature
         )
+        != "ok"
     ):
         return with_key("invalid", f"Batch head {head_id}'s signature does not verify under key {signing_key_id}.")
     if accounted:

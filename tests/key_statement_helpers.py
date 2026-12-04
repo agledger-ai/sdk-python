@@ -266,12 +266,14 @@ EXPORT_DIR = SERVER_3 / "export"
 
 
 def resigned_under(
-    key_of: TestKey | Callable[[int], TestKey], edit_statement: Callable[[int, dict[str, Any]], None] | None = None
+    key_of: TestKey | Callable[[int], TestKey],
+    edit_statement: Callable[[int, dict[str, Any]], None] | None = None,
+    base: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """valid.json with every entry re-signed under ``key_of`` (or the key it
-    gives for each entry's index), chain links intact. ``edit_statement``
-    edits each entry's signed statement first."""
-    exp: dict[str, Any] = json.loads((EXPORT_DIR / "valid.json").read_text())
+    """valid.json (or ``base``) with every entry re-signed under ``key_of``
+    (or the key it gives for each entry's index), chain links intact.
+    ``edit_statement`` edits each entry's signed statement first."""
+    exp: dict[str, Any] = base if base is not None else json.loads((EXPORT_DIR / "valid.json").read_text())
     prev: bytes | None = None
     for i, e in enumerate(exp["entries"]):
         x = key_of if isinstance(key_of, TestKey) else key_of(i)
@@ -283,9 +285,8 @@ def resigned_under(
             payload = cbor2.dumps(stmt, canonical=True)
         header: dict[int, Any] = cbor2.loads(protected)
         header[4] = bytes.fromhex(x.kid)
-        if x.alg in _ECDSA:
-            header[1] = _ECDSA[x.alg][0]
-        header[-65537] = {**header[-65537], 2: prev}
+        header[1] = _STATEMENT_ALG[x.alg]
+        header[-65537] = {**header[-65537], 1: e["chainPosition"], 2: prev}
         new_protected = cbor2.dumps(header, canonical=True)
         signature = raw_sign(x, cbor2.dumps(["Signature1", new_protected, b"", payload], canonical=True))
         env = cbor2.dumps(cbor2.CBORTag(18, [new_protected, {}, payload, signature]), canonical=True)

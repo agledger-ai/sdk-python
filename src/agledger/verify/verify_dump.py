@@ -48,6 +48,7 @@ from typing import Any, cast
 
 from agledger.verify._host_refusal import (
     assuming,
+    has_computable_anchor,
     holds_with_host_refusals_verified,
     recording_host_refusals,
 )
@@ -107,6 +108,7 @@ from agledger.verify.verify_export import (
     EntryVerificationResult,
     KeyCache,
     RegisteredKey,
+    _host_computes_key,  # pyright: ignore[reportPrivateUsage]
     _with_consequences,  # pyright: ignore[reportPrivateUsage]
     agent_jwk_thumbprint,
     agent_jwk_to_spki,
@@ -157,12 +159,12 @@ def _checkpoint_signature_outcome(
 ) -> str:
     """Resolve a checkpoint/STH signing key and verify its COSE_Sign1 signature,
     in the Server's order: a key the registry does not hold, then one nothing
-    anchors, then one only a signature this host cannot compute reaches.
+    anchors. A key only a signature this host cannot compute reaches is the
+    caller's to read, after the signature's own bytes and the key's window.
 
     Returns ``"ok"`` (nothing to verify, or verified), ``"missing-key"`` (the
     signing_key_id is not in the dumped registry), ``"unanchored"`` (a walk ran
-    and no signed statement links the key to a trust anchor), ``"undecided"``
-    (the key is reached only through a statement this host cannot compute),
+    and no signed statement links the key to a trust anchor),
     ``"unsupported"`` (the key's algorithm is beyond this build; an upgrade
     signal, never a pass), or ``"invalid"``. Fail-closed on every other non-ok outcome, including an
     all-zero signature on a checkpoint that CLAIMS a signing key: the Server
@@ -178,8 +180,6 @@ def _checkpoint_signature_outcome(
         return "missing-key"
     if entry.trust == "unanchored":
         return "unanchored"
-    if entry.trust == "undecided":
-        return "undecided"
     outcome = verify_cose_sign1(_envelope_bytes(cose_sign1_b64), entry)
     if outcome == "ok":
         return "ok"
@@ -785,29 +785,6 @@ def _verify_vault_checkpoints(
                     signing_key_id=_as_str(signing_key_id),
                 )
             )
-        elif sig == "undecided":
-            failures.append(
-                Failure(
-                    code="CHAIN_UNSUPPORTED_ALGORITHM",
-                    message=_undecided_message(f"{label} pos {position}", signing_key_id),
-                    scope_id=chain_key,
-                    position=_as_int(position),
-                    signing_key_id=_as_str(signing_key_id),
-                )
-            )
-        elif sig == "unsupported":
-            failures.append(
-                Failure(
-                    code="CHAIN_UNSUPPORTED_ALGORITHM",
-                    message=(
-                        f"{label} pos {position}: checkpoint signing key "
-                        f"commits to an algorithm this verifier build cannot compute"
-                    ),
-                    scope_id=chain_key,
-                    position=_as_int(position),
-                    signing_key_id=_as_str(signing_key_id),
-                )
-            )
         elif sig == "invalid":
             failures.append(
                 Failure(
@@ -822,10 +799,15 @@ def _verify_vault_checkpoints(
                 )
             )
         elif signing_key_id is not None:
+            # The signature's own bytes, then the key's window, and only then
+            # that this host could not establish the key or compute the
+            # signature: the checks that need no computation run whatever this
+            # host computes.
             kid = str(signing_key_id)
+            registered = cast("RegisteredKey", keys.entry(kid))
             window = _key_window_failure(
                 kid,
-                cast("RegisteredKey", keys.entry(kid)),
+                registered,
                 cp.get("created_at"),
                 "Checkpoint",
                 f"{label} pos {position}",
@@ -836,6 +818,29 @@ def _verify_vault_checkpoints(
                     Failure(
                         code=window[0],
                         message=window[1],
+                        scope_id=chain_key,
+                        position=_as_int(position),
+                        signing_key_id=kid,
+                    )
+                )
+            elif registered.trust == "undecided":
+                failures.append(
+                    Failure(
+                        code="CHAIN_UNSUPPORTED_ALGORITHM",
+                        message=_undecided_message(f"{label} pos {position}", signing_key_id),
+                        scope_id=chain_key,
+                        position=_as_int(position),
+                        signing_key_id=kid,
+                    )
+                )
+            elif sig == "unsupported":
+                failures.append(
+                    Failure(
+                        code="CHAIN_UNSUPPORTED_ALGORITHM",
+                        message=(
+                            f"{label} pos {position}: checkpoint signing key "
+                            f"commits to an algorithm this verifier build cannot compute"
+                        ),
                         scope_id=chain_key,
                         position=_as_int(position),
                         signing_key_id=kid,
@@ -1266,6 +1271,24 @@ def _check_leaf_signature(
             leaf_index=leaf_index,
             signing_key_id=kid,
         )
+    # Fail closed on ANY non-ok outcome; an all-zero signature under a real kid
+    # is a wiped signature, as the Server grades it. The signature's own
+    # bytes, then the key's window, and only then that this host could not
+    # establish the key or compute the signature.
+    outcome = verify_cose_sign1(envelope, key)
+    if outcome not in ("ok", "unsupported-key-algorithm"):
+        return Failure(
+            code="TENANT_READ_SIGNATURE_INVALID",
+            message=f"{at}: COSE_Sign1 signature does not verify ({outcome})",
+            scope_id=org_id,
+            leaf_index=leaf_index,
+            signing_key_id=kid,
+        )
+    window = _key_window_failure(
+        kid, key, leaf.get("read_at"), "Leaf", at, ("TENANT_READ_KEY_NOT_YET_ACTIVE", "TENANT_READ_KEY_EXPIRED")
+    )
+    if window is not None:
+        return Failure(code=window[0], message=window[1], scope_id=org_id, leaf_index=leaf_index, signing_key_id=kid)
     if key.trust == "undecided":
         return Failure(
             code="CHAIN_UNSUPPORTED_ALGORITHM",
@@ -1274,32 +1297,14 @@ def _check_leaf_signature(
             leaf_index=leaf_index,
             signing_key_id=kid,
         )
-    # Fail closed on ANY non-ok outcome; an all-zero signature under a real kid
-    # is a wiped signature, as the Server grades it.
-    outcome = verify_cose_sign1(envelope, key)
     if outcome == "ok":
-        window = _key_window_failure(
-            kid, key, leaf.get("read_at"), "Leaf", at, ("TENANT_READ_KEY_NOT_YET_ACTIVE", "TENANT_READ_KEY_EXPIRED")
-        )
-        if window is None:
-            return None
-        return Failure(
-            code=window[0], message=window[1], scope_id=org_id, leaf_index=leaf_index, signing_key_id=kid
-        )
-    if outcome == "unsupported-key-algorithm":
-        return Failure(
-            code="CHAIN_UNSUPPORTED_ALGORITHM",
-            message=(
-                f"{at}: this leaf's signature could NOT BE CHECKED. "
-                f"{describe_unsupported_algorithm(kid, key.spki_base64)}"
-            ),
-            scope_id=org_id,
-            leaf_index=leaf_index,
-            signing_key_id=kid,
-        )
+        return None
     return Failure(
-        code="TENANT_READ_SIGNATURE_INVALID",
-        message=f"{at}: COSE_Sign1 signature does not verify ({outcome})",
+        code="CHAIN_UNSUPPORTED_ALGORITHM",
+        message=(
+            f"{at}: this leaf's signature could NOT BE CHECKED. "
+            f"{describe_unsupported_algorithm(kid, key.spki_base64)}"
+        ),
         scope_id=org_id,
         leaf_index=leaf_index,
         signing_key_id=kid,
@@ -1535,29 +1540,6 @@ def _verify_one_org_admin_reads_log(
                     signing_key_id=_as_str(signing_key_id),
                 )
             )
-        elif sig == "undecided":
-            failures.append(
-                Failure(
-                    code="CHAIN_UNSUPPORTED_ALGORITHM",
-                    message=_undecided_message(f"Org {org_id}: checkpoint {cp.get('id')}", signing_key_id),
-                    scope_id=org_id,
-                    tree_size=tree_size,
-                    signing_key_id=_as_str(signing_key_id),
-                )
-            )
-        elif sig == "unsupported":
-            failures.append(
-                Failure(
-                    code="CHAIN_UNSUPPORTED_ALGORITHM",
-                    message=(
-                        f"Org {org_id}: checkpoint {cp.get('id')} signing key commits "
-                        f"to an algorithm this verifier build cannot compute"
-                    ),
-                    scope_id=org_id,
-                    tree_size=tree_size,
-                    signing_key_id=_as_str(signing_key_id),
-                )
-            )
         elif sig == "invalid":
             failures.append(
                 Failure(
@@ -1572,10 +1554,13 @@ def _verify_one_org_admin_reads_log(
                 )
             )
         elif signing_key_id is not None:
+            # As at the vault-checkpoint site: bytes, window, then what this
+            # host could not establish or compute.
             kid = str(signing_key_id)
+            registered = cast("RegisteredKey", keys.entry(kid))
             window = _key_window_failure(
                 kid,
-                cast("RegisteredKey", keys.entry(kid)),
+                registered,
                 cp.get("checkpoint_at"),
                 "Tree head",
                 f"Org {org_id}: checkpoint {cp.get('id')}",
@@ -1586,6 +1571,29 @@ def _verify_one_org_admin_reads_log(
                     Failure(
                         code=window[0],
                         message=window[1],
+                        scope_id=org_id,
+                        tree_size=tree_size,
+                        signing_key_id=kid,
+                    )
+                )
+            elif registered.trust == "undecided":
+                failures.append(
+                    Failure(
+                        code="CHAIN_UNSUPPORTED_ALGORITHM",
+                        message=_undecided_message(f"Org {org_id}: checkpoint {cp.get('id')}", signing_key_id),
+                        scope_id=org_id,
+                        tree_size=tree_size,
+                        signing_key_id=kid,
+                    )
+                )
+            elif sig == "unsupported":
+                failures.append(
+                    Failure(
+                        code="CHAIN_UNSUPPORTED_ALGORITHM",
+                        message=(
+                            f"Org {org_id}: checkpoint {cp.get('id')} signing key commits "
+                            f"to an algorithm this verifier build cannot compute"
+                        ),
                         scope_id=org_id,
                         tree_size=tree_size,
                         signing_key_id=kid,
@@ -1885,21 +1893,42 @@ def _verify_dump_run(
         [*(k.spki_base64 for _, k in keys.items()), *vault.agent_and_federation_keys],
         trust.statements.unverifiable if trust is not None else 0,
     )
+    # The rerun's own report, when it ran: on a failed dump its first break is
+    # one the host's refusals do not explain, by construction. A read log stops
+    # at its first leaf this host could not check, so the break behind it is
+    # reached only there.
+    rerun: list[VerifyReport] = []
+
     def passes_as_if_host_computed() -> bool:
-        return verify_dump(
+        report = verify_dump(
             dump,
             agent_keys=agent_keys,
             federation_keys=federation_keys,
             allow_after_retirement=allow_after_retirement,
             trust_anchors=trust_anchors,
             distrusted_keys=distrusted_keys,
-        ).ok
+        )
+        rerun.append(report)
+        return report.ok
 
+    # Under a pin this host can compute, a key is trusted only through
+    # signatures this host computed: the rerun assumes no key statement.
+    anchors = parse_trust_anchors(trust_anchors) if trust_anchors else None
+    anchor_keys = [k.spki_base64 for _, k in keys.items()]
+    statements_assumed = not has_computable_anchor(anchors, anchor_keys, _host_computes_key)
     unverifiable = is_unverifiable(
-        not failed, uncomputable, lambda: holds_with_host_refusals_verified(passes_as_if_host_computed)
+        not failed,
+        uncomputable,
+        lambda: holds_with_host_refusals_verified(passes_as_if_host_computed, statements=statements_assumed),
     )
     if unverifiable:
-        uncomputable = _with_consequences(uncomputable, failure_codes)
+        uncomputable = _with_consequences(
+            uncomputable,
+            failure_codes,
+            statements_assumed=statements_assumed,
+            anchors=anchors,
+            public_keys=anchor_keys,
+        )
     not_met = failed and not unverifiable and not assuming() and pin_not_met(not failed, key_trust, passes_unpinned)
     predates = (
         failed
@@ -1927,6 +1956,10 @@ def _verify_dump_run(
             signing_key_id=key_trust.findings[0].key_id,
         )
     )
+    def rerun_break() -> Failure | None:
+        b = rerun[0].broken_at if rerun else None
+        return b if b is not None and b.code != "CHAIN_UNSUPPORTED_ALGORITHM" else None
+
     broken_at = (
         None
         if not failed
@@ -1934,6 +1967,7 @@ def _verify_dump_run(
             vault.first_refutation
             or org_admin_reads.first_refutation
             or first_finding
+            or rerun_break()
             or vault.first_failure
             or org_admin_reads.first_failure
         )

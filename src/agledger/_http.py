@@ -16,7 +16,6 @@ import uuid
 from collections.abc import AsyncIterator, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from importlib.metadata import PackageNotFoundError, version as _pkg_version
 from typing import Any, cast
 
 import httpx
@@ -45,6 +44,7 @@ from agledger._errors import (
     StreamHeldBackError,
     UnprocessableError,
 )
+from agledger._version import SDK_VERSION
 
 # No default base URL. A placeholder resolved nowhere, so a client built
 # without one constructed fine and then failed every call against a host the
@@ -67,17 +67,6 @@ DEFAULT_MAX_PAGES = 100
 HELD_BACK_MAX_WAIT_SECONDS = 300
 HELD_BACK_MAX_PAGES = 20
 HELD_BACK_DEFAULT_WAIT_SECONDS = 5
-# Single source of truth for the SDK version: the installed package metadata
-# (pyproject `version`). Used in the User-Agent header and re-exported as
-# `agledger.__version__`, so neither can drift from the published distribution.
-def _resolve_sdk_version() -> str:
-    try:
-        return _pkg_version("agledger")
-    except PackageNotFoundError:  # pragma: no cover - source tree without install
-        return "0.0.0+unknown"
-
-
-SDK_VERSION = _resolve_sdk_version()
 
 # Aligned with TS SDK (http.ts:#DEFAULT_RETRY_STATUSES). 408 is excluded
 # because the API never emits it. A 409 is not retried by status: most are

@@ -1,15 +1,8 @@
 """AGLedger SDK: Accountability and audit infrastructure for agentic systems."""
 
-from agledger._client import AgledgerClient, AsyncAgledgerClient
-from agledger._credentials import (
-    AsyncBearerCredential,
-    AsyncBearerToken,
-    AsyncCredentialContext,
-    BearerCredential,
-    BearerToken,
-    BodySigner,
-    CredentialContext,
-)
+import importlib
+from typing import TYPE_CHECKING, Any
+
 from agledger._errors import (
     AgledgerError,
     APIConnectionError,
@@ -28,15 +21,7 @@ from agledger._errors import (
     StreamHeldBackError,
     UnprocessableError,
 )
-from agledger._http import SDK_VERSION, RateLimitInfo
-from agledger._oidc import (
-    AgentKeyAlgorithm,
-    AsyncOidcCertCredential,
-    OidcCertCredential,
-    OidcCertExchangeError,
-    async_oidc_cert_credential,
-    oidc_cert_credential,
-)
+from agledger._version import SDK_VERSION
 from agledger.record_lifecycle import (
     RECORD_TRANSITIONS,
     TERMINAL_STATUSES,
@@ -226,10 +211,67 @@ from agledger.types import (
     WebhookTestResult,
 )
 
-# Single source of truth lives in `_http.SDK_VERSION` (derived from installed
+if TYPE_CHECKING:
+    from agledger._client import AgledgerClient, AsyncAgledgerClient
+    from agledger._credentials import (
+        AsyncBearerCredential,
+        AsyncBearerToken,
+        AsyncCredentialContext,
+        BearerCredential,
+        BearerToken,
+        BodySigner,
+        CredentialContext,
+    )
+    from agledger._http import RateLimitInfo
+    from agledger._oidc import (
+        AgentKeyAlgorithm,
+        AsyncOidcCertCredential,
+        OidcCertCredential,
+        OidcCertExchangeError,
+        async_oidc_cert_credential,
+        oidc_cert_credential,
+    )
+
+# Single source of truth lives in `_version.SDK_VERSION` (derived from installed
 # package metadata), re-exported here so `agledger.__version__`, the User-Agent
 # header, and the published distribution can never drift apart.
 __version__ = SDK_VERSION
+
+# The HTTP client and what is built on it import httpx, which some hosts cannot
+# import (on a FIPS-only OpenSSL, httpx reaches for hashlib.md5 at import). They
+# load on first use (PEP 562), so the offline verifier imports none of them.
+_LAZY: dict[str, str] = {
+    "AgledgerClient": "agledger._client",
+    "AsyncAgledgerClient": "agledger._client",
+    "AsyncBearerCredential": "agledger._credentials",
+    "AsyncBearerToken": "agledger._credentials",
+    "AsyncCredentialContext": "agledger._credentials",
+    "BearerCredential": "agledger._credentials",
+    "BearerToken": "agledger._credentials",
+    "BodySigner": "agledger._credentials",
+    "CredentialContext": "agledger._credentials",
+    "RateLimitInfo": "agledger._http",
+    "AgentKeyAlgorithm": "agledger._oidc",
+    "AsyncOidcCertCredential": "agledger._oidc",
+    "OidcCertCredential": "agledger._oidc",
+    "OidcCertExchangeError": "agledger._oidc",
+    "async_oidc_cert_credential": "agledger._oidc",
+    "oidc_cert_credential": "agledger._oidc",
+}
+
+
+def __getattr__(name: str) -> Any:
+    module = _LAZY.get(name)
+    if module is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    value = getattr(importlib.import_module(module), name)
+    globals()[name] = value
+    return value
+
+
+def __dir__() -> list[str]:
+    return sorted({*globals(), *_LAZY})
+
 __all__ = [
     "RECORD_TRANSITIONS",
     "SCOPE_IMPLICATIONS",
