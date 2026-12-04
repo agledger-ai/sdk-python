@@ -1,5 +1,5 @@
 """NDJSON dump-directory loader. Reads the six expected files, and the two
-batch files when present, and returns a typed :class:`Dump`. A missing file raises :class:`DumpLoadError` rather than
+batch files and the two history-seal files when present, and returns a typed :class:`Dump`. A missing file raises :class:`DumpLoadError` rather than
 producing a silent empty array: a verifier that reports OK on a half-empty dump
 is the wrong default. Mirrors the TS ``loader.ts``.
 
@@ -44,6 +44,13 @@ BATCH_FILENAMES: dict[str, str] = {
     "batch_leaves": "vault_batch_leaves.ndjson",
 }
 
+#: The two files a Server writes once it has retired a classical key from a
+#: process that signs with ML-DSA, read when present.
+HISTORY_SEAL_FILENAMES: dict[str, str] = {
+    "history_seals": "vault_history_seals.ndjson",
+    "history_seal_leaves": "vault_history_seal_leaves.ndjson",
+}
+
 
 def _read_optional_ndjson(dump_dir: str, name: str) -> list[DumpRow]:
     """A file a dump may leave out, or no rows when the dump has none."""
@@ -74,7 +81,9 @@ def load_dump(dump_dir: str, filenames: dict[str, str] = DEFAULT_FILENAMES) -> D
     """Load a six-file NDJSON dump directory into a :class:`Dump`, with
     ``vault_batch_heads.ndjson`` and ``vault_batch_leaves.ndjson`` when the
     directory has them (``filenames`` may rename them under ``batch_heads``
-    and ``batch_leaves``).
+    and ``batch_leaves``), and likewise ``vault_history_seals.ndjson`` and
+    ``vault_history_seal_leaves.ndjson`` (``history_seals`` and
+    ``history_seal_leaves``).
 
     :raises DumpLoadError: if a required file is missing or a line is malformed.
     """
@@ -89,4 +98,10 @@ def load_dump(dump_dir: str, filenames: dict[str, str] = DEFAULT_FILENAMES) -> D
         key_statements=_read_ndjson(os.path.join(dump_dir, filenames["key_statements"])),
         batch_heads=_read_optional_ndjson(dump_dir, filenames.get("batch_heads", BATCH_FILENAMES["batch_heads"])),
         batch_leaves=_read_optional_ndjson(dump_dir, filenames.get("batch_leaves", BATCH_FILENAMES["batch_leaves"])),
+        history_seals=_read_optional_ndjson(
+            dump_dir, filenames.get("history_seals", HISTORY_SEAL_FILENAMES["history_seals"])
+        ),
+        history_seal_leaves=_read_optional_ndjson(
+            dump_dir, filenames.get("history_seal_leaves", HISTORY_SEAL_FILENAMES["history_seal_leaves"])
+        ),
     )

@@ -470,6 +470,69 @@ same way, and never chooses how the signature is checked. A key is matched to an
 entry only through the certificate thumbprint the entry signed, so a key for
 another certificate is simply never used.
 
+### History seal
+
+A Server that moves to ML-DSA keeps the records its Ed25519, ES256 or ES384
+keys signed. When it retires such a key from a process that signs with ML-DSA,
+it writes one history seal: an ML-DSA signature over an RFC 9162 Merkle root
+with one leaf per chain, each leaf that chain's tip at the retirement. The
+retirement waits out every write under the retired key first. The closure that
+retires the key names the seal (`history: {seal, root, treeSize}`), and the
+seal names the closure, both signed by one key.
+
+An export carries every seal in `exportMetadata.historySeals`, each with the
+record chain's inclusion proof. On a verification whose `trust_anchors` reach
+an ML-DSA key, `verify_export` holds every entry a classical key signed to the
+seal that covers that key:
+
+- the seal verifies under an anchored ML-DSA key inside its window, and it and
+  the closure name each other (`HISTORY_SEAL_INVALID` otherwise);
+- the chain's proof reaches the signed root, and the entry at the sealed
+  position is the one the leaf names (`HISTORY_SEAL_INVALID`);
+- the entry sits at or below the sealed position (`HISTORY_SEAL_EXCEEDED`);
+- the seal has a leaf for the chain (`HISTORY_SEAL_MISSING_CHAIN`).
+
+So the ML-DSA-signed root, through the hash chain below the sealed tip, is what
+vouches for those entries. A chain rewritten and re-signed under the classical
+key no longer matches the leaf.
+
+The seal that covers a key is its own. A key retired before any seal was
+written is held to the first seal written after its retirement, since every
+seal covers every chain's tip.
+
+```python
+result = verify_export(export_data, trust_anchors=["sha256:<the ML-DSA key>"])
+result.history_seal.to_json()  # {"sealed": 12, "unsealed": 0, "unsealedKeys": []}
+result.optional_checks["history_seal"]  # "applied"
+```
+
+A dump carries the seals in `vault_history_seals.ndjson` and their leaves in
+`vault_history_seal_leaves.ndjson`; `verify_dump` holds entries and vault
+checkpoints to them the same way, and reports `sealed_entries`,
+`unsealed_entries`, `unsealed_keys` and `history_seal_count` on `vault`.
+
+**Unsealed keys.** A classical key that no seal covers (it is still signing
+between the succession and its retirement, or the artifact carries no seal for
+it) leaves its entries valid and resting on their classical signatures alone.
+Such a result reads `unanchored`, never `trusted`, and
+`history_seal.unsealed_keys` names each key and what seals it: retire the key on
+the Server and take the export again.
+
+**Which pin.** An ML-DSA key is reached only through an ML-DSA signature. A
+succession from a classical key to an ML-DSA key is signed by both; the walk
+takes the ML-DSA key's half, which leads back to the classical key, and gives
+the classical key's half no power to admit the ML-DSA key. Pin the ML-DSA key:
+from it the walk reaches every key before it. A walk pinned to a classical key
+stops there, reads the entries under later ML-DSA keys as unanchored, and says
+which key to pin in `key_trust.notes`.
+
+A Server that signs with ES384 throughout (a FIPS host) writes no seal, and a
+verification that reaches no ML-DSA key is held to none.
+
+`plan_history_seals`, `judge_history_seal`, `resolve_history_seal_leaf` and
+`HistorySealCheck` are exported for a verifier that reads seals from another
+artifact.
+
 ### Anchoring keys
 
 A vault key the Server publishes comes from its database, and anything with
@@ -728,6 +791,15 @@ dump: the Server has not covered it yet, the report counts it as not yet
 covered (`report.vault.pending_entries`), and it is not counted as verified.
 Take the dump again to get its leaf. `report.vault.batched_entries` and
 `report.vault.batch_head_count` count the rest.
+
+A dump from a Server that has retired an Ed25519, ES256 or ES384 vault key from
+a process that signs with ML-DSA also carries `vault_history_seals.ndjson` and
+`vault_history_seal_leaves.ndjson`, read when present. With a pin that reaches
+an ML-DSA key, every entry and vault checkpoint such a key signed is held to the
+seal covering it (see "History seal" above), each chain under its own leaf. A
+key no seal covers leaves its entries valid and listed in
+`report.vault.unsealed_keys`, and the verdict is `unanchored`; leaving the two
+files out of a dump does the same, never a pass.
 
 A vault checkpoint, a read-log leaf and a read-log tree head whose signature
 verifies is held to the window of its key by the time its row was written

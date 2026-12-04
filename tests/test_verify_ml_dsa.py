@@ -109,13 +109,50 @@ def test_a_key_this_host_cannot_load_is_an_algorithm_gap_not_tamper(monkeypatch:
     assert verify_cose_sign1(env, truncated) == "invalid"
 
 
-def test_an_ed25519_key_hands_over_to_an_ml_dsa_65_key() -> None:
+def test_a_walk_pinned_to_the_ml_dsa_65_key_reaches_the_ed25519_key_through_its_own_half() -> None:
+    c, n = make_key(), make_key("ML-DSA-65")
+    genesis = statement("genesis", c, signers=[c], activated_at=T0)
+    succ = statement("succession", n, endorser=c, signers=[c, n], activated_at=T1)
+    trust = compute_key_trust(keys=[row(c, T0), row(n, T1)], statements=[genesis, succ], trust_anchors=[f"sha256:{n.digest}"])
+    assert sorted(trust.trusted) == sorted([c.digest, n.digest])
+    assert trust.findings == []
+    assert trust.notes == []
+
+
+def test_a_walk_pinned_to_the_ed25519_key_does_not_reach_the_ml_dsa_65_key() -> None:
+    # A classical signature admits no ML-DSA key.
     c, n = make_key(), make_key("ML-DSA-65")
     genesis = statement("genesis", c, signers=[c], activated_at=T0)
     succ = statement("succession", n, endorser=c, signers=[c, n], activated_at=T1)
     trust = compute_key_trust(keys=[row(c, T0), row(n, T1)], statements=[genesis, succ], trust_anchors=[f"sha256:{c.digest}"])
-    assert sorted(trust.trusted) == sorted([c.digest, n.digest])
+    assert list(trust.trusted) == [c.digest]
+    # An honest succession read from the wrong side: said, with the pin to use, and not a finding.
     assert trust.findings == []
+    assert len(trust.notes) == 1
+    assert f"Pin sha256:{n.digest} in trustAnchors" in trust.notes[0].detail
+
+
+def test_an_ml_dsa_key_admits_an_ml_dsa_key_and_a_classical_key_still_admits_a_classical_one() -> None:
+    a, b = make_key("ML-DSA-65"), make_key("ML-DSA-65")
+    pq = compute_key_trust(
+        keys=[row(a, T0), row(b, T1)],
+        statements=[
+            statement("genesis", a, signers=[a], activated_at=T0),
+            statement("succession", b, endorser=a, signers=[a, b], activated_at=T1),
+        ],
+        trust_anchors=[f"sha256:{a.digest}"],
+    )
+    assert sorted(pq.trusted) == sorted([a.digest, b.digest])
+    c, d = make_key(), make_key()
+    classical = compute_key_trust(
+        keys=[row(c, T0), row(d, T1)],
+        statements=[
+            statement("genesis", c, signers=[c], activated_at=T0),
+            statement("succession", d, endorser=c, signers=[c, d], activated_at=T1),
+        ],
+        trust_anchors=[f"sha256:{c.digest}"],
+    )
+    assert sorted(classical.trusted) == sorted([c.digest, d.digest])
 
 
 def test_an_ml_dsa_statement_signature_under_another_cose_alg_is_a_finding() -> None:

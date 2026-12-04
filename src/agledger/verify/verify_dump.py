@@ -47,12 +47,14 @@ from dataclasses import dataclass
 from typing import Any, cast
 
 from agledger.verify.dump_batches import DumpBatches, batch_chain_key
+from agledger.verify.dump_history_seals import DumpHistorySeals, seal_standing
 from agledger.verify.failures import FailureCode
 from agledger.verify.federation_wire import (
     FederationKeyRegistry,
     FederationWireCounts,
     build_federation_key_registry,
 )
+from agledger.verify.history_seal import HistorySealCheck
 from agledger.verify.issuer_continuity import IssuerContinuity
 from agledger.verify.key_statements import (
     DistrustedKey,
@@ -65,6 +67,7 @@ from agledger.verify.key_statements import (
     parse_trust_anchors,
     pin_not_met,
     report_key_trust,
+    sealed_verdict,
     settle_key_trust,
     trust_key_from_dump_row,
 )
@@ -75,7 +78,9 @@ from agledger.verify.types import (
     Dump,
     DumpRow,
     Failure,
+    HistorySealCounts,
     TenantAdminReadsReport,
+    UnsealedKey,
     VaultChainsReport,
     Verdict,
     VerifyReport,
@@ -88,6 +93,7 @@ from agledger.verify.types import (
 # org-read tree / verify_cose_sign1 primitives. Reused here verbatim: the dump
 # verifier adds only the dump-structural passes the per-entry walk does not model.
 from agledger.verify.verify_export import (
+    _UNDEFINED,  # pyright: ignore[reportPrivateUsage]
     DUMP_ROW,
     AgentSignatureCounts,
     CheckApplicability,
@@ -522,6 +528,7 @@ def _collect_chain_failures(
     wire_counts: FederationWireCounts | None = None,
     allow_after_retirement: bool = False,
     batches: DumpBatches | None = None,
+    seal_check: HistorySealCheck | None = None,
 ) -> list[EntryVerificationResult]:
     """Walk one chain group via the shared per-entry body, flatten any invalid
     entry into a Failure, and return each entry's result in chain order.
@@ -558,6 +565,8 @@ def _collect_chain_failures(
             result = check_sealed_federation_wire(
                 entry, result, federation_keys, wire_counts, applied, allow_after_retirement
             )
+        if seal_check is not None:
+            result = seal_check.check(row.signing_key_id, i + 1, result, applied)
         if result.accounted is not None and accounted is not None:
             chain, record_id, org_id = chain_of_scope(scope_id)
             accounted.append(
@@ -624,12 +633,23 @@ def _harvest_cert_keys(
     return added
 
 
+@dataclass(frozen=True)
+class _CheckpointSeals:
+    """What the checkpoint pass of one chain holds its checkpoints to: the
+    dump's seals, this chain's proofs, and where an unsealed key is listed."""
+
+    holder: DumpHistorySeals
+    proofs: Mapping[str, Mapping[str, Any] | None]
+    unsealed: Callable[[str, str], None]
+
+
 def _verify_vault_checkpoints(
     by_chain: dict[str, list[DumpRow]],
     checkpoints: list[DumpRow],
     keys: KeyCache,
     failures: list[Failure],
     accounted: list[AccountedEntry],
+    seals: _CheckpointSeals | None = None,
 ) -> bool:
     """Cross-check signed checkpoints against the live chain. A checkpoint
     outlives removed or rewritten chain entries, so a chain shorter than (or
@@ -812,6 +832,31 @@ def _verify_vault_checkpoints(
                         signing_key_id=kid,
                     )
                 )
+            elif seals is not None:
+                # A checkpoint a classical key signed is held to the history
+                # seal covering that key, as an entry is: at or below the
+                # sealed position.
+                standing = seal_standing(
+                    seals.holder.plan,
+                    kid,
+                    batch_chain_key(chain_key),
+                    seals.proofs,
+                    cast("int", position),
+                    lambda at: as_mapping(chain[at - 1]).get("payload_hash", _UNDEFINED) if 0 < at <= len(chain) else _UNDEFINED,
+                    "Checkpoint",
+                )
+                if standing is not None and standing.state == "unsealed":
+                    seals.unsealed(kid, standing.detail or "")
+                elif standing is not None and standing.state == "failed":
+                    failures.append(
+                        Failure(
+                            code=cast("FailureCode", standing.code),
+                            message=f"{label} pos {position}: {standing.detail}",
+                            scope_id=chain_key,
+                            position=_as_int(position),
+                            signing_key_id=kid,
+                        )
+                    )
     held = len(checkpoints) > len(set_aside)
     if not set_aside:
         return held
@@ -869,6 +914,7 @@ def verify_vault_chains(
     federation_keys: Mapping[str, str] | Sequence[Mapping[str, Any]] | None = None,
     allow_after_retirement: bool = False,
     batches: DumpBatches | None = None,
+    history_seals: DumpHistorySeals | None = None,
 ) -> VaultChainsReport:
     """Verify the audit_vault chains + checkpoint cross-check. Pass a prebuilt
     ``keys`` registry to share it (and its lazy key-DER cache) with the
@@ -876,6 +922,11 @@ def verify_vault_chains(
 
     ``batches`` carries the dump's batch heads and leaves, built with the same
     ``keys``; an entry with the batch marker is verified through them.
+
+    ``history_seals`` carries the dump's history seals and their leaves,
+    judged against the same ``keys`` and the walk that anchored them; on a
+    walk that reaches an ML-DSA key, every entry a classical key signed is
+    held to the seal covering that key.
 
     ``agent_keys`` are agent cert key JWKs, as on
     :func:`~agledger.verify.verify_export`; the dump does not carry them. Every
@@ -920,6 +971,7 @@ def verify_vault_chains(
             failures,
             optional_checks=optional_checks_report(set(), walked=keys is not None and keys.walked),
             batch_head_count=batches.head_count if batches is not None else 0,
+            history_seal_count=history_seals.seal_count if history_seals is not None else 0,
         )
 
     if keys is None:
@@ -927,6 +979,14 @@ def verify_vault_chains(
     if batches is None:
         batches = DumpBatches([], [], keys)
     dump_batches = batches
+    if history_seals is None:
+        history_seals = DumpHistorySeals([], [], keys, None)
+    dump_seals = history_seals
+    seal_counts = HistorySealCounts()
+
+    def unsealed_key(key_id: str, detail: str) -> None:
+        if not any(k.key_id == key_id for k in seal_counts.unsealed_keys):
+            seal_counts.unsealed_keys.append(UnsealedKey(key_id, detail))
     checkpoints_by_chain: dict[str, list[DumpRow]] = {}
     for cp in checkpoints:
         checkpoints_by_chain.setdefault(_checkpoint_chain_key(cp), []).append(cp)
@@ -948,6 +1008,10 @@ def verify_vault_chains(
             batched_entries=batched_entries,
             pending_entries=pending_entries,
             batch_head_count=dump_batches.head_count,
+            sealed_entries=seal_counts.sealed,
+            unsealed_entries=seal_counts.unsealed,
+            history_seal_count=dump_seals.seal_count,
+            unsealed_keys=list(seal_counts.unsealed_keys),
             optional_checks=optional_checks_report(
                 applied | ({"agent_signature"} if agent_check[0] == "applied" else set()),
                 walked=keys.walked,
@@ -978,6 +1042,10 @@ def verify_vault_chains(
         failures_before = len(failures)
         normalized = [_normalize_entry(e, chain_key, dump_batches) for e in rows]
         dump_batches.release(chain_key)
+        # A seal leaf hashes the chain's uuid, as a batch leaf does.
+        seal_proofs = dump_seals.proofs_for(chain_key)
+        seal_check = HistorySealCheck(dump_seals.plan, seal_proofs, batch_chain_key(chain_key), normalized, seal_counts)
+        dump_seals.release(chain_key)
         results = _collect_chain_failures(
             chain_key,
             normalized,
@@ -992,12 +1060,18 @@ def verify_vault_chains(
             wire_counts,
             allow_after_retirement,
             dump_batches,
+            seal_check,
         )
         signed_entries += sum(1 for r in results if r.signature == "ok")
         batched_entries += sum(1 for r in results if r.signature == "ok" and r.batched is True)
         pending_entries += sum(1 for r in results if r.signature == "pending")
         if _verify_vault_checkpoints(
-            {chain_key: rows}, checkpoints_by_chain.pop(chain_key, []), keys, failures, accounted_checkpoints
+            {chain_key: rows},
+            checkpoints_by_chain.pop(chain_key, []),
+            keys,
+            failures,
+            accounted_checkpoints,
+            _CheckpointSeals(dump_seals, seal_proofs, unsealed_key),
         ):
             checkpointed_chain_count += 1
         if len(failures) == failures_before:
@@ -1582,6 +1656,27 @@ def walk_dump_keys(
     ``trust_anchors``, on a key both pinned and distrusted (the Server refuses
     to start with that pair), and on a statement file the walk cannot order (rows with
     and without ``created_at``)."""
+    keys, report, _trust = _walk_dump_keys(
+        signing_keys, key_statements, trust_anchors=trust_anchors, distrusted_keys=distrusted_keys
+    )
+    return keys, report
+
+
+def _walk_dump_keys(
+    signing_keys: list[DumpRow],
+    key_statements: list[DumpRow],
+    *,
+    trust_anchors: str | Sequence[str] | None = None,
+    distrusted_keys: str | Sequence[str | DistrustedKey] | None = None,
+) -> tuple[KeyCache, KeyTrustReport, KeyTrust | None]:
+    """Build the dump's key registry and, given ``trust_anchors``, run the
+    key-statement walk over its statements in write order, marking each key
+    anchored, unanchored or undecided. Returns the registry both passes grade
+    against and the report of the walk. Raises ``TypeError`` on a malformed
+    anchor or distrusted key, on ``distrusted_keys`` without
+    ``trust_anchors``, on a key both pinned and distrusted (the Server refuses
+    to start with that pair), and on a statement file the walk cannot order (rows with
+    and without ``created_at``)."""
     check_key_options(trust_anchors, distrusted_keys)
     keys = _build_vault_key_registry(signing_keys)
     trust: KeyTrust | None = None
@@ -1604,7 +1699,7 @@ def walk_dump_keys(
             signing_since=earliest_key_activation([{"activatedAt": keys.signing_since}, *signed]),
             walked=True,
         )
-    return keys, report_key_trust(keys.trust_states(), trust, None)
+    return keys, report_key_trust(keys.trust_states(), trust, None), trust
 
 
 def check_key_options(
@@ -1695,7 +1790,7 @@ def verify_dump(
     # Build the signing-key registry once and share it across both passes; they
     # draw from the same keys and the same walk, so this also shares the lazy
     # key-DER cache.
-    keys, key_trust = walk_dump_keys(
+    keys, key_trust, trust = _walk_dump_keys(
         dump.signing_keys, dump.key_statements, trust_anchors=trust_anchors, distrusted_keys=distrusted_keys
     )
     vault = verify_vault_chains(
@@ -1707,6 +1802,7 @@ def verify_dump(
         federation_keys=federation_keys,
         allow_after_retirement=allow_after_retirement,
         batches=DumpBatches(dump.batch_heads, dump.batch_leaves, keys),
+        history_seals=DumpHistorySeals(dump.history_seals, dump.history_seal_leaves, keys, trust),
     )
     org_admin_reads = verify_org_admin_reads_chains(
         dump.org_admin_reads, dump.org_admin_reads_checkpoints, dump.signing_keys, keys
@@ -1727,9 +1823,10 @@ def verify_dump(
     verdict: Verdict = (
         ("unanchored" if pin_not_met(not failed, key_trust, passes_unpinned) else "failed")
         if failed
-        else "trusted"
-        if key_trust.status == "walked"
-        else "unanchored"
+        # Rows under a classical key no history seal covers rest on their
+        # classical signatures alone: never trusted. A key lands in
+        # unsealed_keys through an entry or a checkpoint it signed.
+        else sealed_verdict("trusted" if key_trust.status == "walked" else "unanchored", len(vault.unsealed_keys))
     )
     return VerifyReport(
         ok=not failed,

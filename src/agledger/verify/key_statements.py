@@ -334,6 +334,32 @@ class DistrustSpan:
     retired_at: str | None
 
 
+@dataclass(frozen=True)
+class ClosureHistory:
+    """The ``history`` member of a closure an ML-DSA key signs over a
+    classical subject: the history seal the same retirement wrote."""
+
+    seal: str
+    root: str
+    """The seal's signed root, lowercase hex."""
+    tree_size: int
+
+
+@dataclass(frozen=True)
+class CountedClosure:
+    """A closure the walk counts, signed by a key it trusts: what a history
+    seal is bound to. Mirrors verify-core ``CountedClosure``."""
+
+    digest: str
+    """SHA-256 (lowercase hex) of the closure's signed payload bytes."""
+    endorser_key_id: str
+    """The key that signed it."""
+    retired_at: str
+    """The retirement it signs for its subject."""
+    history: ClosureHistory | None
+    """The history seal it names, when it names one."""
+
+
 @dataclass
 class KeyTrust:
     """The walk's result. See :func:`compute_key_trust`."""
@@ -354,6 +380,9 @@ class KeyTrust:
     statements: KeyStatementCounts
     notes: list[KeyTrustNote] = field(default_factory=list[KeyTrustNote])
     """Non-fatal: see :class:`KeyTrustNote`."""
+    closures: dict[str, list[CountedClosure]] = field(default_factory=dict[str, list[CountedClosure]])
+    """Each key's counting closures signed by a trusted key, by the key's SPKI
+    digest: what a history seal is bound to."""
     accounted: list[KeyTrustNote] = field(default_factory=list[KeyTrustNote])
     """Non-fatal: statements of a dump that a ``distrusted_keys`` key signed,
     that count for nothing, and that were stored before a key the walk trusts
@@ -510,6 +539,17 @@ def settle_key_trust(report: KeyTrustReport, anchored_signatures: int) -> KeyTru
             "about who wrote it."
         ),
     )
+
+
+def sealed_verdict(
+    verdict: Literal["trusted", "unanchored", "failed"], unsealed: int
+) -> Literal["trusted", "unanchored", "failed"]:
+    """A verdict, given how the entries classical keys signed stand against the
+    history seals: ``trusted`` becomes ``unanchored`` when any such entry is
+    unsealed (``unsealed`` counts them), since it then rests on a classical
+    signature no ML-DSA key vouches for. Every other verdict is unchanged.
+    Mirrors verify-core ``sealedVerdict``."""
+    return "unanchored" if verdict == "trusted" and unsealed > 0 else verdict
 
 
 def pin_not_met(valid: bool, report: KeyTrustReport, passes_unpinned: Callable[[], bool]) -> bool:
@@ -907,6 +947,7 @@ class _Payload:
     endorser: _KeyRef | None
     iat: int
     forced: bool | None
+    history: ClosureHistory | None = None
 
 
 def _read_key_ref(v: object) -> _KeyRef | None:
@@ -980,6 +1021,26 @@ def _decode_payload(data: bytes) -> _Payload | None:
         if not isinstance(f, bool):
             return None
         forced = f
+    history: ClosureHistory | None = None
+    h = _get(r, "history")
+    if h is not _ABSENT:
+        if not isinstance(h, Mapping):
+            return None
+        hm = cast("Mapping[str, object]", h)
+        seal, root, tree_size = _get(hm, "seal"), _get(hm, "root"), _get(hm, "treeSize")
+        if (
+            typ != "closure"
+            or not isinstance(seal, str)
+            or not isinstance(root, bytes)
+            or len(root) != 32
+            or not isinstance(tree_size, int)
+            or isinstance(tree_size, bool)
+            or tree_size < 0
+            or tree_size > _MAX_SAFE_INTEGER
+            or len(hm) != 3
+        ):
+            return None
+        history = ClosureHistory(seal=seal, root=root.hex(), tree_size=tree_size)
     return _Payload(
         typ=typ,
         iss=iss,
@@ -994,7 +1055,20 @@ def _decode_payload(data: bytes) -> _Payload | None:
         endorser=endorser,
         iat=iat,
         forced=forced,
+        history=history,
     )
+
+
+def is_post_quantum_key(spki_base64: str) -> bool:
+    """Whether a key (base64 SPKI DER) is an ML-DSA key."""
+    # Imported here: verify_export imports this module.
+    from agledger.verify.verify_export import (
+        KeyAlgorithm,
+        _resolve_key_algorithm,  # pyright: ignore[reportPrivateUsage]
+    )
+
+    resolved = _resolve_key_algorithm(spki_base64)
+    return isinstance(resolved, KeyAlgorithm) and resolved.name.startswith("ML-DSA")
 
 
 def _sig_structure(protected_bstr: bytes, payload_bstr: bytes) -> bytes:
@@ -1479,14 +1553,30 @@ def compute_key_trust(
         if s.check.verdict == "valid" and activated_at.get(s.subject, signed) <= signed:
             activated_at[s.subject] = signed
 
+    # An ML-DSA key is reached only through an ML-DSA signature. A succession's
+    # forward edge is carried by the endorser's half and its edge back by the
+    # subject's half, so a classical endorser never admits an ML-DSA subject,
+    # while an ML-DSA subject still reaches its classical predecessor through
+    # its own half. What a classical key signs is forgeable by whoever breaks
+    # the classical algorithm; this keeps that from ever conferring trust on a
+    # key whose own signatures are not.
+    def post_quantum(digest: str) -> bool:
+        known = key_by_digest.get(digest)
+        return known is not None and is_post_quantum_key(known[0])
+
+    def carries(from_: str, to: str) -> bool:
+        return not post_quantum(to) or post_quantum(from_)
+
     def edges_of(s: _Statement) -> list[_Edge]:
         e = s.endorser
         if e is None or s.payload.typ != "succession":
             return []
-        return [
-            _Edge(e, s.subject, s, True),
-            _Edge(s.subject, e, s, admissions.get(s.subject) is s and s.subject not in admitted_twice),
-        ]
+        out: list[_Edge] = []
+        if carries(e, s.subject):
+            out.append(_Edge(e, s.subject, s, True))
+        if carries(s.subject, e):
+            out.append(_Edge(s.subject, e, s, admissions.get(s.subject) is s and s.subject not in admitted_twice))
+        return out
 
     edges = [edge for s in valid for edge in edges_of(s)]
 
@@ -1917,7 +2007,20 @@ def compute_key_trust(
                 )
             continue
         closed_subject = closed_at.get(s.subject)
-        if s.subject not in trusted and (e is None or e not in trusted):
+        if e is not None and e in trusted and s.subject not in trusted and not carries(e, s.subject):
+            # Not a finding: the Server wrote an honest succession. The walk was
+            # started from the wrong side of it.
+            notes.append(
+                KeyTrustNote(
+                    s.payload.subject.kid,
+                    s.check.id,
+                    f"{s.payload.subject.kid} is an {s.payload.subject.alg} key, and its succession from {by} is "
+                    f"signed on {by}'s side under a classical algorithm, which admits no ML-DSA key. Pin "
+                    f"sha256:{s.subject} in trustAnchors: from it the walk reaches {by} and the keys before it "
+                    f"through {s.payload.subject.kid}'s own signature.",
+                )
+            )
+        elif s.subject not in trusted and (e is None or e not in trusted):
             finding("KEY_STATEMENT_INVALID", s, f"a {s.payload.typ} that touches no anchored key")
         elif closed_subject is not None and s.at > closed_subject:
             finding("KEY_STATEMENT_INVALID", s, f"a {s.payload.typ} of a key stored after its closure; it admits nothing")
@@ -2172,8 +2275,24 @@ def compute_key_trust(
             )
         )
 
+    closures: dict[str, list[CountedClosure]] = {}
+    for subject, closure_list in closures_of.items():
+        kept_closures = [
+            CountedClosure(
+                digest=c.check.digest,
+                endorser_key_id=c.endorser[:16],
+                retired_at=c.payload.subject.retired_at or "",
+                history=c.payload.history,
+            )
+            for c in closure_list
+            if c.endorser is not None and c.endorser in trusted and c.check.digest is not None
+        ]
+        if kept_closures:
+            closures[subject] = kept_closures
+
     return KeyTrust(
         order=order,
+        closures=closures,
         anchors=[f"sha256:{d}" for d in anchor_digests],
         by_digest=by_digest,
         trusted=trusted,

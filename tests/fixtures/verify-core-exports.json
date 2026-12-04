@@ -1,5 +1,5 @@
 {
- "verifyCore": "2.3.0 @ 17709f42",
+ "verifyCore": "2.3.0 @ 9b240805",
  "runs": {
   "export/valid.json|keysFile": {
    "file": "export/valid.json",
@@ -56,6 +56,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -69,6 +70,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -156,6 +162,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -169,6 +176,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -260,6 +272,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -273,6 +286,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -362,6 +380,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -375,6 +394,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -466,6 +490,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -479,6 +504,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -568,6 +598,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -581,6 +612,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -672,6 +708,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -685,6 +722,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -774,6 +816,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -787,6 +830,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -878,6 +926,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -891,6 +940,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -980,6 +1034,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -993,6 +1048,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -1084,6 +1144,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -1097,6 +1158,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -1186,6 +1252,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -1199,6 +1266,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -1290,6 +1362,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -1303,6 +1376,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -1392,6 +1470,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -1405,6 +1484,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -1496,6 +1580,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -1509,6 +1594,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -1598,6 +1688,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -1611,6 +1702,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -1704,6 +1800,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -1717,6 +1814,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -1808,6 +1910,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -1821,6 +1924,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -1912,6 +2020,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -1925,6 +2034,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -2014,6 +2128,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -2027,6 +2142,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -2104,6 +2224,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "skipped_no_input",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -2117,6 +2238,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -2188,6 +2314,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "skipped_no_input",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -2201,6 +2328,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -2270,6 +2402,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "skipped_no_input",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -2283,6 +2416,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -2354,6 +2492,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "skipped_no_input",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -2367,6 +2506,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -2428,6 +2572,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -2441,6 +2586,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -2508,6 +2658,7 @@
      "key_anchoring": "not_checked",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -2521,6 +2672,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -2615,6 +2771,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -2628,6 +2785,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -2720,6 +2882,7 @@
      "key_anchoring": "not_checked",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -2733,6 +2896,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -2820,6 +2988,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -2833,6 +3002,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -2922,6 +3096,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -2935,6 +3110,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -3031,6 +3211,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -3044,6 +3225,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -3136,6 +3322,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -3149,6 +3336,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -3242,6 +3434,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -3255,6 +3448,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -3344,6 +3542,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -3357,6 +3556,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -3452,6 +3656,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -3465,6 +3670,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -3556,6 +3766,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -3569,6 +3780,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -3662,6 +3878,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -3675,6 +3892,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -3766,6 +3988,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -3779,6 +4002,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -3861,6 +4089,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -3874,6 +4103,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -3954,6 +4188,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -3967,6 +4202,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -4056,6 +4296,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -4069,6 +4310,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -4156,6 +4402,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -4169,6 +4416,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -4262,6 +4514,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -4275,6 +4528,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -4366,6 +4624,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -4379,6 +4638,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -4472,6 +4736,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -4485,6 +4750,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -4576,6 +4846,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -4589,6 +4860,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -4665,6 +4941,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -4678,6 +4955,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -4752,6 +5034,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -4765,6 +5048,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -4845,6 +5133,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -4858,6 +5147,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -4936,6 +5230,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -4949,6 +5244,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -5028,6 +5328,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -5041,6 +5342,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -5118,6 +5424,7 @@
      "key_anchoring": "not_checked",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -5131,6 +5438,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -5206,6 +5518,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -5219,6 +5532,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -5292,6 +5610,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -5305,6 +5624,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -5380,6 +5704,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -5393,6 +5718,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -5466,6 +5796,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -5479,6 +5810,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -5558,6 +5894,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -5571,6 +5908,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -5648,6 +5990,7 @@
      "key_anchoring": "not_checked",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -5661,6 +6004,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -5750,6 +6098,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -5763,6 +6112,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -5848,6 +6202,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -5861,6 +6216,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -5948,6 +6308,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -5961,6 +6322,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -6054,6 +6420,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -6067,6 +6434,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -6158,6 +6530,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -6171,6 +6544,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -6255,6 +6633,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -6268,6 +6647,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -6350,6 +6734,7 @@
      "key_anchoring": "not_checked",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -6363,6 +6748,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -6452,6 +6842,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -6465,6 +6856,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -6552,6 +6948,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -6565,6 +6962,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -6660,6 +7062,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -6673,6 +7076,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -6764,6 +7172,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -6777,6 +7186,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -6872,6 +7286,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -6885,6 +7300,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -6976,6 +7396,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -6989,6 +7410,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -7071,6 +7497,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -7084,6 +7511,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -7168,6 +7600,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -7181,6 +7614,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -7262,6 +7700,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -7275,6 +7714,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -7359,6 +7803,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -7372,6 +7817,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -7540,6 +7990,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -7553,6 +8004,11 @@
      "verified": 2,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -7721,6 +8177,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -7734,6 +8191,11 @@
      "verified": 1,
      "clientHashed": 0,
      "failed": 1
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -7902,6 +8364,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -7915,6 +8378,11 @@
      "verified": 1,
      "clientHashed": 0,
      "failed": 1
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -8083,6 +8551,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -8096,6 +8565,11 @@
      "verified": 2,
      "clientHashed": 0,
      "failed": 1
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -8264,6 +8738,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -8277,6 +8752,11 @@
      "verified": 1,
      "clientHashed": 0,
      "failed": 1
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -8443,6 +8923,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -8456,6 +8937,11 @@
      "verified": 1,
      "clientHashed": 0,
      "failed": 1
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -8552,6 +9038,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "applied",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "skipped_no_input"
@@ -8565,6 +9052,11 @@
      "verified": 0,
      "clientHashed": 1,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -8657,6 +9149,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -8670,6 +9163,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -8754,6 +9252,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -8767,6 +9266,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -8853,6 +9357,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -8866,6 +9371,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -8950,6 +9460,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -8963,6 +9474,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -9042,6 +9558,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -9055,6 +9572,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -9132,6 +9654,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -9145,6 +9668,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -9231,6 +9759,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -9244,6 +9773,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -9328,6 +9862,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -9341,6 +9876,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -9427,6 +9967,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -9440,6 +9981,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -9524,6 +10070,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -9537,6 +10084,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -9623,6 +10175,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -9636,6 +10189,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -9720,6 +10278,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -9733,6 +10292,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -9819,6 +10383,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -9832,6 +10397,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -9916,6 +10486,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -9929,6 +10500,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -10015,6 +10591,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -10028,6 +10605,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -10112,6 +10694,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -10125,6 +10708,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -10211,6 +10799,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -10224,6 +10813,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -10308,6 +10902,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -10321,6 +10916,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -10403,6 +11003,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -10416,6 +11017,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -10496,6 +11102,7 @@
      "key_anchoring": "applied",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "applied",
      "receipts": "skipped_no_input"
@@ -10509,6 +11116,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [],
     "checkpointEvidence": {
@@ -10595,6 +11207,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "applied"
@@ -10608,6 +11221,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -10694,6 +11312,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "applied"
@@ -10707,6 +11326,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -10789,6 +11413,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "applied"
@@ -10802,6 +11427,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -10888,6 +11518,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "applied"
@@ -10901,6 +11532,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -10987,6 +11623,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "applied"
@@ -11000,6 +11637,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -11086,6 +11728,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "applied"
@@ -11099,6 +11742,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",
@@ -11181,6 +11829,7 @@
      "key_anchoring": "skipped_no_input",
      "federation_wire": "skipped_no_input",
      "evidence_binding": "skipped_no_input",
+     "history_seal": "skipped_no_input",
      "entry_count": "applied",
      "checkpoint_evidence": "skipped_no_input",
      "receipts": "applied"
@@ -11194,6 +11843,11 @@
      "verified": 0,
      "clientHashed": 0,
      "failed": 0
+    },
+    "historySeal": {
+     "sealed": 0,
+     "unsealed": 0,
+     "unsealedKeys": []
     },
     "unsignedProjectionFields": [
      "actorDisplayName",

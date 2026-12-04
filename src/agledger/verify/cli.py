@@ -36,7 +36,7 @@ import re
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from agledger._http import SDK_VERSION
 from agledger.verify.failures import suggestion
@@ -49,7 +49,7 @@ from agledger.verify.key_statements import (
     parse_trust_anchors,
 )
 from agledger.verify.loader import DumpLoadError, load_dump
-from agledger.verify.types import AccountedEntry, VerifyReport
+from agledger.verify.types import AccountedEntry, UnsealedKey, VerifyReport
 from agledger.verify.verify_dump import verify_dump
 from agledger.verify.verify_export import (
     AgentSignatureCounts,
@@ -390,6 +390,17 @@ An entry signed that way is verified through its leaf and the signed head the
 leaf names. One written after the newest head has no leaf yet: it is reported
 as not yet covered, and is not counted as verified.
 
+A dump from a Server that has retired an Ed25519, ES256 or ES384 vault key
+from a process that signs with ML-DSA also carries, and the verifier reads
+when present:
+  vault_history_seals.ndjson
+  vault_history_seal_leaves.ndjson
+With a --trust-anchor that reaches an ML-DSA key (pin the newest ML-DSA key),
+every entry and checkpoint such a key signed is held to the seal an ML-DSA key
+signed at its retirement: at or below its chain's sealed tip, and the sealed
+tip is the entry the chain holds. A key no seal covers leaves its entries
+valid but unsealed, and the verdict reads VERIFIED, NOT ANCHORED.
+
 Exit codes:
   0  verified, no failures (read the verdict: trusted with a --trust-anchor,
      unanchored without one)
@@ -397,7 +408,8 @@ Exit codes:
   2  could NOT verify (input missing, unreadable, or malformed; no verdict)
   3  NOT ANCHORED: a --trust-anchor was given and nothing anchored to it
      (nothing fails without the pin, but the pin was not met: an artifact
-     from another Server, or a forged one carrying its own keys, ends here)
+     from another Server, or a forged one carrying its own keys, ends here),
+     or entries rest on an Ed25519, ES256 or ES384 key no history seal covers
 
 Codes 1 and 2 mean opposite things. Treat only 1 as evidence of tampering.
 """
@@ -660,6 +672,65 @@ def _batched_summary(batch_head_count: int, batched_entries: int, pending_entrie
     )
 
 
+def _unsealed_key_line(key: UnsealedKey, indent: str, artifact: Literal["dump", "export"]) -> str:
+    """What would seal a key, when the verifier's detail does not already say it."""
+    nxt = (
+        ""
+        if "Retire it" in key.detail
+        else " If the Server wrote a seal at or after that retirement, take the dump again with "
+        "vault_history_seals.ndjson and vault_history_seal_leaves.ndjson."
+        if artifact == "dump"
+        else " If the Server wrote a seal at or after that retirement, take the export again from a Server that "
+        "lists it in exportMetadata.historySeals."
+    )
+    # The detail words its next step for an export; a dump is taken again the same way.
+    detail = key.detail.replace("take the export again", "take the dump again", 1) if artifact == "dump" else key.detail
+    return f"{indent}unsealed key {key.key_id}: {detail}{nxt}"
+
+
+def _history_seal_summary(
+    sealed: int,
+    unsealed: int,
+    unsealed_key_count: int,
+    seal_count: int | None,
+    check: str,
+    key_trust: KeyTrustReport,
+    failed: bool,
+) -> str | None:
+    """The history-seal line: how the entries an Ed25519, ES256 or ES384 key
+    signed stand against the seals an ML-DSA key signed. ``seal_count`` is
+    ``None`` on an export, which does not count its seals apart from its
+    proofs."""
+    seals = "" if seal_count is None else f" seals={seal_count}"
+    if check != "applied":
+        if seal_count is None or seal_count == 0:
+            return None
+        return (
+            f"{seals.strip()} (not checked: no --trust-anchor was given; pin an ML-DSA vault key to hold entries to them)"
+            if key_trust.status == "no_anchor"
+            else f"{seals.strip()} (no entry was held to one: the --trust-anchor reaches no ML-DSA key, or no entry "
+            "here is signed by a key a seal covers)"
+        )
+    base = f"sealed={sealed} unsealed={unsealed}{seals}{_COUNTED_ON_SOUND_ENTRIES if failed else ''}"
+    parts: list[str] = []
+    keys = "a key" if unsealed_key_count == 1 else f"{unsealed_key_count} keys"
+    if sealed > 0:
+        parts.append(
+            f"{sealed} signed by an Ed25519, ES256 or ES384 key, each at or below its chain's tip in the history "
+            "seal an ML-DSA key signed at that key's retirement"
+        )
+    if unsealed > 0:
+        parts.append(
+            f"{unsealed} signed by {keys} no seal covers, resting on that classical signature alone and NOT "
+            "vouched for by an ML-DSA key: see below"
+        )
+    elif unsealed_key_count > 0:
+        parts.append(f"a checkpoint is signed by {keys} no seal covers: see below")
+    if not parts:
+        return f"{base} (none among them)" if failed else base
+    return f"{base} ({'; '.join(parts)})"
+
+
 def _export_batched_suffix(batched: int, pending: int) -> str:
     """What an export's coverage line adds on a Server that signs in batches."""
     if batched == 0 and pending == 0:
@@ -752,7 +823,13 @@ def _agent_signature_summary(
     return f"{base} (NOT checked: pass --agent-keys with the agent cert keys to re-verify them)"
 
 
-def headline(verdict: str, kind: str, key_trust: KeyTrustReport | None = None, valid: bool = True) -> list[str]:
+def headline(
+    verdict: str,
+    kind: str,
+    key_trust: KeyTrustReport | None = None,
+    valid: bool = True,
+    unsealed_key_count: int = 0,
+) -> list[str]:
     """The headline and the lines saying what it means, as ``@agledger/verify``
     prints them. ``unanchored`` gets its own words so that a run which found
     nothing wrong but anchored nothing can never be read, or grepped, as a
@@ -776,6 +853,19 @@ def headline(verdict: str, kind: str, key_trust: KeyTrustReport | None = None, v
             "  reads as unanchored. Without the pin, nothing fails: this is the result for an artifact",
             "  from another Server than the one pinned, and equally for one re-signed wholesale under",
             "  keys of its own. NOT a trusted verdict. Check that the pin is this Server's vault key.",
+        ]
+    if unsealed_key_count > 0:
+        keys = (
+            "an Ed25519, ES256 or ES384 key"
+            if unsealed_key_count == 1
+            else f"{unsealed_key_count} Ed25519, ES256 or ES384 keys"
+        )
+        return [
+            f"[VERIFIED, NOT ANCHORED] AGLedger offline verification ({kind})",
+            "  Nothing failed, but this is NOT a trusted verdict: the --trust-anchor reaches an ML-DSA key,",
+            f"  and rows here are signed by {keys} that no history seal",
+            "  covers, so they rest on their classical signatures alone. Each such key is listed under",
+            '  "history seal" below, with what seals it.',
         ]
     if key_trust is not None and key_trust.status == "no_anchored_signature":
         return [
@@ -850,7 +940,10 @@ def _chain_name(a: AccountedEntry) -> str:
 def _format_dump_text(
     report: VerifyReport, keys_given: bool = False, federation_keys_given: bool = False
 ) -> str:
-    lines: list[str] = [*headline(report.verdict, "dump", report.key_trust, report.ok), ""]
+    lines: list[str] = [
+        *headline(report.verdict, "dump", report.key_trust, report.ok, len(report.vault.unsealed_keys)),
+        "",
+    ]
     lines.extend(_key_trust_lines(report.key_trust))
     lines.append("")
     lines.append("audit_vault chain")
@@ -871,6 +964,18 @@ def _format_dump_text(
         lines.append(
             f"  batched     : {_batched_summary(v.batch_head_count, v.batched_entries, v.pending_entries)}"
         )
+    seal_line = _history_seal_summary(
+        v.sealed_entries,
+        v.unsealed_entries,
+        len(v.unsealed_keys),
+        v.history_seal_count,
+        v.optional_checks.get("history_seal", "skipped_no_input"),
+        report.key_trust,
+        bool(v.failures),
+    )
+    if seal_line is not None:
+        lines.append(f"  history seal: {seal_line}")
+    lines.extend(_unsealed_key_line(k, "    ", "dump") for k in v.unsealed_keys)
     lines.append(f"  failures    : {len(report.vault.failures)}")
     for f in report.vault.failures:
         lines.append(f"    [{f.code}] {f.message}")
@@ -961,6 +1066,7 @@ def _export_to_json(result: VerifyExportResult) -> dict[str, Any]:
             "clientHashed": result.evidence_binding.client_hashed,
             "failed": result.evidence_binding.failed,
         },
+        "historySeal": result.history_seal.to_json(),
         "unsignedProjectionFields": list(result.unsigned_projection_fields),
         "entryCount": {
             "expectedEntries": result.entry_count.expected_entries,
@@ -1002,7 +1108,12 @@ def _format_export_text(
     federation_keys_given: bool = False,
     expected_entry_count: int | None = None,
 ) -> str:
-    lines: list[str] = [*headline(result.verdict, "audit-export", result.key_trust, result.valid), ""]
+    lines: list[str] = [
+        *headline(
+            result.verdict, "audit-export", result.key_trust, result.valid, len(result.history_seal.unsealed_keys)
+        ),
+        "",
+    ]
     lines.append(f"  record            : {result.record_id}")
     lines.append(
         f"  entries           : {result.verified_entries}/{result.total_entries} verified"
@@ -1027,6 +1138,19 @@ def _format_export_text(
         f"{_federation_wire_summary(result.federation_wire.present, result.federation_wire.verified, result.federation_wire.failed, federation_keys_given, result.federation_wire.after_retirement, run_failed=not result.valid)}"
     )
     lines.append(f"  evidence bodies   : {_evidence_binding_summary(result.evidence_binding, run_failed=not result.valid)}")
+    hs = result.history_seal
+    seal_line = _history_seal_summary(
+        hs.sealed,
+        hs.unsealed,
+        len(hs.unsealed_keys),
+        None,
+        result.optional_checks.get("history_seal", "skipped_no_input"),
+        result.key_trust,
+        not result.valid,
+    )
+    if seal_line is not None:
+        lines.append(f"  history seal      : {seal_line}")
+    lines.extend(_unsealed_key_line(k, "    ", "export") for k in hs.unsealed_keys)
     if result.broken_at is not None:
         lines.append(
             f"  broken at pos {result.broken_at.position}: [{result.broken_at.code}] "
@@ -1201,6 +1325,9 @@ def _dump_report_with_flags(report: VerifyReport) -> VerifyReport:
             accounted_checkpoints=[
                 dataclasses.replace(a, detail=_flag_wording(a.detail))
                 for a in report.vault.accounted_checkpoints
+            ],
+            unsealed_keys=[
+                dataclasses.replace(k, detail=_flag_wording(k.detail)) for k in report.vault.unsealed_keys
             ],
         ),
         org_admin_reads=dataclasses.replace(

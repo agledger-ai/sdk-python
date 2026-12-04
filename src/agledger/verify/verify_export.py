@@ -89,10 +89,14 @@ from agledger.verify.key_statements import (
     pin_not_met,
     report_key_trust,
     rfc3339_ms,
+    sealed_verdict,
     settle_key_trust,
     spki_sha256,
 )
-from agledger.verify.types import AgentSignatureCounts as AgentSignatureCounts
+from agledger.verify.types import (
+    AgentSignatureCounts as AgentSignatureCounts,
+    HistorySealCounts as HistorySealCounts,
+)
 
 try:
     import cbor2 as _cbor2
@@ -373,6 +377,11 @@ class EntryVerificationResult:
     #: True on an entry signed through a batch head rather than by its own
     #: signature (signature ``ok``), or waiting for one (``pending``).
     batched: bool | None = None
+    #: On an entry an Ed25519, ES256 or ES384 key signed, when the walk trusts
+    #: an ML-DSA key: ``sealed`` when it sits at or below its chain's leaf in
+    #: the history seal covering that key, ``unsealed`` when no seal covers the
+    #: key. An unsealed entry is valid and rests on its classical signature alone.
+    history_seal: Literal["sealed", "unsealed"] | None = None
 
 
 @dataclass
@@ -439,6 +448,7 @@ OPTIONAL_CHECKS = (
     "key_anchoring",
     "federation_wire",
     "evidence_binding",
+    "history_seal",
 )
 _NO_OPTIONAL_CHECKS: dict[str, CheckApplicability] = dict.fromkeys(OPTIONAL_CHECKS, "skipped_no_input")
 
@@ -535,6 +545,12 @@ class VerifyExportResult:
     #: their entry signs. A body that does not hash to it fails
     #: ``CHAIN_EVIDENCE_BINDING_MISMATCH``. See :class:`EvidenceBindingCounts`.
     evidence_binding: EvidenceBindingCounts = field(default_factory=EvidenceBindingCounts)
+    #: How entries an Ed25519, ES256 or ES384 key signed stand against the
+    #: export's history seals. ``unsealed`` entries are valid and rest on their
+    #: classical signature alone; a result that carries any reads
+    #: ``unanchored``, never ``trusted``, and ``unsealed_keys`` says what would
+    #: seal each key. Mirrors ``historySeal`` in ``@agledger/verify-core``.
+    history_seal: HistorySealCounts = field(default_factory=HistorySealCounts)
     #: ``applied`` only when ``agent_keys`` supplied the cert key for at least
     #: one Server-validated agent signature on the chain. Mirrors
     #: ``optionalChecks.agent_signature`` in ``@agledger/verify-core``.
@@ -602,7 +618,9 @@ class VerifyExportResult:
         against another Server's pin."""
         if not self.valid:
             return "unanchored" if self.pin_not_met else "failed"
-        return "trusted" if self.key_trust.status == "walked" else "unanchored"
+        return sealed_verdict(
+            "trusted" if self.key_trust.status == "walked" else "unanchored", self.history_seal.unsealed
+        )
 
 
 def verify_export(
@@ -874,6 +892,28 @@ def verify_export(
     batch_pending_since = None if grace_start is None or grace_start < _YEAR_ZERO_MS else _iso_of_ms(grace_start)
     batch_chain_key: object = meta["recordId"] if "recordId" in meta else _UNDEFINED
 
+    # History seals: what an ML-DSA key signed over everything the classical
+    # keys before it wrote. Judged against the walk; with no walk, or a walk
+    # that trusts no ML-DSA key, no entry is held to one.
+    from agledger.verify.history_seal import HistorySealCheck, plan_history_seals
+
+    raw_seals: object = meta.get("historySeals")
+    seal_rows = (
+        [cast("Mapping[str, Any]", r) for r in cast("list[object]", raw_seals) if isinstance(r, Mapping)]
+        if isinstance(raw_seals, list)
+        else []
+    )
+    history_seals = plan_history_seals(seal_rows, registry, trust)
+    history_seal_proofs: dict[str, Mapping[str, Any] | None] = {}
+    for seal_row in seal_rows:
+        seal_id: object = seal_row.get("id")
+        if not isinstance(seal_id, str):
+            continue
+        proof: object = seal_row.get("proof")
+        history_seal_proofs[seal_id.lower()] = cast("Mapping[str, Any]", proof) if isinstance(proof, Mapping) else None
+    seal_counts = HistorySealCounts()
+    seal_check = HistorySealCheck(history_seals, history_seal_proofs, batch_chain_key, sorted_entries, seal_counts)
+
     entry_results: list[EntryVerificationResult] = []
     provenance = KeyProvenance()
     agent_counts = AgentSignatureCounts()
@@ -927,6 +967,7 @@ def verify_export(
             )
         if result.valid:
             result = check_inlined_evidence(entry, result, evidence_counts, applied)
+        result = seal_check.check(row.signing_key_id, i + 1, result, applied)
         entry_results.append(result)
         if result.valid:
             # A batched entry no head covers yet passed every check but is not
@@ -1011,6 +1052,7 @@ def verify_export(
         agent_signatures=agent_counts,
         federation_wire=wire_counts,
         evidence_binding=evidence_counts,
+        history_seal=seal_counts,
         agent_signature_check=agent_check[0],
         optional_checks=checks,
         key_trust=key_trust,

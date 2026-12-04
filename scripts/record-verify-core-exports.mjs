@@ -39,6 +39,7 @@ function project(r) {
     optionalChecks: r.optionalChecks,
     agentSignatures: r.agentSignatures,
     evidenceBinding: r.evidenceBinding,
+    historySeal: r.historySeal,
     unsignedProjectionFields: r.unsignedProjectionFields,
     checkpointEvidence: r.checkpointEvidence,
     receipts: r.receipts,

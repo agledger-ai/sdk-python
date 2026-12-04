@@ -41,6 +41,11 @@ class Dump:
     every entry itself."""
     batch_leaves: list[DumpRow] = field(default_factory=list[DumpRow])
     """``vault_batch_leaves.ndjson``: one row per batched entry in the dump."""
+    history_seals: list[DumpRow] = field(default_factory=list[DumpRow])
+    """``vault_history_seals.ndjson``: one row per history seal; empty on a
+    dump from a Server that never retired a classical key from an ML-DSA one."""
+    history_seal_leaves: list[DumpRow] = field(default_factory=list[DumpRow])
+    """``vault_history_seal_leaves.ndjson``: one row per seal per chain in the dump."""
 
 
 @dataclass
@@ -164,6 +169,40 @@ class AgentSignatureCounts:
     verified: int = 0
 
 
+@dataclass(frozen=True)
+class UnsealedKey:
+    """A classical key no history seal covers, with what would seal it."""
+
+    key_id: str
+    detail: str
+
+    def to_json(self) -> dict[str, Any]:
+        return {"keyId": self.key_id, "detail": self.detail}
+
+
+@dataclass
+class HistorySealCounts:
+    """How the entries classical keys signed stand against the artifact's
+    history seals; all zero when no seal policy applies. ``unsealed`` entries
+    are valid and rest on their classical signature alone; a result that
+    carries any reads ``unanchored``, never ``trusted``. Mirrors
+    ``HistorySealCounts`` in ``@agledger/verify-core``."""
+
+    sealed: int = 0
+    """Entries at or below their chain's leaf in the seal covering their key."""
+    unsealed: int = 0
+    """Valid entries under a classical key that no seal covers."""
+    unsealed_keys: list[UnsealedKey] = field(default_factory=list[UnsealedKey])
+    """Each such key, once, with what would seal it."""
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "sealed": self.sealed,
+            "unsealed": self.unsealed,
+            "unsealedKeys": [k.to_json() for k in self.unsealed_keys],
+        }
+
+
 @dataclass
 class VaultChainsReport:
     record_count: int = 0
@@ -220,6 +259,20 @@ class VaultChainsReport:
     ``signed_entries``; a dump taken again later carries their leaves."""
     batch_head_count: int = 0
     """Rows in ``vault_batch_heads.ndjson``."""
+    sealed_entries: int = 0
+    """Entries a classical key signed that sit at or below their chain's leaf
+    in the history seal covering that key. Zero when the walk reaches no
+    ML-DSA key: no seal policy applies."""
+    unsealed_entries: int = 0
+    """Valid entries under a classical key no history seal covers. They rest
+    on their classical signatures alone, so a report with any never reads
+    ``trusted``."""
+    history_seal_count: int = 0
+    """Rows in ``vault_history_seals.ndjson``."""
+    unsealed_keys: list[UnsealedKey] = field(default_factory=list[UnsealedKey])
+    """Each classical key no seal covers, once, with what would seal it. A key
+    lands here through an entry or a vault checkpoint it signed, and a report
+    with any never reads ``trusted``."""
     optional_checks: dict[str, Literal["applied", "skipped_no_input", "not_checked"]] = field(
         default_factory=lambda: dict.fromkeys(
             (
@@ -231,6 +284,7 @@ class VaultChainsReport:
                 "key_anchoring",
                 "federation_wire",
                 "evidence_binding",
+                "history_seal",
             ),
             "skipped_no_input",
         )
@@ -282,6 +336,10 @@ class VaultChainsReport:
             "batchedEntries": self.batched_entries,
             "pendingEntries": self.pending_entries,
             "batchHeadCount": self.batch_head_count,
+            "sealedEntries": self.sealed_entries,
+            "unsealedEntries": self.unsealed_entries,
+            "unsealedKeys": [k.to_json() for k in self.unsealed_keys],
+            "historySealCount": self.history_seal_count,
         }
 
 

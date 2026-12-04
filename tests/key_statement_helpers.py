@@ -9,6 +9,7 @@ import base64
 import hashlib
 import json
 import os
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -245,13 +246,20 @@ def as_document(statements: list[Stored]) -> list[KeyStatementInput]:
 EXPORT_DIR = Path(__file__).resolve().parents[1] / "testdata" / "conformance" / "export"
 
 
-def resigned_under(x: TestKey) -> dict[str, Any]:
-    """valid.json with every entry re-signed under ``x``, chain links intact."""
+def resigned_under(
+    x: TestKey, edit_statement: Callable[[int, dict[str, Any]], None] | None = None
+) -> dict[str, Any]:
+    """valid.json with every entry re-signed under ``x``, chain links intact.
+    ``edit_statement`` edits each entry's signed statement first."""
     exp: dict[str, Any] = json.loads((EXPORT_DIR / "valid.json").read_text())
     prev: bytes | None = None
-    for e in exp["entries"]:
+    for i, e in enumerate(exp["entries"]):
         tagged: Any = cbor2.loads(base64.b64decode(e["integrity"]["coseSign1"]))
         protected, _unprotected, payload, _sig = tagged.value
+        if edit_statement is not None:
+            stmt: dict[str, Any] = cbor2.loads(payload)
+            edit_statement(i, stmt)
+            payload = cbor2.dumps(stmt, canonical=True)
         header: dict[int, Any] = cbor2.loads(protected)
         header[4] = bytes.fromhex(x.kid)
         header[-65537] = {**header[-65537], 2: prev}
