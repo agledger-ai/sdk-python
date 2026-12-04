@@ -902,6 +902,21 @@ def test_a_signed_checkpoint_at_the_last_position_holds_the_chain_there() -> Non
     assert "whole through position 3" in held.detail
 
 
+def test_the_typed_rows_audit_vault_checkpoints_list_returns_hold_the_chain_as_the_raw_json_does() -> None:
+    # client.audit.vault_checkpoints.list() returns its page with each row a
+    # VaultCheckpoint model; the walk reads it under its wire names.
+    from agledger.types import VaultCheckpoint
+
+    row = listed_row(spec(position=3, tip=_tip(3)))
+    typed = [{"data": [VaultCheckpoint.model_validate(row)]}]
+    r = verify_bulk_export([page(record_rows())], checkpoints=typed, **ED_PIN)
+    assert r.verdict == "trusted"
+    assert (r.chains[0].held_to.position, r.chains[0].held_to.by) == (3, "signed_checkpoint")
+    tampered = [{"data": [VaultCheckpoint.model_validate({**row, "payloadHash": "ab" * 32})]}]
+    failed = verify_bulk_export([page(record_rows())], checkpoints=tampered, **ED_PIN)
+    assert failed.broken_at is not None and failed.broken_at.code == "CHECKPOINT_CLAIM_MISMATCH"
+
+
 def test_a_checkpoint_below_the_last_position_leaves_the_end_to_the_page_content() -> None:
     r = verify_bulk_export([page(record_rows())], checkpoints=listed(listed_row(spec())), **ED_PIN)
     held = r.chains[0].held_to

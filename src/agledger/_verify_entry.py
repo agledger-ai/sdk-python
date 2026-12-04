@@ -5,7 +5,7 @@ extra installs, but a wheel cannot make a console script conditional on an
 extra: a plain ``pip install agledger`` puts ``agledger-verify`` on PATH
 anyway. This shim lives outside the ``agledger.verify`` package (whose import
 is what fails) so it can catch the missing dependency and say so in one line,
-with the could-not-verify exit code, instead of a traceback.
+with the no-verdict exit code, instead of a traceback.
 """
 
 from __future__ import annotations
@@ -13,7 +13,8 @@ from __future__ import annotations
 import sys
 
 # A missing dependency means no verdict was reached, which is the verifier's
-# exit 2 (could not verify), never 1 (a tamper finding) or 3 (a pin not met).
+# exit 2 (no verdict), never 1 (a tamper finding), 3 (a pin not met) or 4
+# (COULD NOT VERIFY: the input was read and this host refused some checks).
 EXIT_MISSING_EXTRA = 2
 
 

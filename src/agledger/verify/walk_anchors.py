@@ -192,7 +192,10 @@ def group_anchor_documents(
 def read_checkpoint_pages(fn: str, value: object) -> dict[str, list[tuple[Mapping[str, Any], str]]] | None:
     """Raise ``TypeError`` on a ``checkpoints`` option that is not a list of
     ``GET /v1/audit-vault/checkpoints`` pages; return their rows by the chain
-    they are filed under, each named by page and row."""
+    they are filed under, each named by page and row. A row may be the raw
+    JSON object or the ``VaultCheckpoint`` that
+    ``client.audit.vault_checkpoints.list()`` returns, read under its wire
+    names."""
     if value is None:
         return None
     if not isinstance(value, (list, tuple)):
@@ -207,6 +210,9 @@ def read_checkpoint_pages(fn: str, value: object) -> dict[str, list[tuple[Mappin
                 f"{fn}: checkpoints[{i}] is not a GET /v1/audit-vault/checkpoints page ({{ data: [...] }})."
             )
         for j, row in enumerate(cast("list[object]", data)):
+            dump = getattr(row, "model_dump", None)
+            if callable(dump):
+                row = dump(by_alias=True)
             if not isinstance(row, Mapping):
                 raise TypeError(f"{fn}: checkpoints[{i}].data[{j}] is not an object.")
             r = cast("Mapping[str, Any]", row)

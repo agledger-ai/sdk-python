@@ -127,7 +127,7 @@ def test_a_malformed_expected_entry_count_is_a_usage_error(value: str, capsys: p
 def test_expected_entry_count_on_a_dump_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
     assert run_cli([str(_DUMP), "--expected-entry-count", "3"]) == _EXIT_USAGE
     captured = capsys.readouterr()
-    assert "--expected-entry-count applies to /audit-export files only" in captured.err + captured.out
+    assert "--expected-entry-count applies to /audit-export files and schema-chain walks" in captured.err + captured.out
 
 
 def test_a_malformed_trust_anchor_or_a_distrusted_key_without_one_is_a_usage_error(
@@ -194,7 +194,7 @@ def test_the_key_policy_flags_are_refused_on_a_dump(
     assert run_cli([str(_DUMP), "--require-supplied-keys"]) == _EXIT_USAGE
     # @agledger/verify's refusal, word for word.
     assert capsys.readouterr().err == (
-        "--keys / --require-key-id / --require-supplied-keys apply to /audit-export files only; a dump "
+        "--keys / --require-key-id / --require-supplied-keys apply to /audit-export files and export walks; a dump "
         "directory carries its own signed key history (vault_signing_keys.ndjson and "
         "vault_key_statements.ndjson). Pin it with --trust-anchor.\n"
     )

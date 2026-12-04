@@ -220,11 +220,12 @@ def verify_bulk_export(
         walk of one.
     :param anchor_documents: Anchor documents from the Server's anchor bucket
         (see :func:`~agledger.verify.verify_export`). Each is compared with the
-        chain its checkpoint signs, when the walk holds that chain, judged by
-        the walk's read time (``export_date``): an anchor signed after it is
-        listed and not judged. With no ``export_date``, an anchor at or below
-        the last entry the walk holds of its chain is judged and one above it
-        is listed. On a chain the walk holds in part, an anchor outside the run
+        chain its checkpoint signs, when the walk holds that chain, judged
+        through the walk's read time (``read_time.export_date``, the latest
+        page read time) less one second: an anchor signed after it is listed
+        and not judged. With no read time, an anchor at or below the last
+        entry the walk holds of its chain is judged and one above it is
+        listed. On a chain the walk holds in part, an anchor outside the run
         it holds reads ``chain_held_in_part``. Acknowledgements of lost history
         are the RESTORE_EPOCH entries of the platform-ops chain, when the walk
         holds that chain whole (a walk under a platform key); otherwise none is
@@ -237,13 +238,16 @@ def verify_bulk_export(
         CHECKPOINT_HASH_MISMATCH, or CHECKPOINT_ROW_MISSING for one signed
         before ``export_date`` above the last entry of a chain whose tip the
         walk establishes.
-    :param export_date: When the last page of the walk was read (RFC 3339).
-        Bulk pages state no read time. A batched entry that carries no
+    :param export_date: When the last page of the walk was read (RFC 3339),
+        for pages that state no read time (a Server before 4.0.0). A page
+        that states its own ``exportMetadata.exportDate`` (on NDJSON, the
+        metadata line's ``exportDate``) is read at it, and this option dates
+        only the pages that state none. A batched entry that carries no
         inclusion proof is read as waiting for its batch head when it was
-        written within ``BATCH_PENDING_GRACE_SECONDS`` before this instant, and
-        fails BATCH_UNATTESTED when written earlier. Without it every such
-        entry fails BATCH_UNATTESTED, as on a record export that states no
-        read time, and ``read_time.undated`` lists them.
+        written within ``BATCH_PENDING_GRACE_SECONDS`` before its page's read
+        time, and fails BATCH_UNATTESTED when written earlier. An entry on a
+        page no read time dates fails BATCH_UNATTESTED, as on a record export
+        that states no read time, and ``read_time.undated`` lists it.
 
     The key options are :func:`~agledger.verify.verify_export`'s.
 

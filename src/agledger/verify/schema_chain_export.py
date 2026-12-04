@@ -214,18 +214,20 @@ def verify_schema_chain_export(
         applies the first page's ``checkpointEvidence``, anchors are judged
         through its ``anchorsJudgedThroughIat`` and its
         ``acknowledgedRewinds`` account for what they cover; otherwise through
-        the walk's read time (``export_date``, else the latest
-        ``evidenceReadAt`` the pages state) less one second, with no
+        the walk's read time (``read_time.export_date``, the latest page read
+        time) less one second, with no
         acknowledgement in reach. On a slice, an anchor outside the run the
         walk holds reads ``chain_held_in_part``. A document of another chain
         reads ``chain_not_held``.
     :param checkpoints: Pages of ``GET /v1/audit-vault/checkpoints``; the rows
         filed under the chain's checkpoint key are held to it as
         :func:`~agledger.verify.verify_bulk_export` describes.
-    :param export_date: When the last page of the walk was read (RFC 3339).
-        Without it, the latest ``chainMetadata.checkpointEvidence.evidenceReadAt``
-        the pages state dates the read, as a record export's own
-        ``exportDate`` does.
+    :param export_date: When the last page of the walk was read (RFC 3339),
+        for pages that state no read time (a Server before 4.0.0). A page
+        that states its own ``exportMetadata.exportDate`` is read at it, and
+        this option dates only the pages that state none. A page that states
+        none, with no ``export_date``, is dated by the latest
+        ``checkpointEvidence.evidenceReadAt`` the pages state.
 
     The key options are :func:`~agledger.verify.verify_export`'s.
 

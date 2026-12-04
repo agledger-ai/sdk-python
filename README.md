@@ -1034,6 +1034,10 @@ parsed JSON, as the text of each page (JSON, or NDJSON with `format="ndjson"`),
 or as one NDJSON text holding them all. The Server ends a page's last line
 with no newline, so join page texts with one.
 
+Both exports take an org admin key, and `admin` below is a client built with
+one. A platform key's bulk walk also carries the platform-ops chain, and a
+platform key names the org on the schema chain (`orgId=`).
+
 ```python
 import time
 
@@ -1053,7 +1057,7 @@ def walk(fetch, **params):
             return pages
 
 pin = "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
-bulk_pages = walk(client.compliance.export_audit_vault, limit=100)
+bulk_pages = walk(admin.compliance.export_audit_vault, limit=100)
 # Each page dates itself (exportMetadata.exportDate). For pages that carry none,
 # add export_date="<when the last page was read>".
 bulk = verify_bulk_export(bulk_pages, trust_anchors=[pin])
@@ -1064,7 +1068,7 @@ for chain in bulk.chains:
     # held_to: the last position verified, held by the page content or a signed checkpoint
     print(chain.chain_key, chain.extent, chain.held_to.position, chain.held_to.by, chain.result.verdict)
 
-schema = verify_schema_chain_export(walk(client.compliance.export_schema_chain), trust_anchors=[pin])
+schema = verify_schema_chain_export(walk(admin.compliance.export_schema_chain), trust_anchors=[pin])
 print(schema.org_id, schema.checkpoint_key)  # the org the entries sign (None: the Server-wide chain), and the chain id
 ```
 
@@ -1094,7 +1098,8 @@ A walk verifies each chain through the last position it holds of it, and
 `chains[].held_to` says what holds the chain there: `page_content`, or
 `signed_checkpoint` when a signed checkpoint of that position is given. Pass
 pages of `GET /v1/audit-vault/checkpoints`
-(`client.compliance.list_vault_checkpoints()`) as `checkpoints`: each
+(`admin.audit.vault_checkpoints.list()` or
+`admin.compliance.list_vault_checkpoints()`) as `checkpoints`: each
 checkpoint filed under a chain the walk holds is verified (its claim, key,
 signature and key window) and held to the entry at its position, so a
 disagreement fails `CHECKPOINT_HASH_MISMATCH`. One signed before the walk's
@@ -1155,8 +1160,8 @@ The Server's own fields (`chainMetadata.hashChainValid` on a bulk page,
 `server_statement_hash_chain_valid` and `server_statement` and take no part in
 the verdict. A walk that holds no entry has `verdict` None and `empty` True:
 nothing was verified. Both results serialize with `to_json(result_json)` in
-verify-core's JSON shape, each chain's result written by the function you
-pass. Options are keyword arguments under their Python names, and an unknown
+verify-core's JSON shape, where `result_json` is the function you pass to
+write each chain's `VerifyExportResult` (`dataclasses.asdict` will do). Options are keyword arguments under their Python names, and an unknown
 one raises a `TypeError`.
 
 ## Offline Full-Vault Dump Verification
@@ -1286,9 +1291,9 @@ is the walk result with the page files under `files`, in walk order.
 `--agent-keys` takes a JSON file of agent certificate keys (ML-DSA-87, ML-DSA-65
 or P-384, or Ed25519 for a cert issued before Server 4.0.0): one JWK, a list, a
 `{"keys": [...]}` JWK Set, or entries wrapping a key as `{"publicKeyJwk": ...}`
-(what `credential.public_key_jwk` gives you). It works on a dump directory and
-on an `/audit-export` file; in code, pass `agent_keys=` to `verify_dump` or
-`verify_export`. Both reports say which input-gated checks ran
+(what `credential.public_key_jwk` gives you). It works on a dump directory, an
+`/audit-export` file and an export walk; in code, pass `agent_keys=` to
+`verify_dump`, `verify_export` or a walk verifier. The reports say which input-gated checks ran
 (`optional_checks`) and how many agent signatures were present and verified.
 
 `--federation-key <hubId>=<key>` takes a peer Server's federation key as its
@@ -1378,7 +1383,7 @@ entry, checkpoint or read-log row written at or after the earliest
 signature is verified too.
 
 `--trust-anchor` (repeat it once per key) pins the SPKI digest of a vault key
-you hold, on a dump directory and on an `/audit-export` file alike, and
+you hold, on a dump directory, an `/audit-export` file and an export walk alike, and
 `--distrusted-key` (once per key: `sha256:<hex>`, optionally `@<RFC 3339
 instant>`) passes the same entries the operator sets in the Server's
 `VAULT_DISTRUSTED_KEYS`. A pass

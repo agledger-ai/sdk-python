@@ -151,7 +151,8 @@ class ComplianceResource:
         )
 
     def export_audit_vault(self, **params: Any) -> dict[str, Any]:
-        """Export the entire audit vault (platform-wide; admin-only), one page.
+        """Export one page of the audit vault's record chains (an org admin key);
+        a platform key's walk also carries the platform-ops chain.
 
         A page with ``heldBack: True`` stopped short of entries a long
         transaction on the Server has not committed, and can come back empty
