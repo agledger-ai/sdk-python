@@ -2310,7 +2310,7 @@ class _SuppliedKey:
     statements: list[object] | None = None
 
 
-def _refuse_a_malformed_window(i: int, key_id: str, item: object) -> None:
+def _refuse_a_malformed_window(i: int, key_id: str, item: object, fn: str = "verify_export") -> None:
     """Raise ``TypeError`` naming the key when a supplied ``activatedAt`` or
     ``retiredAt`` is given and is not an RFC 3339 instant: a window the caller
     supplies is held to RFC 3339, as ``distrusted_keys`` is, since one that is
@@ -2326,7 +2326,7 @@ def _refuse_a_malformed_window(i: int, key_id: str, item: object) -> None:
                 value = getattr(item, snake, None)
         if value is not None and rfc3339_ms(value) is None:
             raise TypeError(
-                f"verify_export: public_keys[{i}] (key {key_id}) has {edge} {json.dumps(value, default=repr)}, "
+                f"{fn}: public_keys[{i}] (key {key_id}) has {edge} {json.dumps(value, default=repr)}, "
                 "which is not an RFC 3339 instant (2026-09-01T00:00:00.000Z: a T, an offset or Z, a real "
                 "calendar date)."
             )
@@ -2368,6 +2368,7 @@ def _supplied_window(item: object) -> tuple[str | None, str | None, bool]:
 
 def _normalize_supplied_keys(
     public_keys: Mapping[str, Any] | Sequence[Any] | None,
+    fn: str = "verify_export",
 ) -> dict[str, _SuppliedKey] | None:
     """Normalize ``public_keys`` into ``{keyId: key}``, or raise ``TypeError``
     at the boundary if the shape is wrong.
@@ -2396,7 +2397,7 @@ def _normalize_supplied_keys(
         for k, v in public_keys.items():
             if not isinstance(v, str):
                 raise TypeError(
-                    f"verify_export: public_keys[{k!r}] is not a base64 string "
+                    f"{fn}: public_keys[{k!r}] is not a base64 string "
                     f"(got {type(v).__name__}). If you passed the .data list from "
                     f"client.verification_keys.list(), pass it as the list: not "
                     f"a dict built from it."
@@ -2406,7 +2407,7 @@ def _normalize_supplied_keys(
 
     if isinstance(public_keys, (str, bytes, bytearray)):
         raise TypeError(
-            f"verify_export: public_keys must be a {{keyId: base64SpkiDer}} mapping "
+            f"{fn}: public_keys must be a {{keyId: base64SpkiDer}} mapping "
             f"or a sequence of {{keyId, publicKey}} entries (got {type(public_keys).__name__})."
         )
 
@@ -2414,7 +2415,7 @@ def _normalize_supplied_keys(
         items = list(public_keys)
     except TypeError as e:
         raise TypeError(
-            f"verify_export: public_keys must be a mapping or a sequence "
+            f"{fn}: public_keys must be a mapping or a sequence "
             f"(got {type(public_keys).__name__})."
         ) from e
 
@@ -2440,19 +2441,19 @@ def _normalize_supplied_keys(
                 material = getattr(item, "public_key", None)
         if not isinstance(key_id, str) or not isinstance(material, str):
             raise TypeError(
-                f"verify_export: public_keys[{i}] is missing required fields "
+                f"{fn}: public_keys[{i}] is missing required fields "
                 f"(keyId, publicKey): got keyId={type(key_id).__name__}, "
                 f"publicKey={type(material).__name__}. Expected the SDK "
                 f"VerificationKey shape; publicKey must be SPKI DER base64."
             )
         if key_id == "" or material == "":
             raise TypeError(
-                f"verify_export: public_keys[{i}] has empty-string keyId or "
+                f"{fn}: public_keys[{i}] has empty-string keyId or "
                 f"publicKey (keyId={key_id!r}, publicKey-len={len(material)}). "
                 f"Empty fields are a structural error; fix the upstream "
                 f"serializer rather than pass the empty value through."
             )
-        _refuse_a_malformed_window(i, key_id, cast(object, item))
+        _refuse_a_malformed_window(i, key_id, cast(object, item), fn)
         activated_at, retired_at, carries = _supplied_window(cast(object, item))
         if isinstance(item, Mapping):
             statements: object = cast("Mapping[str, Any]", item).get("statements")
@@ -2623,6 +2624,69 @@ def apply_key_trust(keys: KeyCache, trust: KeyTrust) -> KeyCache:
         else:
             out[key_id] = replace(marked, trust=state)
     return KeyCache(out, signing_since=keys.signing_since, walked=True)
+
+
+@dataclass(frozen=True)
+class SuppliedKeyContext:
+    """The keys a document that carries none of its own is verified under:
+    what :func:`supplied_key_context` returns. Mirrors verify-core
+    ``SuppliedKeyContext``."""
+
+    #: The supplied keys, marked with the walk's verdict when trust anchors were given.
+    keys: KeyCache
+    trust: KeyTrust | None
+    #: The earliest activation among the supplied keys and the keys the walk trusts.
+    signing_since: str | None
+    #: The walk's report, before it is settled against the signatures that verified.
+    walk_report: KeyTrustReport
+    #: The SPKI of every supplied key, for the could-not-compute accounting.
+    public_keys: list[str]
+
+
+def supplied_key_context(
+    fn: str,
+    public_keys: Mapping[str, Any] | Sequence[Any] | None,
+    trust_anchors: str | Sequence[str] | None,
+    distrusted_keys: str | Sequence[str | DistrustedKey] | None,
+) -> SuppliedKeyContext:
+    """Resolve ``public_keys``, ``trust_anchors`` and ``distrusted_keys``
+    exactly as :func:`verify_export` does for an export that embeds no key of
+    its own: the same shapes accepted (the ``/v1/verification-keys`` body
+    included), the same ``TypeError`` at the boundary (named for ``fn``), the
+    same walk from the anchors over the statements the supplied keys carry.
+    Internal: the read-log readers verify documents that carry no keys with
+    it. Mirrors verify-core ``suppliedKeyContext``."""
+    if (trust_anchors is None or len(trust_anchors) == 0) and distrusted_keys is not None and len(distrusted_keys) > 0:
+        raise TypeError(
+            f"{fn}: distrusted_keys act only inside the key-statement walk, which runs from "
+            "trust_anchors; pass trust_anchors as well."
+        )
+    assert_not_pinned_and_distrusted(trust_anchors, distrusted_keys)
+    supplied = _normalize_supplied_keys(public_keys, fn)
+    bare: dict[str, Any] = {}
+    registry = _build_key_registry(bare, supplied)
+    trust: KeyTrust | None = None
+    if trust_anchors is not None and len(trust_anchors) > 0:
+        trust = compute_key_trust(
+            keys=_trust_keys_of(bare, supplied),
+            statements=_trust_statements_of(bare, supplied),
+            trust_anchors=trust_anchors,
+            distrusted_keys=distrusted_keys,
+        )
+        registry = apply_key_trust(registry, trust)
+        signed = [{"activatedAt": e.activated_at} for e in trust.by_digest.values() if e.trusted]
+        registry = KeyCache(
+            dict(registry.items()),
+            signing_since=earliest_key_activation([{"activatedAt": registry.signing_since}, *signed]),
+            walked=True,
+        )
+    return SuppliedKeyContext(
+        keys=registry,
+        trust=trust,
+        signing_since=registry.signing_since,
+        walk_report=report_key_trust(registry.trust_states(), trust, None),
+        public_keys=[key.spki_base64 for key in (supplied or {}).values()],
+    )
 
 
 class KeyCache:

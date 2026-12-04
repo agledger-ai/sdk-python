@@ -7,7 +7,8 @@ problem-detail codes, namespaced by sub-system:
 
     CHAIN_*      per-record (and per-org schema-event) hash-chain entry checks
     CHECKPOINT_* vault checkpoint cross-check against the live chain
-    TENANT_*     org_admin_reads Merkle log + signed tree heads
+    TENANT_*     org_admin_reads Merkle log + signed tree heads, their
+                 inclusion proofs and witness co-signatures
     KEY_*        the vault key statements themselves (the key registry)
     BATCH_*      entries signed through a batch head (the batched cadence);
                  Server mirrors of ``batch_unattested``, ``batch_leaf_mismatch``
@@ -130,6 +131,8 @@ FailureCode = Literal[
     "TENANT_CHECKPOINT_KEY_NOT_YET_ACTIVE",
     "TENANT_CHECKPOINT_KEY_EXPIRED",
     "TENANT_CHECKPOINT_FORK",
+    "TENANT_CHECKPOINT_COSIGNATURE_INVALID",
+    "TENANT_READ_PROOF_INVALID",
     # --- vault key statements ---
     "KEY_STATEMENT_INVALID",
     "KEY_CLOSURE_INVALID",
@@ -594,6 +597,18 @@ _SUGGESTIONS: dict[str, str] = {
     "TENANT_CHECKPOINT_FORK": (
         "Two signed tree heads at the same tree_size carry different roots. This is a Server "
         "fork or signing-key compromise. Escalate immediately."
+    ),
+    "TENANT_CHECKPOINT_COSIGNATURE_INVALID": (
+        "A witness co-signature on an org_admin_reads signed tree head does not verify under the key you gave"
+        " for its witnessKeyId, over the tree head's COSE_Sign1 bytes; or you required one and the tree head"
+        " carries none under a key you gave. The Server stores the witness fields as given, so ask the witness"
+        " whether it signed this tree head, and compare the tree head with the copy the witness kept."
+    ),
+    "TENANT_READ_PROOF_INVALID": (
+        "An org_admin_reads inclusion proof does not hold: its audit path does not walk the leaf hash at its"
+        " index to the signed root of the tree head it is for, or it names a different leaf, tree size or root"
+        " than the leaf and tree head given. Fetch the proof again for that tree head and leaf; a proof that"
+        " still fails means the leaf is not in the log the tree head signed."
     ),
     "KEY_STATEMENT_INVALID": (
         "A key statement does not verify, disagrees with the columns it was stored under,"

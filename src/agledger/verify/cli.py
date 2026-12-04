@@ -135,6 +135,14 @@ class ParsedArgs:
     """``--checkpoints`` paths, each a GET /v1/audit-vault/checkpoints page or an array of pages."""
     compliance_records: list[str] = field(default_factory=list[str])
     """``--compliance-record`` paths, each a compliance record response."""
+    proof: str | None = None
+    """``--proof``: an org-read inclusion proof, verified against the tree head given as the target."""
+    leaf: str | None = None
+    """``--leaf``: the org-read leaf the proof is walked from (a listing row, a dump row, or a page holding it)."""
+    cosign_keys: list[str] = field(default_factory=list[str])
+    """``--cosign-key`` values, ``<witnessKeyId>=<base64 SPKI>`` each, in the order given."""
+    require_cosignature: bool = False
+    """``--require-cosignature``: a tree head with no verified witness co-signature fails."""
 
 
 class UsageError(Exception):
@@ -265,6 +273,23 @@ def parse_args(argv: Sequence[str]) -> ParsedArgs:
                 out.checkpoints.append(value)
             else:
                 out.compliance_records.append(value)
+        elif arg in ("--proof", "--leaf", "--cosign-key") or arg.startswith(("--proof=", "--leaf=", "--cosign-key=")):
+            name, eq, inline = arg.partition("=")
+            if eq:
+                value = inline
+            else:
+                value = take_value(name, nxt)
+                i += 1
+            if not value:
+                raise UsageError(f"{name} requires a value")
+            if name == "--proof":
+                out.proof = value
+            elif name == "--leaf":
+                out.leaf = value
+            else:
+                out.cosign_keys.append(value)
+        elif arg == "--require-cosignature":
+            out.require_cosignature = True
         elif arg == "--require-supplied-keys":
             out.require_supplied_keys = True
         elif arg == "--require-out-of-band-keys":
@@ -298,6 +323,11 @@ Usage:
                   [--report-format text|json]
                   [--keys <file>] [--require-key-id <id>]
                   [--require-supplied-keys]
+  agledger-verify <checkpoint.json> --keys <file> [--trust-anchor sha256:<hex>]...
+                  [--proof <proof.json> [--leaf <entry.json>]]
+                  [--cosign-key <witnessKeyId>=<key>]... [--require-cosignature]
+  agledger-verify <org-reads.json>... <checkpoints.json>... --keys <file>
+                  [--trust-anchor sha256:<hex>]...
 
 <target> is auto-detected:
   - a directory: a full-vault NDJSON dump (audit_vault.ndjson + the five
@@ -314,6 +344,8 @@ Usage:
     position on the schema chain; a page with no entry, as a held-back
     retry can be, where its nextCursor resumes), whatever the files are
     named.
+  - the org-read log, as GET /v1/audit/org-reads and its checkpoints serve
+    it (see "The org-read log" below).
 
 A walk is verified chain by chain, each chain as a per-record export of its
 entries would be, with the keys every page carries merged; bytes that differ
@@ -332,6 +364,29 @@ for its batch head when written within 300 seconds before that page's read
 time, and fails BATCH_UNATTESTED when written earlier. The verdict is the
 worst chain's. A walk that holds no entries is exit 2.
 
+The org-read log (every read an org admin makes of another party's record,
+a leaf of a per-org RFC 9162 Merkle tree under signed tree heads):
+  - one tree head (an item of GET /v1/audit/org-reads/checkpoints, or the
+    POST .../checkpoints/{id}/cosign response): its signed claim is held to
+    the tree size, root, org, log, key id and checkpointAt served beside it,
+    and its signature to the key --keys gives, walked from --trust-anchor,
+    inside the key's window at checkpointAt.
+  - with --proof (GET .../checkpoints/{id}/proof?leaf=<n>): the proof is
+    held to that tree head, and its audit path walked from the leaf to the
+    signed root. --leaf names the leaf: a row of GET /v1/audit/org-reads (or a
+    page holding the row at the proof's index), whose leaf hash is placed in
+    the tree and whose other columns are bound to nothing signed, since the
+    listing serves no envelope; or a dump's org_admin_reads row as JSON, whose
+    leaf hash is recomputed from its envelope bytes and whose columns are held
+    to its signed claim. Without --leaf the proof's own leafHash is walked.
+  - pages of GET /v1/audit/org-reads and of .../checkpoints, any number, in
+    any order: the root of every tree head the leaves reach from index 0 is
+    recomputed and held to its signed root, and the report names the largest
+    tree head that holds the leaves and the leaves after it that only the
+    listing holds.
+A tree head carries no key of its own, so --keys (GET /v1/verification-keys)
+is required. The exit codes are the ones below.
+
 Options:
   --trust-anchor              SPKI digest of a vault key you hold or took out
                               of band, as sha256:<64 hex>. Repeatable. The
@@ -342,8 +397,8 @@ Options:
                               read-log row signed by a key they do not reach
                               fails (CHAIN_SIGNING_KEY_UNANCHORED and its
                               checkpoint and read-log counterparts). Applies
-                              to a dump directory, an /audit-export file and
-                              an export walk.
+                              to a dump directory, an /audit-export file, an
+                              export walk and the org-read log.
   --distrusted-key            A key the operator distrusts, as in the Server's
                               VAULT_DISTRUSTED_KEYS: sha256:<64 hex>,
                               optionally @<RFC 3339 instant>. Repeat it once
@@ -418,8 +473,8 @@ Options:
                               itself signs), an /audit-export file and an
                               export walk.
   --keys, -k                  Path to a JSON file holding supplied public
-                              keys, for an /audit-export file or an export
-                              walk. Accepts a
+                              keys, for an /audit-export file, an export
+                              walk or the org-read log. Accepts a
                               {keyId: SPKI-DER-base64} map, a
                               [{keyId, publicKey, ...}] list, or the raw
                               GET /v1/verification-keys response envelope
@@ -515,6 +570,22 @@ Options:
                               the signed ones (CONTENT_FIELD_DRIFT). A record
                               of this record that no entry names fails
                               CONTENT_ROW_UNSIGNED. /audit-export files only.
+  --proof <file>              An org-read inclusion proof, verified against
+                              the tree head given as the target.
+  --leaf <file>               The org-read leaf the --proof is walked from: a
+                              row of GET /v1/audit/org-reads, a page of them,
+                              or a dump's org_admin_reads row as JSON.
+  --cosign-key <id>=<key>     A witness's public key for the witnessKeyId a
+                              tree head carries, as base64 SPKI DER (Ed25519,
+                              ECDSA P-256 or P-384, or ML-DSA). Repeatable.
+                              The co-signature is verified over the tree
+                              head's envelope bytes (the decoded
+                              coseSign1Base64), read as hex or base64; ECDSA
+                              as raw r||s or DER. One that does not verify
+                              fails TENANT_CHECKPOINT_COSIGNATURE_INVALID.
+  --require-cosignature       A tree head without a co-signature verified
+                              under a --cosign-key fails
+                              TENANT_CHECKPOINT_COSIGNATURE_INVALID.
   --require-supplied-keys     Refuse keys embedded in the export: an entry
                               whose only key is the export's own fails. This
                               says where a key came from, not that it is
@@ -2016,6 +2087,25 @@ def run_cli(argv: Sequence[str]) -> int:
         if isinstance(loaded_docs, str):
             return _cannot_verify(loaded_docs, report_format)
         anchor_documents = loaded_docs
+
+    # The org-read log: a tree head, an inclusion proof against one, or pages
+    # of its two listings.
+    from agledger.verify._read_log_cli import (
+        read_log_files,
+        read_log_flags_given,
+        verify_read_log_cli,
+    )
+
+    read_log = read_log_files(args.targets)
+    if read_log is not None:
+        return verify_read_log_cli(read_log, args, trust_anchors, distrusted_keys)
+    read_log_flags = read_log_flags_given(args)
+    if read_log_flags:
+        return _cannot_verify(
+            f"{', '.join(read_log_flags)} {'applies' if len(read_log_flags) == 1 else 'apply'} to the org-read log: "
+            "a tree head of GET /v1/audit/org-reads/checkpoints as the target.",
+            report_format,
+        )
 
     # Page files of the bulk or schema-chain export, or a directory of them.
     from agledger.verify._walk_cli import WalkInputs, export_walk_files, verify_walk_cli

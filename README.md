@@ -1455,6 +1455,109 @@ via `agledger.verify.suggestion(code)`. The dump verifier emits the same
 canonical `FailureCode` taxonomy as the TypeScript `@agledger/verify` and is held
 to the same shared conformance corpus, so the two agree on every vector of the shared conformance corpus.
 
+## Offline Org-Read Log Verification
+
+Every read an org admin makes of another party's Record is a leaf of a
+per-org RFC 9162 Merkle tree, under tree heads the Server signs. The API
+serves the leaves (`GET /v1/audit/org-reads`), the tree heads
+(`GET /v1/audit/org-reads/checkpoints`) and inclusion proofs against them, and
+`agledger.verify` checks all three offline. A tree head carries no key of its
+own, so pass the `GET /v1/verification-keys` document as `public_keys` and pin
+it with `trust_anchors`:
+
+```python
+import os
+
+from agledger import AgledgerClient
+from agledger.verify import verify_org_read_checkpoint, verify_org_read_log, verify_org_read_proof
+
+client = AgledgerClient(api_key=os.environ["AGLEDGER_API_KEY"], base_url=os.environ["AGLEDGER_API_URL"])
+PIN = "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+keys = client.verification_keys.list()
+reads = client.audit.org_reads_checkpoints
+
+heads = reads.list()
+head = heads.data[0]
+r = verify_org_read_checkpoint(head, public_keys=keys, trust_anchors=[PIN])
+print(r.verdict, r.checkpoint.state)  # trusted verified
+
+leaves = reads.list_reads()
+proof = reads.proof(head.id, leaves.data[0].leaf_index)
+r = verify_org_read_proof(proof, head, leaves.data[0], public_keys=keys, trust_anchors=[PIN])
+print(r.verdict, r.inclusion)  # trusted included
+
+r = verify_org_read_log(leaves, heads, public_keys=keys, trust_anchors=[PIN])
+print(r.verdict, r.held_to.by, r.held_to.tree_size)  # trusted signed_checkpoint <its tree size>
+```
+
+The readers take the client's typed responses as they are, or the JSON the
+Server served, parsed:
+
+```python
+import json
+
+from agledger.verify import verify_org_read_checkpoint
+
+
+def load(path: str) -> object:
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+r = verify_org_read_checkpoint(
+    load("checkpoint.json"),
+    public_keys=load("verification-keys.json"),
+    trust_anchors=["sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"],
+)
+print(r.verdict)  # trusted
+```
+
+- **A tree head** (`verify_org_read_checkpoint`): its signed claim is held to
+  the tree size, root, org, log, key id and `checkpointAt` served beside it
+  (`TENANT_CHECKPOINT_CLAIM_MISMATCH`), and its signature to the key
+  `public_keys` gives, walked from `trust_anchors` with `distrusted_keys`
+  applied, inside the key's window at `checkpointAt`.
+- **An inclusion proof** (`verify_org_read_proof`): the proof is held to its
+  tree head and its audit path walked from the leaf to the signed root
+  (`TENANT_READ_PROOF_INVALID`). A row of `GET /v1/audit/org-reads` places its
+  leaf hash in the tree; the listing serves no envelope, so its other columns
+  are bound to nothing signed (`result.leaf.fields_bound` is false). A dump's
+  `org_admin_reads` row carries the envelope: its leaf hash is recomputed from
+  the bytes and its columns are held to its signed claim. With no leaf, the
+  proof's own `leafHash` is walked.
+- **A walk** (`verify_org_read_log`): pages or rows of both listings, in any
+  order. The root of every tree head the leaves reach from index 0 is
+  recomputed and held to its signed root (`TENANT_CHECKPOINT_ROOT_MISMATCH`);
+  `held_to` names the largest tree head that holds the leaves, and the leaves
+  after it that only the listing holds.
+- **A witness co-signature**: `cosigner_keys` maps each `witnessKeyId` to the
+  witness's public key (base64 SPKI DER; or a list of `OrgReadCosignerKey`),
+  and the co-signature is verified over the tree head's envelope bytes, read
+  as hex or base64 (ECDSA as raw `r||s` or DER). Take those keys from the
+  witness: the Server stores the witness fields as given. One that does not
+  verify fails `TENANT_CHECKPOINT_COSIGNATURE_INVALID`, and
+  `require_cosignature=True` fails a tree head without one.
+
+`org_read_document_kind(value)` names which of these documents a value is.
+Results read `verdict` as every verifier here does, and `to_json()` gives
+`@agledger/verify-core`'s shape, field for field. On the command line:
+
+```bash
+PIN=sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e
+agledger-verify checkpoint.json --keys verification-keys.json --trust-anchor "$PIN"
+agledger-verify checkpoint.json --keys verification-keys.json --trust-anchor "$PIN" \
+  --proof proof.json --leaf entry.json
+agledger-verify org-reads.json checkpoints.json --keys verification-keys.json --trust-anchor "$PIN"
+# WITNESS_KEY: the witness's public key, base64 SPKI DER, taken from the witness
+agledger-verify checkpoint.json --keys verification-keys.json --trust-anchor "$PIN" \
+  --cosign-key "auditor-1=$WITNESS_KEY" --require-cosignature
+```
+
+`--leaf` takes a row of `GET /v1/audit/org-reads`, a page holding the row at
+the proof's index, or a dump's `org_admin_reads` row as JSON. The exit codes
+are the ones every other input takes, and `-f json` prints the result with its
+`kind` (`org-read-checkpoint`, `org-read-proof` or `org-read-log`).
+
 ## SCITT / SCRAPI
 
 Register Signed Statements with the Transparency Service and retrieve Transparent

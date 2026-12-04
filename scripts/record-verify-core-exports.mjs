@@ -2,13 +2,17 @@
 // corpus export vector, unpinned and pinned on the export's own anchoredFrom,
 // and the live dated-distrust export under four distrust entries, for
 // tests/test_verify_export_parity.py to hold verify_export to field for
-// field. Run from this repo's root against a built verify-core checkout at the
-// version this package ports:
+// field, and what verifyOrgReadCheckpoint, verifyOrgReadProof,
+// verifyOrgReadLog and orgReadDocumentKind return for every case of
+// tests/fixtures/read-log-4.0.0/inputs.json, for
+// tests/test_verify_read_log_parity.py. Write the inputs first
+// (python -m tests.read_log_parity_inputs), then run from this repo's root
+// against a built verify-core checkout at the version this package ports:
 //
 //   (cd ../verify-core && npm run build)
 //   node scripts/record-verify-core-exports.mjs ../verify-core
 //
-// Re-record when verify-core's export walk changes, and say in the commit
+// Re-record when verify-core's export walk or read log changes, and say in the commit
 // which verify-core commit the results came from.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -20,6 +24,88 @@ const { verifyAuditExport, verifyBulkExport, verifySchemaChainExport } = await i
 const pkg = JSON.parse(readFileSync(join(core, 'package.json'), 'utf8'));
 let sha = 'unknown';
 try { sha = execFileSync('git', ['-C', core, 'rev-parse', '--short=8', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* not a git checkout */ }
+
+// The read log: the documents and cases tests/read_log_parity_inputs.py
+// wrote. A case on a simulated host runs in a child process whose node:crypto
+// is swapped by a loader hook, as verify-core's own read-log host tests mock
+// it: `fips-verify` refuses Ed25519 at verify(), `fips-key-load` refuses an
+// Ed25519 key at load, both with FIPS on; `below-floor` is a Node.js 24.5.0
+// that cannot load an ML-DSA key.
+const READ_LOG_HOST_FLAG = '--read-log-host';
+const READ_LOG_SHIM = `
+import * as actual from 'node:crypto';
+export * from 'node:crypto';
+export default actual.default;
+const host = process.env.READ_LOG_HOST;
+const keyOf = (input) => (input !== null && typeof input === 'object' && 'key' in input ? input.key : input);
+const ED25519_SPKI = Buffer.from('302a300506032b6570032100', 'hex');
+const ML_DSA_OID = Buffer.from('300b06096086480165030403', 'hex');
+const refused = (code, message) => Object.assign(new Error(message), { code });
+export function getFips() { return host === 'below-floor' ? actual.getFips() : 1; }
+export function verify(...args) {
+  const key = keyOf(args[2]);
+  if (host === 'fips-verify' && key !== null && typeof key === 'object' && key.asymmetricKeyType === 'ed25519') {
+    throw refused('ERR_OSSL_EVP_OPERATION_NOT_SUPPORTED_FOR_THIS_KEYTYPE', 'error:03000096:digital envelope routines::operation not supported for this keytype');
+  }
+  return actual.verify(...args);
+}
+export function createPublicKey(input) {
+  const key = keyOf(input);
+  if (host === 'fips-key-load' && ((key instanceof Uint8Array && key.length === 44 && Buffer.from(key).subarray(0, 12).equals(ED25519_SPKI))
+    || (key !== null && typeof key === 'object' && !(key instanceof Uint8Array) && key.crv === 'Ed25519'))) {
+    throw refused('ERR_OSSL_UNSUPPORTED', 'error:1E08010C:DECODER routines::unsupported: Failed to read asymmetric key');
+  }
+  if (host === 'below-floor' && key instanceof Uint8Array && Buffer.from(key).subarray(4, 16).equals(ML_DSA_OID)) {
+    throw refused('ERR_OSSL_UNSUPPORTED', 'error:1E08010C:DECODER routines::unsupported');
+  }
+  return actual.createPublicKey(input);
+}
+`;
+const READ_LOG_LOADER = `
+const shim = ${JSON.stringify(`data:text/javascript,${encodeURIComponent(READ_LOG_SHIM)}`)};
+export async function resolve(specifier, context, next) {
+  if ((specifier === 'node:crypto' || specifier === 'crypto') && !(context.parentURL ?? '').startsWith('data:')) {
+    return { url: shim, shortCircuit: true };
+  }
+  return next(specifier, context);
+}
+`;
+const READ_LOG_REGISTER = `data:text/javascript,${encodeURIComponent(`import { register } from 'node:module'; register(${JSON.stringify(`data:text/javascript,${encodeURIComponent(READ_LOG_LOADER)}`)});`)}`;
+
+const resolveRefs = (value, docs) => {
+  if (typeof value === 'string' && value.startsWith('@')) return structuredClone(docs[value.slice(1)]);
+  if (Array.isArray(value)) return value.map((v) => resolveRefs(v, docs));
+  if (value !== null && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, resolveRefs(v, docs)]));
+  return value;
+};
+
+async function readLogResults(host) {
+  const lib = await import(pathToFileURL(join(core, 'dist', 'index.js')).href);
+  const inputs = JSON.parse(readFileSync(join('tests', 'fixtures', 'read-log-4.0.0', 'inputs.json'), 'utf8'));
+  const out = {};
+  for (const [id, c] of Object.entries(inputs.cases)) {
+    if (c.host !== host) continue;
+    const args = resolveRefs(c.args, inputs.docs);
+    const options = resolveRefs(c.options, inputs.docs);
+    try {
+      let r;
+      if (c.fn === 'kind') r = lib.orgReadDocumentKind(args[0]);
+      else if (c.fn === 'checkpoint') r = lib.verifyOrgReadCheckpoint(args[0], options);
+      else if (c.fn === 'proof') r = lib.verifyOrgReadProof(args[0], args[1], args[2], options);
+      else r = lib.verifyOrgReadLog(args[0], args[1], options);
+      out[id] = { result: c.fn === 'kind' ? r : JSON.parse(JSON.stringify({ ...r, keyTrust: projectKeyTrust(r.keyTrust) })) };
+    } catch (e) {
+      out[id] = { throws: e.constructor.name, message: e.message };
+    }
+  }
+  return out;
+}
+
+if (process.argv[3] === READ_LOG_HOST_FLAG) {
+  if (process.argv[4] === 'below-floor') Object.defineProperty(process, 'version', { value: 'v24.5.0' });
+  process.stdout.write(JSON.stringify(await readLogResults(process.argv[4])));
+  process.exit(0);
+}
 
 const CORPUS = resolve('testdata', 'conformance');
 const manifest = JSON.parse(readFileSync(join(CORPUS, 'manifest-export.json'), 'utf8'));
@@ -209,6 +295,14 @@ for (const [id, c] of Object.entries(WALK_INPUTS.cases)) {
   walks[id] = { result: JSON.parse(JSON.stringify({ ...r, keyTrust: r.keyTrust === null ? null : projectKeyTrust(r.keyTrust), chains: r.chains.map((ch) => ({ ...ch, result: project(ch.result) })) })) };
 }
 
-const out = { verifyCore: `${pkg.version} @ ${sha}`, runs, distrust, evidence, signedEvidence, anchored, walks };
+const readLog = await readLogResults(null);
+for (const host of ['fips-verify', 'fips-key-load', 'below-floor']) {
+  const child = execFileSync(process.execPath, ['--import', READ_LOG_REGISTER, process.argv[1], core, READ_LOG_HOST_FLAG, host], {
+    encoding: 'utf8', env: { ...process.env, READ_LOG_HOST: host }, maxBuffer: 1 << 28,
+  });
+  Object.assign(readLog, JSON.parse(child));
+}
+
+const out = { verifyCore: `${pkg.version} @ ${sha}`, runs, distrust, evidence, signedEvidence, anchored, walks, readLog };
 writeFileSync(join('tests', 'fixtures', 'verify-core-exports.json'), JSON.stringify(out, null, 1) + '\n');
 console.error(`recorded ${Object.keys(runs).length} runs from @agledger/verify-core ${out.verifyCore}`);
