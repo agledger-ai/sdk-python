@@ -104,6 +104,10 @@ class ParsedArgs:
     """The parsed command line, as ``@agledger/verify``'s ``parseArgs`` gives it."""
 
     target: str | None = None
+    """The first target named."""
+    targets: list[str] = field(default_factory=list[str])
+    """Every target named, in order: one dump directory or /audit-export file, or
+    the page files of one export walk (or the directory that holds them)."""
     report_format: str = "text"
     show_help: bool = False
     show_version: bool = False
@@ -126,7 +130,9 @@ class ParsedArgs:
     anchor_docs: list[str] = field(default_factory=list[str])
     """``--anchor-doc`` paths, each an anchor document file or a directory of them."""
     as_of: str | None = None
-    """``--as-of``: when a dump was read, RFC 3339."""
+    """``--as-of``: when a dump, or the last page of an export walk, was read, RFC 3339."""
+    checkpoints: list[str] = field(default_factory=list[str])
+    """``--checkpoints`` paths, each a GET /v1/audit-vault/checkpoints page or an array of pages."""
     compliance_records: list[str] = field(default_factory=list[str])
     """``--compliance-record`` paths, each a compliance record response."""
 
@@ -240,8 +246,8 @@ def parse_args(argv: Sequence[str]) -> ParsedArgs:
             i += 1
         elif arg.startswith("--expected-entry-count="):
             out.expected_entry_count = entry_count(arg[len("--expected-entry-count=") :])
-        elif arg in ("--anchor-doc", "--as-of", "--compliance-record") or arg.startswith(
-            ("--anchor-doc=", "--as-of=", "--compliance-record=")
+        elif arg in ("--anchor-doc", "--as-of", "--compliance-record", "--checkpoints") or arg.startswith(
+            ("--anchor-doc=", "--as-of=", "--compliance-record=", "--checkpoints=")
         ):
             name, eq, inline = arg.partition("=")
             if eq:
@@ -255,6 +261,8 @@ def parse_args(argv: Sequence[str]) -> ParsedArgs:
                 out.anchor_docs.append(value)
             elif name == "--as-of":
                 out.as_of = value
+            elif name == "--checkpoints":
+                out.checkpoints.append(value)
             else:
                 out.compliance_records.append(value)
         elif arg == "--require-supplied-keys":
@@ -266,10 +274,10 @@ def parse_args(argv: Sequence[str]) -> ParsedArgs:
             )
         elif arg.startswith("-"):
             raise UsageError(f"Unknown flag: {arg}")
-        elif out.target is None:
-            out.target = arg
         else:
-            raise UsageError(f"Unexpected positional argument: {arg}")
+            out.targets.append(arg)
+            if out.target is None:
+                out.target = arg
         i += 1
     return out
 
@@ -277,7 +285,7 @@ def parse_args(argv: Sequence[str]) -> ParsedArgs:
 HELP_TEXT = """agledger-verify: offline verifier for AGLedger audit chains
 
 Usage:
-  agledger-verify <target> [--trust-anchor sha256:<hex>]...
+  agledger-verify <target>... [--trust-anchor sha256:<hex>]...
                   [--distrusted-key sha256:<hex>[@<instant>]]...
                   [--agent-keys <file>]
                   [--federation-key <hubId>=<key>]...
@@ -285,6 +293,7 @@ Usage:
                   [--allow-after-retirement]
                   [--expected-entry-count <n>]
                   [--anchor-doc <file|dir>]... [--as-of <instant>]
+                  [--checkpoints <file>]...
                   [--compliance-record <file>]...
                   [--report-format text|json]
                   [--keys <file>] [--require-key-id <id>]
@@ -296,6 +305,26 @@ Usage:
   - a file: a single /audit-export document (object with exportMetadata +
     entries) verified with the per-record export verifier. The HTML export
     (?format=html) is read from the JSON it embeds.
+  - the pages of a walk of GET /v1/audit-vault/export (the bulk export) or
+    GET /v1/audit-vault/schema-chain/export: one or more page files, JSON or
+    NDJSON (?format=ndjson), or a directory holding them and no
+    audit_vault.ndjson. A walk is every page from the first to the one whose
+    nextCursor is null; save each page to its own file. The pages are put
+    in walk order by what they hold (entry id on the bulk export, chain
+    position on the schema chain), whatever the files are named.
+
+A walk is verified chain by chain, each chain as a per-record export of its
+entries would be, with the keys every page carries merged; bytes that differ
+between pages under one id fail EXPORT_PAGE_CONFLICT. A chain the walk holds
+from position 1 to the end of the walk gets the full verdict. A chain it
+holds from a later position (a from filter, or a walk begun past its first
+page), one in a walk that stops before its end (a last page with a
+nextCursor, a held-back page, pages missing or from another query), and
+every chain of a query with a to bound, is held in part: its entries and
+links are verified and it reads VERIFIED, NOT ANCHORED at best. The schema
+chain is also held to the org id its entries sign and to the checkpoint key
+derived from it, and a whole walk to its first page's total and checkpoint.
+The verdict is the worst chain's. A walk that holds no entries is exit 2.
 
 Options:
   --trust-anchor              SPKI digest of a vault key you hold or took out
@@ -397,7 +426,8 @@ Options:
                               The counts an export states about itself are
                               unsigned, so a chain cut from the end with
                               them deleted verifies; with this flag it fails
-                              CHAIN_POSITION_GAP. /audit-export files only.
+                              CHAIN_POSITION_GAP. /audit-export files and
+                              schema-chain walks.
   --anchor-doc <file|dir>     An anchor document from the Server's anchor
                               bucket, or a directory of them, walked for
                               .json files (aws s3 cp --recursive of
@@ -417,7 +447,13 @@ Options:
                               covers it. Every other document is listed as
                               not comparable with its reason and changes no
                               verdict. An export judges only anchors signed at
-                              or before its anchorsJudgedThroughIat. The
+                              or before its anchorsJudgedThroughIat. An export
+                              walk judges through --as-of (a schema-chain walk
+                              through its checkpoint block when it applies
+                              one), judges a chain it holds in part only at
+                              the positions it holds (chain_held_in_part),
+                              and reads acknowledgements from the platform-ops
+                              chain when it holds that chain whole. The
                               bucket key a document was stored under is read
                               from its path, and the document must name it. A
                               plain sync copies the current version of each
@@ -427,9 +463,30 @@ Options:
   --as-of <instant>           When a dump was read, as RFC 3339. Anchors
                               signed after it are listed and not judged.
                               Without it, an anchor above a chain's last
-                              entry is listed as not comparable. Dump
-                              directories only: an /audit-export carries its
-                              own read time.
+                              entry is listed as not comparable. On an
+                              export walk: when its last page was read. A
+                              batched entry the walk carries with no
+                              inclusion proof, written within 300 seconds
+                              before it, reads as waiting for its batch head;
+                              without it every such entry fails
+                              BATCH_UNATTESTED, and the report lists them. A
+                              schema-chain walk dates its read from the
+                              pages' checkpoint blocks when it is not given.
+                              Dump directories and export walks: an
+                              /audit-export carries its own read time.
+  --checkpoints <file>        A page of GET /v1/audit-vault/checkpoints, or a
+                              JSON array of its pages. Repeatable. Export
+                              walks only. Each signed checkpoint filed under a
+                              chain the walk holds is verified (claim, key,
+                              signature, key window) and held to the entry at
+                              its position: a different payloadHash fails
+                              CHECKPOINT_HASH_MISMATCH, and one signed before
+                              --as-of above the last entry of a chain the walk
+                              holds to its tip fails CHECKPOINT_ROW_MISSING. A
+                              walk verifies each chain through the last
+                              position it holds; a checkpoint of that position
+                              holds the chain's end there, and a chain held
+                              from position 1 to it is whole through it.
   --compliance-record <file>  A compliance record as GET /v1/records/{id}/
                               compliance-records/{complianceRecordId} serves
                               it, an array of them, or the list response.
@@ -457,8 +514,8 @@ would verify. Such a run still finds tampering and still exits
 vault key: the installer prints it, and signing-key-digest.js derives it.
 
 The key-policy flags (--keys, --require-key-id, --require-supplied-keys)
-apply to /audit-export files only; a dump directory carries its own signed key
-history and rejects them.
+apply to /audit-export files and export walks; a dump directory carries its
+own signed key history and rejects them.
 
 A dump not scoped to one org carries the cert keys itself: each
 EPHEMERAL_CERT_ISSUED entry on the platform-ops chain signs its cert's
@@ -499,7 +556,8 @@ Exit codes:
   0  verified, no failures (read the verdict: trusted with a --trust-anchor,
      unanchored without one)
   1  verification FAILED (the chain, log, or key statements do not hold up)
-  2  no verdict (input missing, unreadable, or malformed)
+  2  no verdict (input missing, unreadable, or malformed, or an export walk
+     that holds no entries)
   3  NOT ANCHORED: a --trust-anchor was given and nothing anchored to it
      (nothing fails without the pin, but the pin was not met: an artifact
      from another Server, or a forged one carrying its own keys, ends here),
@@ -508,7 +566,8 @@ Exit codes:
      is pinned as well (the findings that follow from the old pin are listed,
      and none is evidence of tampering: confirm the current pin with the
      operator and run again with it), or entries rest on an Ed25519, ES256 or
-     ES384 key no history seal covers
+     ES384 key no history seal covers, or an export walk holds a chain only
+     in part (the report lists each such chain and why)
   4  COULD NOT VERIFY: the input was read, this host refused to compute
      some of its signatures, and it would be valid if the checks this host
      refused had verified; no entry was refuted (JSON verdict
@@ -531,7 +590,8 @@ Exit codes:
 Codes 1, 2 and 4 mean different things. Treat only 1 as evidence of tampering.
 """
 """The ``--help`` text: ``@agledger/verify``'s, less its line on streaming
-``audit_vault.ndjson``, which this verifier reads whole."""
+``audit_vault.ndjson``, which this verifier reads whole, and its Node.js
+version floor, which this verifier has no counterpart of."""
 
 
 def _fs_message(err: OSError, path: str) -> str:
@@ -1940,6 +2000,32 @@ def run_cli(argv: Sequence[str]) -> int:
             return _cannot_verify(loaded_docs, report_format)
         anchor_documents = loaded_docs
 
+    # Page files of the bulk or schema-chain export, or a directory of them.
+    from agledger.verify._walk_cli import WalkInputs, export_walk_files, verify_walk_cli
+
+    walk = export_walk_files(args.targets)
+    if isinstance(walk, str):
+        return _cannot_verify(walk, report_format)
+    if walk is not None:
+        return verify_walk_cli(
+            walk,
+            args,
+            WalkInputs(trust_anchors, distrusted_keys, agent_keys, federation_keys, anchor_documents),
+        )
+    if args.checkpoints:
+        return _cannot_verify(
+            "--checkpoints applies to export walks (pages of GET /v1/audit-vault/export or GET "
+            "/v1/audit-vault/schema-chain/export); a dump carries its own checkpoints, and an /audit-export "
+            "embeds its chain's latest.",
+            report_format,
+        )
+    if len(args.targets) > 1:
+        return _cannot_verify(
+            f"Unexpected positional argument: {args.targets[1]}. More than one target names the page files of "
+            "one export walk.",
+            report_format,
+        )
+
     # Directory -> full-vault dump.
     if os.path.isdir(target):
         if args.compliance_records:
@@ -1989,7 +2075,7 @@ def run_cli(argv: Sequence[str]) -> int:
 
     if args.as_of is not None:
         return _cannot_verify(
-            "--as-of applies to dump directories; an /audit-export carries its own read time "
+            "--as-of applies to dump directories and export walks; an /audit-export carries its own read time "
             "(checkpointEvidence.anchorsJudgedThroughIat).",
             report_format,
         )

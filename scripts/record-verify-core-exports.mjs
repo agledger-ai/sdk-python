@@ -16,7 +16,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const core = resolve(process.argv[2] ?? '../verify-core');
-const { verifyAuditExport } = await import(pathToFileURL(join(core, 'dist', 'index.js')).href);
+const { verifyAuditExport, verifyBulkExport, verifySchemaChainExport } = await import(pathToFileURL(join(core, 'dist', 'index.js')).href);
 const pkg = JSON.parse(readFileSync(join(core, 'package.json'), 'utf8'));
 let sha = 'unknown';
 try { sha = execFileSync('git', ['-C', core, 'rev-parse', '--short=8', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { /* not a git checkout */ }
@@ -49,21 +49,26 @@ function project(r) {
     acknowledgedRewinds: r.acknowledgedRewinds,
     anchors: r.anchors,
     attestations: r.attestations,
-    keyTrust: {
-      status: r.keyTrust.status,
-      detail: r.keyTrust.detail,
-      anchors: r.keyTrust.anchors,
-      anchoredFrom: r.keyTrust.anchoredFrom,
-      anchoredFromPinned: r.keyTrust.anchoredFromPinned,
-      order: r.keyTrust.order,
-      anchoredKeyIds: r.keyTrust.anchoredKeyIds,
-      unanchoredKeyIds: r.keyTrust.unanchoredKeyIds,
-      undecidedKeyIds: r.keyTrust.undecidedKeyIds,
-      findings: r.keyTrust.findings.map((f) => ({ code: f.code, keyId: f.keyId, statementId: f.statementId, detail: f.detail })),
-      notes: (r.keyTrust.notes ?? []).map((n) => ({ keyId: n.keyId, statementId: n.statementId, detail: n.detail })),
-      successorPins: r.keyTrust.successorPins ?? [],
-      accounted: r.keyTrust.accounted.map((n) => ({ keyId: n.keyId, statementId: n.statementId, detail: n.detail })),
-    },
+    keyTrust: projectKeyTrust(r.keyTrust),
+  };
+}
+
+/** The key-trust report in the shape verify_export's KeyTrustReport.to_json writes. */
+function projectKeyTrust(k) {
+  return {
+    status: k.status,
+    detail: k.detail,
+    anchors: k.anchors,
+    anchoredFrom: k.anchoredFrom,
+    anchoredFromPinned: k.anchoredFromPinned,
+    order: k.order,
+    anchoredKeyIds: k.anchoredKeyIds,
+    unanchoredKeyIds: k.unanchoredKeyIds,
+    undecidedKeyIds: k.undecidedKeyIds,
+    findings: k.findings.map((f) => ({ code: f.code, keyId: f.keyId, statementId: f.statementId, detail: f.detail })),
+    notes: (k.notes ?? []).map((n) => ({ keyId: n.keyId, statementId: n.statementId, detail: n.detail })),
+    successorPins: k.successorPins ?? [],
+    accounted: k.accounted.map((n) => ({ keyId: n.keyId, statementId: n.statementId, detail: n.detail })),
   };
 }
 
@@ -165,6 +170,45 @@ for (const [id, c] of Object.entries(ANCHOR_INPUTS.cases)) {
   anchored[id] = { result: project(verifyAuditExport(rebuild(c.export), options)) };
 }
 
-const out = { verifyCore: `${pkg.version} @ ${sha}`, runs, distrust, evidence, signedEvidence, anchored };
+// Walks of the bulk and schema-chain exports: the live Server 4.0.0 pages, or
+// a small walk signed under a test key, each with the edits and options
+// tests/walk_parity_inputs.py wrote. The whole walk result is recorded, each
+// chain's result and the key-trust report in the shape above.
+const LIVE = join('tests', 'fixtures', 'live-4.0.0');
+const livePages = (walk) => readdirSync(join(LIVE, walk)).sort().map((f) => {
+  const text = readFileSync(join(LIVE, walk, f), 'utf8');
+  return f.endsWith('.json') ? JSON.parse(text) : text;
+});
+const WALK_INPUTS = JSON.parse(readFileSync(join('tests', 'fixtures', 'walks-4.0.0', 'inputs.json'), 'utf8'));
+const parentOf = (root, path) => [path.slice(0, -1).reduce((n, step) => n[step], root), path.at(-1)];
+const resolvePath = (pages, path) => structuredClone(typeof path[0] === 'string'
+  ? path.slice(1).reduce((n, step) => n[step], livePages(path[0].slice('walk:'.length)))
+  : path.reduce((n, step) => n[step], pages));
+function applyEdits(pages, edits) {
+  let out = structuredClone(pages);
+  for (const e of edits) {
+    if (e.op === 'slice') out = out.slice(e.start, e.end);
+    else if (e.op === 'swap') [out[e.a], out[e.b]] = [out[e.b], out[e.a]];
+    else if (e.op === 'set') { const [p, k] = parentOf(out, e.path); p[k] = structuredClone(e.value); }
+    else if (e.op === 'delete') { const [p, k] = parentOf(out, e.path); if (Array.isArray(p)) p.splice(k, 1); else delete p[k]; }
+    else if (e.op === 'insert') { const [p, k] = parentOf(out, e.path); p.splice(k, 0, 'from' in e ? resolvePath(out, e.from) : structuredClone(e.value)); }
+    else throw new Error(`unknown edit ${e.op}`);
+  }
+  return out;
+}
+const liveKeys = JSON.parse(readFileSync(join(LIVE, 'verification-keys.json'), 'utf8')).data;
+const liveCheckpoints = JSON.parse(readFileSync(join(LIVE, 'checkpoints.json'), 'utf8'));
+const walks = {};
+for (const [id, c] of Object.entries(WALK_INPUTS.cases)) {
+  const pages = applyEdits(WALK_INPUTS.built[c.walk] ?? livePages(c.walk), c.edits);
+  const input = c.form === 'joined' ? pages.join('\n') : pages;
+  const options = { ...c.options };
+  if (options.publicKeys === '@keys') options.publicKeys = liveKeys;
+  if (options.checkpoints === '@checkpoints') options.checkpoints = [liveCheckpoints];
+  const r = (c.kind === 'bulk' ? verifyBulkExport : verifySchemaChainExport)(input, options);
+  walks[id] = { result: JSON.parse(JSON.stringify({ ...r, keyTrust: r.keyTrust === null ? null : projectKeyTrust(r.keyTrust), chains: r.chains.map((ch) => ({ ...ch, result: project(ch.result) })) })) };
+}
+
+const out = { verifyCore: `${pkg.version} @ ${sha}`, runs, distrust, evidence, signedEvidence, anchored, walks };
 writeFileSync(join('tests', 'fixtures', 'verify-core-exports.json'), JSON.stringify(out, null, 1) + '\n');
 console.error(`recorded ${Object.keys(runs).length} runs from @agledger/verify-core ${out.verifyCore}`);

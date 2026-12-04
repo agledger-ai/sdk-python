@@ -685,8 +685,12 @@ class HistorySealCheck:
         chain_key: object,
         entries: Sequence[Mapping[str, Any]],
         counts: HistorySealCounts,
+        start: int = 1,
+        open_end: bool = False,
     ) -> None:
         self._plan = plan
+        self._start = start
+        self._open_end = open_end
         self._proofs = proofs
         self._chain_key = chain_key if isinstance(chain_key, str) else js_text(chain_key)
         self._entries = entries
@@ -699,17 +703,27 @@ class HistorySealCheck:
         if known is not None:
             return known
         leaf = resolve_history_seal_leaf(seal, self._chain_key, self._proofs.get(seal_id))
-        if leaf.state == "ok":
+        # A sealed tip below a run that starts above position 1, or above the
+        # last entry of a run whose tip is not established, is outside the run:
+        # there is nothing here to compare it with, and the caller reads such a
+        # run as a slice of its chain.
+        at = leaf.chain_position
+        outside = (
+            leaf.state == "ok"
+            and at is not None
+            and (at < self._start or (self._open_end and at - self._start >= len(self._entries)))
+        )
+        if leaf.state == "ok" and not outside:
             at = cast("int", leaf.chain_position)
             entry_hash = cast("str", leaf.entry_hash)
-            if at > len(self._entries):
+            if at - self._start >= len(self._entries):
                 leaf = HistorySealLeaf(
                     "invalid",
                     detail=f"History seal {seal.id} seals this chain at position {at}, and the artifact carries "
                     f"{len(self._entries)} entries: the sealed entry is not here to compare.",
                 )
             else:
-                tip_hash = chain_row(self._entries[at - 1]).payload_hash
+                tip_hash = chain_row(self._entries[at - self._start]).payload_hash
                 if not isinstance(tip_hash, str) or tip_hash != entry_hash:
                     leaf = HistorySealLeaf(
                         "invalid",

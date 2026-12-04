@@ -18,6 +18,8 @@ from agledger.verify.anchors import (
     AnchorComparison,
     AnchorDocumentInput,
     AnchorFinding,
+    HeldInPart,
+    RewindAcknowledgement,
     _b64_bytes,  # pyright: ignore[reportPrivateUsage]
     _is_number,  # pyright: ignore[reportPrivateUsage]
     _is_safe_integer,  # pyright: ignore[reportPrivateUsage]
@@ -34,6 +36,7 @@ __all__ = [
     "CheckpointCoverageReport",
     "EmbeddedCheckpoint",
     "ExportAnchorsReport",
+    "ExportAnchorsWalkView",
     "ExportEvidenceFinding",
     "verify_checkpoint_coverage",
     "verify_export_anchors",
@@ -161,6 +164,24 @@ def verify_checkpoint_coverage(
     return report, None
 
 
+@dataclass(frozen=True)
+class ExportAnchorsWalkView:
+    """What a page walk adds to one chain's anchor comparison, where the
+    chain came from pages rather than from a record export."""
+
+    #: The latest signed iat judged when the evidence block states no
+    #: ``anchorsJudgedThroughIat``; None for none.
+    judged_through_iat: int | None
+    #: The run the walk holds, when it holds the chain in part.
+    held_in_part: HeldInPart | None = None
+    #: Acknowledgements of lost history read beside the export's own (a
+    #: walk's platform-ops chain).
+    acknowledgements: Sequence[RewindAcknowledgement] = ()
+    #: ``(chain position, sha256 of coseSign1)`` of checkpoint envelopes the
+    #: walk holds for the chain beside the evidence block's.
+    checkpoints: Sequence[tuple[object, str]] = ()
+
+
 def verify_export_anchors(
     chain_key: str,
     evidence: object,
@@ -168,10 +189,12 @@ def verify_export_anchors(
     documents: Sequence[AnchorDocumentInput] | None,
     keys: KeyCache,
     signing_since: str | None,
+    walk: ExportAnchorsWalkView | None = None,
 ) -> tuple[ExportAnchorsReport, AcknowledgementReport, list[AnchorFinding]]:
     """Verify the acknowledgements ``checkpointEvidence.acknowledgedRewinds``
     lists, then compare the supplied anchor documents with the export's chain,
-    judging only anchors signed at or before ``anchorsJudgedThroughIat``.
+    judging only anchors signed at or before ``anchorsJudgedThroughIat`` (or,
+    on a walk whose block states none, the walk's own judged-through time).
     ``entries`` is each entry's (chain position, payload hash). Returns the
     anchors report, the acknowledgement report and the findings, the
     acknowledgements' first. Mirrors verify-core ``verifyExportAnchors``."""
@@ -182,7 +205,10 @@ def verify_export_anchors(
         keys,
         signing_since,
     )
-    judged = ev.get("anchorsJudgedThroughIat")
+    stated = ev.get("anchorsJudgedThroughIat")
+    judged = (
+        cast("int", stated) if _is_safe_integer(stated) else walk.judged_through_iat if walk is not None else None
+    )
     cp_raw = ev.get("checkpoint")
     cp = cast("Mapping[str, Any]", cp_raw) if isinstance(cp_raw, Mapping) else None
     cp_at = cast("int", cp["chainPosition"]) if cp is not None and _is_safe_integer(cp.get("chainPosition")) else None
@@ -198,11 +224,15 @@ def verify_export_anchors(
             chain_key=chain_key,
             entries=entries,
             last_entry_position=held,
-            judged_through_iat=cast("int", judged) if _is_safe_integer(judged) else None,
-            checkpoints=[(cp_at, cp_sha)] if cp_at is not None and cp_sha is not None else [],
+            judged_through_iat=judged,
+            checkpoints=[
+                *([(cp_at, cp_sha)] if cp_at is not None and cp_sha is not None else []),
+                *(walk.checkpoints if walk is not None else ()),
+            ],
+            held_in_part=walk.held_in_part if walk is not None else None,
         ),
         keys,
-        acknowledgements,
+        [*acknowledgements, *(walk.acknowledgements if walk is not None else ())],
     )
     embedded: EmbeddedCheckpoint | None = None
     if cp_at is not None and len(documents or []) > 0:

@@ -49,6 +49,7 @@ from agledger.verify.anchors import (
     AnchorNotComparableReason,
     AnchorVerdict,
     CoveredFinding,
+    HeldInPart,
     RewindAcknowledgement,
     anchor_document_chain_key,
     anchor_object_key_of_path,
@@ -86,6 +87,12 @@ from agledger.verify.batch_head import (
     build_batch_head_registry,
     judge_batch_head,
 )
+from agledger.verify.bulk_export import (
+    BulkQueryFilter,
+    BulkWalkQuery,
+    VerifyBulkExportResult,
+    verify_bulk_export,
+)
 from agledger.verify.dump_anchors import (
     DumpAnchorsReport,
 )
@@ -95,9 +102,19 @@ from agledger.verify.export_anchors import (
     CheckpointCoverageReport,
     EmbeddedCheckpoint,
     ExportAnchorsReport,
+    ExportAnchorsWalkView,
     ExportEvidenceFinding,
     verify_checkpoint_coverage,
     verify_export_anchors,
+)
+from agledger.verify.export_pages import (
+    ExportChainResult,
+    ExportReadTime,
+    ExportWalkFinding,
+    ExportWalkReport,
+    ExportWalkResult,
+    UndatedEntry,
+    WalkBrokenAt,
 )
 from agledger.verify.failures import FailureCode, suggestion
 from agledger.verify.federation_wire import (
@@ -175,6 +192,12 @@ from agledger.verify.loader import (
     DumpLoadError,
     load_dump,
 )
+from agledger.verify.schema_chain_export import (
+    SchemaChainServerStatement,
+    VerifySchemaChainExportResult,
+    schema_checkpoint_key,
+    verify_schema_chain_export,
+)
 from agledger.verify.types import (
     AccountedEntry,
     AccountedReadLogEntry,
@@ -230,6 +253,20 @@ from agledger.verify.verify_export import (
     verify_org_read_inclusion,
     written_while_signing,
 )
+from agledger.verify.walk_anchors import (
+    AcknowledgementItem,
+    WalkAcknowledgements,
+    WalkAnchorCounts,
+    WalkAnchorsReport,
+)
+from agledger.verify.walk_checkpoints import (
+    ChainHeldTo,
+    HeldCheckpoint,
+    ListedCheckpointFinding,
+    ListedCheckpointOutcome,
+    ListedCheckpointView,
+    judge_listed_checkpoints,
+)
 
 __all__ = [
     "ACCOUNTED_CHECKPOINT_RUN_CAP",
@@ -259,6 +296,7 @@ __all__ = [
     "VAULT_CHECKPOINT_PREDICATE_TYPE",
     "AccountedEntry",
     "AccountedReadLogEntry",
+    "AcknowledgementItem",
     "AcknowledgementReport",
     "AcknowledgementVerdict",
     "AgentSignatureCounts",
@@ -279,6 +317,9 @@ __all__ = [
     "BatchHeadVerdict",
     "BatchProofInput",
     "BrokenAt",
+    "BulkQueryFilter",
+    "BulkWalkQuery",
+    "ChainHeldTo",
     "CheckpointCoverageReport",
     "CheckpointEvidenceReport",
     "ClosureHistory",
@@ -296,7 +337,13 @@ __all__ = [
     "EntryVerificationResult",
     "EvidenceBindingCounts",
     "ExportAnchorsReport",
+    "ExportAnchorsWalkView",
+    "ExportChainResult",
     "ExportEvidenceFinding",
+    "ExportReadTime",
+    "ExportWalkFinding",
+    "ExportWalkReport",
+    "ExportWalkResult",
     "Failure",
     "FailureCode",
     "FederationKeyHistoryError",
@@ -305,6 +352,8 @@ __all__ = [
     "FederationTrustedKey",
     "FederationWireCounts",
     "FederationWireOutcome",
+    "HeldCheckpoint",
+    "HeldInPart",
     "HistorySealCheck",
     "HistorySealCounts",
     "HistorySealCover",
@@ -323,18 +372,29 @@ __all__ = [
     "KeyTrustState",
     "KeyTrustStatus",
     "KeyWindowPlacement",
+    "ListedCheckpointFinding",
+    "ListedCheckpointOutcome",
+    "ListedCheckpointView",
     "ReceiptCounts",
     "RewindAcknowledgement",
+    "SchemaChainServerStatement",
     "SignatureCoverage",
     "TenantAdminReadsReport",
     "TrustKeyInput",
     "Uncomputable",
     "UncomputableAlgorithm",
+    "UndatedEntry",
     "UnsealedKey",
     "VaultChainsReport",
     "Verdict",
+    "VerifyBulkExportResult",
     "VerifyExportResult",
     "VerifyReport",
+    "VerifySchemaChainExportResult",
+    "WalkAcknowledgements",
+    "WalkAnchorCounts",
+    "WalkAnchorsReport",
+    "WalkBrokenAt",
     "agent_jwk_thumbprint",
     "agent_jwk_to_spki",
     "agent_key_algorithm",
@@ -363,6 +423,7 @@ __all__ = [
     "is_unverifiable",
     "judge_batch_head",
     "judge_history_seal",
+    "judge_listed_checkpoints",
     "key_statement_from_dump_row",
     "key_statements_from_export",
     "key_statements_from_verification_keys",
@@ -381,6 +442,7 @@ __all__ = [
     "read_compliance_records",
     "resolve_history_seal_leaf",
     "rewind_acknowledgement_of",
+    "schema_checkpoint_key",
     "sealed_verdict",
     "settle_key_trust",
     "spki_sha256",
@@ -393,6 +455,7 @@ __all__ = [
     "unverifiable_detail",
     "unverifiable_verdict",
     "verify_attestations",
+    "verify_bulk_export",
     "verify_checkpoint_coverage",
     "verify_dump",
     "verify_dump_dir",
@@ -402,5 +465,6 @@ __all__ = [
     "verify_federation_co_sign",
     "verify_org_read_inclusion",
     "verify_rewind_acknowledgements",
+    "verify_schema_chain_export",
     "written_while_signing",
 ]

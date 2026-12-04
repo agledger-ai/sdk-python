@@ -1016,14 +1016,127 @@ reported beside the verdict and kept out of it.
 ### Cross-record exports
 
 `verify_export` reads one record's audit export
-(`GET /v1/records/{id}/audit-export`). A page of
-`GET /v1/audit-vault/export` or `GET /v1/audit-vault/schema-chain/export`
-holds part of each chain it touches, and handing one to `verify_export` raises
-a `TypeError` that says which export it is. `audit_vault_export_kind(doc)`
-answers `"bulk"`, `"schema-chain"` or `None` ahead of the call. Verify a record
-with its audit export, and every chain at once, the schema-registry chains
-included, with a dump directory and `verify_dump` or `agledger-verify`, which
-refuses such a page by name with exit `2`.
+(`GET /v1/records/{id}/audit-export`). The two exports that span chains are
+read by their own functions, and handing a page of either to `verify_export`
+raises a `TypeError` naming the one to call. `audit_vault_export_kind(doc)`
+answers `"bulk"`, `"schema-chain"` or `None`.
+
+Both are paged, and the unit they verify is the walk: every page from the
+first to the one whose `nextCursor` is null, in order. Give the pages as
+parsed JSON, as the text of each page (JSON, or NDJSON with `format="ndjson"`),
+or as one NDJSON text holding them all. The Server ends a page's last line
+with no newline, so join page texts with one.
+
+```python
+import time
+from datetime import datetime, timezone
+
+from agledger.verify import verify_bulk_export, verify_schema_chain_export
+
+def walk(fetch, **params):
+    """Every page from the first to the one whose nextCursor is null."""
+    pages, cursor = [], None
+    while True:
+        page = fetch(**params, **({"cursor": cursor} if cursor else {}))
+        if page.get("heldBack"):  # ask again for the same page
+            time.sleep(page.get("retryAfterSeconds") or 1)
+            continue
+        pages.append(page)
+        cursor = page["nextCursor"]
+        if cursor is None:
+            return pages
+
+pin = "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+bulk_pages = walk(client.compliance.export_audit_vault, limit=100)
+read_at = datetime.now(timezone.utc).isoformat()  # when the last page was read
+
+bulk = verify_bulk_export(bulk_pages, trust_anchors=[pin], export_date=read_at)
+print(bulk.verdict)  # the worst chain's verdict, or None on a walk that holds no entry
+print(bulk.walk)     # pages, entries, complete, incomplete (reasons), notes
+for chain in bulk.chains:
+    # held_to: the last position verified, held by the page content or a signed checkpoint
+    print(chain.chain_key, chain.extent, chain.held_to.position, chain.held_to.by, chain.result.verdict)
+
+schema = verify_schema_chain_export(walk(client.compliance.export_schema_chain), trust_anchors=[pin])
+print(schema.org_id, schema.checkpoint_key)  # the org the entries sign (None: the Server-wide chain), and the chain id
+```
+
+`verify_bulk_export` groups the rows by `recordId`, puts each group in chain
+order, and verifies it as `verify_export` verifies a record export of those
+entries: keys and their trust walk, signatures, links, batch proofs, the
+payload against the signed predicate (with `on_behalf_of` and `traceparent`),
+and the signed record id. The key material of every page is merged; a key,
+window, key statement, batch head or entry that differs between pages fails
+`EXPORT_PAGE_CONFLICT`. Each chain's `result` is a full `VerifyExportResult`.
+
+A chain the walk holds from position 1, in a walk read to its end, is
+`whole` and gets that verdict. A chain is a `slice` when the walk holds it
+from a later position (a `from` filter, or a walk begun past its first page),
+when the walk does not reach its end (`walk.incomplete` says why: a last page
+with a `nextCursor`, a held-back page, pages out of order or from another
+query), or when the query's `to` bound ends every chain at an instant. The
+walk's cursors carry the bound; a walk of one page carries no cursor, and its
+`bulkExport.queryHash` (the hash of the query's filter) is matched against
+the filters the page makes possible. `query` reports the filter the pages
+establish, and on a walk whose pages establish none every chain is a slice. A
+slice's entries and the links between them are verified, and its verdict
+reads at best `unanchored`. A missing position inside a chain fails
+`CHAIN_POSITION_GAP`.
+
+A walk verifies each chain through the last position it holds of it, and
+`chains[].held_to` says what holds the chain there: `page_content`, or
+`signed_checkpoint` when a signed checkpoint of that position is given. Pass
+pages of `GET /v1/audit-vault/checkpoints`
+(`client.compliance.list_vault_checkpoints()`) as `checkpoints`: each
+checkpoint filed under a chain the walk holds is verified (its claim, key,
+signature and key window) and held to the entry at its position, so a
+disagreement fails `CHECKPOINT_HASH_MISMATCH`. One signed before
+`export_date` above the last entry of a chain whose tip the walk establishes
+fails `CHECKPOINT_ROW_MISSING`. A slice from position 1 whose last position a
+checkpoint signs is `whole` through that position.
+
+Anchor documents (`anchor_documents`) are compared with the chain each signs,
+as on a record export, judged through `export_date` less one second. With no
+`export_date`, an anchor at or below the last entry the walk holds of its
+chain is judged and one above it is listed, as on a dump. On a slice, an
+anchor of a position outside the run the walk holds reads
+`chain_held_in_part`; two anchors of one position over different tips fail
+`ANCHOR_FORK` wherever they sit. The acknowledgements of lost history are the
+RESTORE_EPOCH entries of the platform-ops chain, when the walk holds it whole
+(a walk under a platform key). `anchors` reports every document's verdict and
+where the acknowledgements came from.
+
+Bulk pages state no read time. A batched entry the walk carries with no
+inclusion proof is read as waiting for its batch head when it was written
+within 300 seconds before `export_date`. With no `export_date`, every such
+entry fails `BATCH_UNATTESTED`, and `read_time.undated` lists them with the
+sentence saying that a read time resolves them. `expected_entry_count` holds
+one chain's length, so `verify_bulk_export` refuses it.
+
+`verify_schema_chain_export` verifies the schema-registry chain the same way,
+filed under `checkpoint_key` (the uuid `schema_checkpoint_key(org_id)`
+derives from the org id). It also holds each entry to being a schema-registry
+entry of that org: no record id, a SCHEMA_REGISTERED, SCHEMA_IMPORTED or
+SCHEMA_DIGEST_MISMATCH entry type whose outcome the entry signs, the
+schema-event predicate and its subject, and the `org_id` it signs equal to
+`chainMetadata.orgId`. A stated `checkpointKey` that is not the derived one
+fails the walk. A walk read from position 1 to its end is held to the first
+page's `total`, `expectedEntries` and `checkpointEvidence`, taken whole from
+that page, and to `expected_entry_count` when you give one. A walk that starts
+above position 1 or stops early is a slice. The read time defaults to the
+latest `checkpointEvidence.evidenceReadAt` the pages state. Anchor documents
+are judged through the block's `anchorsJudgedThroughIat`, with its
+`acknowledgedRewinds`, when the walk applies the block, and through the read
+time otherwise.
+
+The Server's own fields (`chainMetadata.hashChainValid` on a bulk page,
+`chainIntegrity` and its reason on a schema page) are reported under
+`server_statement_hash_chain_valid` and `server_statement` and take no part in
+the verdict. A walk that holds no entry has `verdict` None and `empty` True:
+nothing was verified. Both results serialize with `to_json(result_json)` in
+verify-core's JSON shape, each chain's result written by the function you
+pass. Options are keyword arguments under their Python names, and an unknown
+one raises a `TypeError`.
 
 ## Offline Full-Vault Dump Verification
 
@@ -1114,7 +1227,10 @@ print(root == leaf, verify_org_read_inclusion(leaf, 0, 1, [], root))  # True Tru
 The `[verify]` extra installs an `agledger-verify` console script that
 auto-detects its argument: a **directory** is a full-vault dump, a **file** is a
 single `/audit-export` document (JSON, or the HTML export, read from the JSON it
-embeds), so one command covers both verifiers, with no network calls:
+embeds), and the **page files of a walk** of the bulk or schema-chain export
+(or the directory holding them and no `audit_vault.ndjson`) are verified with
+`verify_bulk_export` or `verify_schema_chain_export`, so one command covers
+every verifier, with no network calls:
 
 ```bash
 pip install 'agledger[verify]'
@@ -1126,7 +1242,22 @@ agledger-verify ./vault-dump-dir -f json      # machine-readable report (unancho
 agledger-verify ./vault-dump-dir --agent-keys agent-keys.json   # also re-check agent signatures
 agledger-verify ./vault-dump-dir --federation-key hub-b=MCowBQYDK2VwAyEA...   # also re-check a peer's sealed messages
 agledger-verify audit-export.json --keys verification-keys.json --require-supplied-keys
+agledger-verify bulk-walk/ --trust-anchor "$PIN" --as-of 2026-12-04T17:26:00Z   # every page of the bulk export, one file each
+agledger-verify schema-page-1.json schema-page-2.json --trust-anchor "$PIN"
 ```
+
+The pages of a walk are put in walk order by what they hold (entry id on the
+bulk export, chain position on the schema chain), whatever the files are
+named, and verified as "Cross-record exports" above describes. A chain held
+only in part reads VERIFIED, NOT ANCHORED at best, exit `3` under a
+`--trust-anchor`, and the report lists each such chain and why.
+`--checkpoints <file>` (repeatable) takes a page of
+`GET /v1/audit-vault/checkpoints` or a JSON array of its pages and holds each
+chain's end to the signed checkpoint of that position. `--as-of` gives the
+time the last page was read, `--anchor-doc` compares anchor documents with the
+chains the walk holds, and `--expected-entry-count` applies to a schema-chain
+walk. A walk that holds no entries exits `2`: nothing was verified. JSON output
+is the walk result with the page files under `files`, in walk order.
 
 `--agent-keys` takes a JSON file of agent certificate keys (ML-DSA-87, ML-DSA-65
 or P-384, or Ed25519 for a cert issued before Server 4.0.0): one JWK, a list, a
@@ -1239,8 +1370,8 @@ pin. A failure is `[FAIL]`. `--expected-entry-count <n>` holds an
 states are unsigned), and `--allow-after-retirement` accepts a peer message
 signed after its key's retirement. `--anchor-doc <file|dir>` (repeatable; a
 directory is walked for `.json` files) compares the anchor bucket's documents
-with a dump or an `/audit-export`, `--as-of <instant>` gives the time a dump
-was taken, and `--compliance-record <file>` (repeatable) holds an
+with a dump, an `/audit-export` or an export walk, `--as-of <instant>` gives
+the time a dump or the last page of a walk was read, and `--compliance-record <file>` (repeatable) holds an
 `/audit-export`'s compliance record bodies to the entries that sign them (see
 "The anchor bucket" above). A path that cannot be read, a file that is not
 JSON, or a flag given to the wrong kind of target is exit `2`.
@@ -1268,13 +1399,16 @@ when no verdict was reached: the `[verify]` extra is not installed (the
 command prints one line naming `pip install 'agledger[verify]'`), an unknown flag, a flag
 missing its value, a malformed pin or distrusted key, a key named twice,
 `--distrusted-key` without `--trust-anchor`, a key given to both with no instant, a key-policy flag on a dump
-directory, a target that does not exist, or a file that cannot be read or does
-not parse. The flags, these refusals and their messages, `--help`, the
+directory, a target that does not exist, a file that cannot be read or does
+not parse, or an export walk that holds no entries. The flags, these refusals and their messages, `--help`, the
 headlines and the exit codes are the same as `@agledger/verify`'s
 `agledger-verify`. Where a message quotes
 the JSON parser or the library's own `TypeError` about a key file, that part
-is in Python's words, and the help leaves out `@agledger/verify`'s note on
-streaming `audit_vault.ndjson`, which this verifier reads whole.
+is in Python's words. The help leaves out `@agledger/verify`'s note on
+streaming `audit_vault.ndjson`, which this verifier reads whole, and its
+Node.js version floor, which this verifier has no counterpart of. The key
+anchoring lines of the text report are this verifier's own layout, as on a
+dump or an `/audit-export`.
 
 `--keys` supplies keys for an `/audit-export` file: save `GET
 /v1/verification-keys` and pass it (the `{keyId: ...}` map, a `[{keyId,
@@ -1282,7 +1416,7 @@ publicKey}]` list, or the raw response envelope all work; the statements the
 response carries are walked with the export's own). `--require-supplied-keys`
 refuses the export's embedded keys outright and `--require-key-id <id>` pins
 the key every entry must reference. The three key-policy flags apply to an
-`/audit-export` file only; a dump directory carries its own key registry and
+`/audit-export` file and an export walk; a dump directory carries its own key registry and
 rejects them. In code they are the `public_keys`, `require_supplied_keys` and
 `require_key_id` arguments to `verify_export`.
 

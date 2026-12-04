@@ -49,7 +49,7 @@ import hashlib
 import io
 import json
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -122,7 +122,9 @@ if TYPE_CHECKING:
     from agledger.verify.export_anchors import (
         CheckpointCoverageReport,
         ExportAnchorsReport,
+        ExportAnchorsWalkView,
     )
+    from agledger.verify.walk_checkpoints import ListedCheckpointsJudgement
 
 try:
     import cbor2 as _cbor2
@@ -678,6 +680,11 @@ class VerifyExportResult:
     #: :func:`~agledger.verify.key_statements.is_unverifiable`):
     #: the verdict is ``unverifiable`` and ``valid`` stays false.
     unverifiable: bool = False
+    #: Set on the result of a chain an export walk holds only in part (see
+    #: :func:`~agledger.verify.verify_bulk_export`): the run is not held to
+    #: its chain's first entry or its tip, so a verdict that would read
+    #: ``trusted`` reads ``unanchored``.
+    held_in_part: bool = False
 
     @property
     def verdict(self) -> Verdict:
@@ -695,9 +702,10 @@ class VerifyExportResult:
             return "unverifiable"
         if not self.valid:
             return "unanchored" if self.pin_not_met or self.pin_predates_successors else "failed"
-        return sealed_verdict(
+        verdict = sealed_verdict(
             "trusted" if self.key_trust.status == "walked" else "unanchored", self.history_seal.unsealed
         )
+        return "unanchored" if self.held_in_part and verdict == "trusted" else verdict
 
 
 def _empty_coverage() -> CheckpointCoverageReport:
@@ -773,18 +781,75 @@ def audit_vault_export_kind(value: object) -> Literal["bulk", "schema-chain"] | 
 NOT_A_RECORD_EXPORT: Mapping[Literal["bulk", "schema-chain"], str] = MappingProxyType({
     "bulk": (
         "This is a page of GET /v1/audit-vault/export, the export across records, not one record's audit "
-        "export, and no verdict was reached on it. A page holds part of each chain it touches. Verify a "
-        "record with its GET /v1/records/{id}/audit-export document, or every chain at once with a dump "
-        "directory and agledger-verify."
+        "export, and verify_export reached no verdict on it. Verify the walk, every page from the first to "
+        "the one whose nextCursor is null, with verify_bulk_export (agledger-verify reads the page files or "
+        "their directory)."
     ),
     "schema-chain": (
         "This is a page of GET /v1/audit-vault/schema-chain/export, a schema-registry chain, not a record's "
-        "audit export, and no verdict was reached on it. The schema-registry chains are verified from a dump "
-        "directory with agledger-verify."
+        "audit export, and verify_export reached no verdict on it. Verify the walk, every page from the "
+        "first to the one whose nextCursor is null, with verify_schema_chain_export (agledger-verify reads "
+        "the page files or their directory)."
     ),
 })
 """What to verify in place of a cross-record export page, keyed by
-:func:`audit_vault_export_kind`. Same sentences as verify-core."""
+:func:`audit_vault_export_kind`. Same sentences as verify-core, with the
+Python function names."""
+
+
+@dataclass(frozen=True)
+class ChainSlice:
+    """A run of positions inside a longer chain: the first entry is expected at
+    ``start_position`` and links to ``previous_hash``, the hash of the entry
+    before it, which the artifact does not carry. A run that starts above
+    position 1 with a null ``previous_hash`` fails its first entry
+    CHAIN_LINK_BROKEN. ``open_end`` says the artifact does not establish the
+    chain's tip, so a history seal whose sealed position lies above the last
+    entry is not compared with an entry. Mirrors the ``slice`` option of
+    verify-core ``verifyChain``."""
+
+    start_position: int
+    previous_hash: str | None
+    open_end: bool = False
+
+
+@dataclass(frozen=True)
+class ListedCheckpointsReading:
+    """Signed checkpoints listed for a chain (``GET /v1/audit-vault/checkpoints``),
+    held to its entries; ``report`` receives how far the chain is held, once
+    per run, the outer run last."""
+
+    rows: Sequence[tuple[Mapping[str, Any], str]]
+    view: Any
+    report: Callable[[Any], None]
+
+
+@dataclass(frozen=True)
+class ChainReading:
+    """How a cross-record export's reader holds one chain it took from the
+    pages: the run of positions the pages carry, and what the entries' signed
+    identity is held to in place of the record id. Set by the bulk and
+    schema-chain readers on the document they build for each chain, and read
+    by every run :func:`verify_export` makes on that document, reruns
+    included. Mirrors verify-core's ``ChainReading``."""
+
+    slice: ChainSlice | None = None
+    identity: Callable[[Sequence[Mapping[str, Any]]], tuple[str, BrokenAt | None]] | None = None
+    anchors: ExportAnchorsWalkView | None = None
+    listed_checkpoints: ListedCheckpointsReading | None = None
+
+
+_READINGS: dict[int, ChainReading] = {}
+
+
+def verify_export_chain(export_data: Mapping[str, Any], reading: ChainReading, **options: Any) -> VerifyExportResult:
+    """:func:`verify_export` on a document built for one chain of a
+    cross-record export. Internal to this package."""
+    _READINGS[id(export_data)] = reading
+    try:
+        return verify_export(export_data, **options)
+    finally:
+        _READINGS.pop(id(export_data), None)
 
 
 def verify_export(
@@ -1065,8 +1130,11 @@ def _verify_export_run(
         verify_export_anchors,
     )
 
+    reading = _READINGS.get(id(export_data))
     signed_id, id_finding = (
-        _signed_record_id(meta, entries)
+        reading.identity(entries)
+        if reading is not None and reading.identity is not None
+        else _signed_record_id(meta, entries)
         if entries
         else (record_id if isinstance(meta.get("recordId"), str) else "", None)
     )
@@ -1074,8 +1142,22 @@ def _verify_export_run(
     held_rows = [(chain_row(e).chain_position, chain_row(e).payload_hash) for e in entries]
     coverage_report, coverage_finding = verify_checkpoint_coverage(evidence, [p for p, _ in held_rows])
     anchors_report, rewinds_report, bucket_findings = verify_export_anchors(
-        signed_id, evidence, held_rows, documents, registry, registry.signing_since
+        signed_id,
+        evidence,
+        held_rows,
+        documents,
+        registry,
+        registry.signing_since,
+        reading.anchors if reading is not None else None,
     )
+    listed_reading = reading.listed_checkpoints if reading is not None else None
+    listed: ListedCheckpointsJudgement | None = None
+    if listed_reading is not None:
+        from agledger.verify.walk_checkpoints import judge_listed_checkpoints
+
+        listed = judge_listed_checkpoints(
+            signed_id, listed_reading.rows, held_rows, registry, registry.signing_since, listed_reading.view
+        )
     attestation_report, attestation_findings = verify_attestations(
         signed_id,
         [
@@ -1092,6 +1174,7 @@ def _verify_export_run(
             *([coverage_finding] if coverage_finding is not None else []),
             *bucket_findings,
             *attestation_findings,
+            *(listed.findings if listed is not None else []),
         ]
     ]
     evidence_checks: dict[str, Any] = {
@@ -1204,7 +1287,22 @@ def _verify_export_run(
         proof: object = seal_row.get("proof")
         history_seal_proofs[seal_id.lower()] = cast("Mapping[str, Any]", proof) if isinstance(proof, Mapping) else None
     seal_counts = HistorySealCounts()
-    seal_check = HistorySealCheck(history_seals, history_seal_proofs, batch_chain_key, sorted_entries, seal_counts)
+    chain_slice = reading.slice if reading is not None else None
+    start = chain_slice.start_position if chain_slice is not None else 1
+    if isinstance(start, bool) or not isinstance(start, int) or start < 1 or abs(start) > _MAX_SAFE_INTEGER:  # pyright: ignore[reportUnnecessaryIsInstance]
+        raise TypeError(
+            "slice must be { startPosition: a positive integer, previousHash: a string or null, "
+            f"openEnd?: a boolean }} (got {json.dumps(_slice_json(chain_slice))})."
+        )
+    seal_check = HistorySealCheck(
+        history_seals,
+        history_seal_proofs,
+        batch_chain_key,
+        sorted_entries,
+        seal_counts,
+        start=start,
+        open_end=chain_slice is not None and chain_slice.open_end,
+    )
 
     entry_results: list[EntryVerificationResult] = []
     provenance = KeyProvenance()
@@ -1217,22 +1315,32 @@ def _verify_export_run(
     # Batched entries no head covers yet that passed every other check.
     awaiting_head = 0
     broken_at: BrokenAt | None = None
-    prev_payload_hash: object = None
+    prev_payload_hash: object = chain_slice.previous_hash if chain_slice is not None else None
     signed_before = False
 
     for i, entry in enumerate(sorted_entries):
-        result = verify_entry(
-            entry,
-            i + 1,
-            prev_payload_hash,
-            registry,
-            require_key_id,
-            require_supplied_keys,
-            applied,
-            signed_before=signed_before,
-            batch_heads=batch_heads,
-            batch_pending_since=batch_pending_since,
-            batch_chain_key=batch_chain_key,
+        result = (
+            EntryVerificationResult(
+                position=start,
+                valid=False,
+                code="CHAIN_LINK_BROKEN",
+                detail=f"The run starts at position {start} and its first entry names no previous entry: only "
+                "position 1 links to nothing.",
+            )
+            if i == 0 and start > 1 and prev_payload_hash is None
+            else verify_entry(
+                entry,
+                start + i,
+                prev_payload_hash,
+                registry,
+                require_key_id,
+                require_supplied_keys,
+                applied,
+                signed_before=signed_before,
+                batch_heads=batch_heads,
+                batch_pending_since=batch_pending_since,
+                batch_chain_key=batch_chain_key,
+            )
         )
         # As the Server's walk does: any earlier row naming a key, whatever its
         # own verdict, means this chain was already being signed.
@@ -1259,7 +1367,7 @@ def _verify_export_run(
             )
         if result.valid:
             result = check_inlined_evidence(entry, result, evidence_counts, applied)
-        result = seal_check.check(row.signing_key_id, i + 1, result, applied)
+        result = seal_check.check(row.signing_key_id, start + i, result, applied)
         entry_results.append(result)
         if result.valid:
             # A batched entry no head covers yet passed every check but is not
@@ -1453,6 +1561,9 @@ def _verify_export_run(
     # names what failed with the refused checks assumed; where neither did (a
     # key of a type this build cannot compute, which the input alone asserts),
     # the first of them stands.
+    # After every rerun above, so the outer run's report is the last one given.
+    if listed is not None and listed_reading is not None:
+        listed_reading.report(listed.held_to)
     if not valid and not unverifiable and not not_met and not predates and broken_at is not None and (
         broken_at.code == "CHAIN_UNSUPPORTED_ALGORITHM"
     ):
@@ -1492,6 +1603,16 @@ def _verify_export_run(
         unverifiable=unverifiable,
         **evidence_fields,
     )
+
+
+def _slice_json(chain_slice: ChainSlice | None) -> object:
+    if chain_slice is None:
+        return None
+    return {
+        "startPosition": chain_slice.start_position,
+        "previousHash": chain_slice.previous_hash,
+        "openEnd": chain_slice.open_end,
+    }
 
 
 def _content_binding_of(entry: Mapping[str, Any]) -> object:

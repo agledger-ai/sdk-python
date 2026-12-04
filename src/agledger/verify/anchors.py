@@ -69,6 +69,7 @@ __all__ = [
     "AnchorNotComparableReason",
     "AnchorVerdict",
     "CoveredFinding",
+    "HeldInPart",
     "RewindAcknowledgement",
     "anchor_document_chain_key",
     "anchor_object_key_of_path",
@@ -110,6 +111,7 @@ AnchorNotComparableReason = Literal[
     "signed_after_read",
     "no_read_time",
     "chain_not_held",
+    "chain_held_in_part",
 ]
 """Why a document was not compared.
 
@@ -270,6 +272,22 @@ class AnchorChainView:
     #: artifact carries for this chain, so an anchor holding the same bytes
     #: reads ``same_bytes``.
     checkpoints: Sequence[tuple[object, str]] = ()
+    #: Set when the artifact holds a run of the chain rather than the chain
+    #: from its first entry to its tip, as a page walk can. An anchor below
+    #: its ``first_held`` or above its ``last_held`` (each set only when that
+    #: end of the run is not the chain's own) is judged at no position and
+    #: reads ``chain_held_in_part``, with ``reason`` saying why the run ends
+    #: there. Two anchors of one position over different tips are still a fork.
+    held_in_part: HeldInPart | None = None
+
+
+@dataclass(frozen=True)
+class HeldInPart:
+    """The run of a chain an artifact holds, when it holds the chain in part."""
+
+    reason: str
+    first_held: int | None = None
+    last_held: int | None = None
 
 
 @dataclass(frozen=True)
@@ -340,8 +358,25 @@ class AnchorVerdict:
     chain_key: str | None = None
     #: Whether ``chain_key`` is part of the verdict (a dump's verdicts carry it).
     on_dump: bool = False
+    #: Written with ``chainKey`` first (a walk's ``chain_not_held`` verdict).
+    chain_key_first: bool = False
 
     def to_json(self) -> dict[str, Any]:
+        if self.chain_key_first:
+            # A walk's verdict on a document of a chain it does not hold, in
+            # the order verify-core writes that one.
+            return {
+                "chainKey": self.chain_key,
+                "kind": self.kind,
+                "reason": self.reason,
+                "source": self.source,
+                **({"objectKey": self.object_key} if self.object_key is not None else {}),
+                "position": _plain(self.position),
+                "iat": _plain(self.iat),
+                "keyId": self.key_id,
+                "unsignedDisagreements": list(self.unsigned_disagreements),
+                "detail": self.detail,
+            }
         out: dict[str, Any] = {"kind": self.kind}
         if self.kind == "agree":
             out["how"] = self.how
@@ -848,6 +883,10 @@ def compare_checkpoint_anchors(
             )
             continue
         p = doc.claim.position
+        part = chain.held_in_part
+        outside = part is not None and (
+            (part.first_held is not None and p < part.first_held) or (part.last_held is not None and p > part.last_held)
+        )
         timed = chain.judged_through_iat is not None and doc.claim.iat > chain.judged_through_iat
         untimed = chain.judged_through_iat is None and (
             chain.last_entry_position is None or p > chain.last_entry_position
@@ -859,6 +898,29 @@ def compare_checkpoint_anchors(
             if judged.state == "refused"
             else ""
         )
+        if outside:
+            assert part is not None
+            through = (
+                part.last_held
+                if part.last_held is not None
+                else chain.last_entry_position
+                if chain.last_entry_position is not None
+                else "none"
+            )
+            verdict_at[i] = AnchorVerdict(
+                kind="not_comparable",
+                reason="chain_held_in_part",
+                detail=(
+                    f"{item.source}: its checkpoint signs position {shown_p}, outside the run of the chain this "
+                    f"artifact holds ({part.first_held if part.first_held is not None else 1} to "
+                    f"{js_number(through) if not isinstance(through, str) else through}): {part.reason}{unchecked}"
+                ),
+                **base(item, doc.claim, doc.unsigned_disagreements),
+            )
+            # A verified signed tip for its position still counts for the fork question.
+            if judged.state == "kept":
+                kept.append(_Kept(i, doc, agree_placeholder))
+            continue
         if judged.state == "refused" and not timed and not untimed:
             verdict_at[i] = AnchorVerdict(
                 kind="not_comparable",
