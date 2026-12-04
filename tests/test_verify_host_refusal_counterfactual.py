@@ -639,9 +639,11 @@ def test_a_forged_succession_with_a_garbage_es384_half_is_failed(garbage: str, f
         assert r.broken_at.code != "CHAIN_UNSUPPORTED_ALGORITHM"
 
 
-def test_an_anchor_that_names_no_key_here_is_no_computable_anchor_and_the_pin_is_not_met(fips_host: Any) -> None:
+def test_an_anchor_that_names_no_key_here_is_no_computable_anchor_and_reads_as_no_pin_does(fips_host: Any) -> None:
     exp, _pin_es, _ed25519, _es384 = SHAPES["Ed25519 history with a closure"]()
-    assert verify_export(exp, trust_anchors=[f"sha256:{'ab' * 32}"]).verdict == "failed"
+    r = verify_export(exp, trust_anchors=[f"sha256:{'ab' * 32}"])
+    assert r.verdict == "unverifiable"
+    assert (r.uncomputable.assumed, r.uncomputable.pin_unmet) == ("data-and-key-statements", True)
 
 
 def test_the_forged_dump_admits_nothing_under_the_es384_pin_or_both(fips_host: Any) -> None:
@@ -1026,3 +1028,132 @@ def test_the_fips_route_under_every_pin_setting(refusal: str, request: pytest.Fi
                 assert all(e.code != "CHAIN_KEY_EXPIRED" for e in r.entries), cell
             if ("backdated" in name or "inside the window" in name) and pinned_es:
                 assert r.verdict == "unverifiable", cell
+
+
+# --- a pin that names no key here ---
+
+#: A well-formed pin of another Server's key: it names no key in any input here.
+FOREIGN_PIN = "sha256:1b01f8262db1a870151ea14d55263484b5a59339b68876dd55d466aa86dccf13"
+PIN_UNMET = "The trust anchor given names no key in this input, so it anchored nothing, and no key was established on this host."
+
+
+def es384_record() -> tuple[dict[str, Any], str]:
+    """valid.json signed under one ES384 key with its genesis. Returns
+    (export, its pin)."""
+    es384 = make_key("ES384")
+    genesis = statement("genesis", es384, signers=[es384], activated_at=T0)
+    exp = resigned_under(es384)
+    m = exp["exportMetadata"]
+    m.pop("checkpointEvidence", None)
+    m["signingPublicKeys"] = {es384.kid: es384.public_key}
+    m["signingKeyWindows"] = {es384.kid: {"activatedAt": ms(T0), "retiredAt": None}}
+    m["anchoredFrom"] = _pin(es384)
+    m["signingKeyStatements"] = {es384.kid: [pub(genesis, "2026-09-01T00:00:00.000100Z")]}
+    return exp, _pin(es384)
+
+
+def assert_pin_unmet(uncomputable: Any) -> None:
+    assert uncomputable.assumed == "data-and-key-statements"
+    assert uncomputable.anchor_algorithms == []
+    assert uncomputable.pin_unmet is True
+    assert uncomputable.to_json()["pinUnmet"] is True
+    detail = unverifiable_detail(uncomputable)
+    assert PIN_UNMET in detail
+    assert "No trust anchor this host can use was given" not in detail
+    assert "Nothing was verified: the record is neither verified nor refuted, and this is not a pass." in detail
+    assert "pin the Server's current key of an algorithm this host computes (confirm it with the Server's operator)" in detail
+
+
+def test_a_genuine_ed25519_export_under_another_server_s_pin_is_unverifiable(
+    fips_host: Any, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    exp = _load("valid.json")
+    r = verify_export(exp, trust_anchors=[FOREIGN_PIN])
+    assert not r.valid
+    assert r.verdict == "unverifiable"
+    assert_pin_unmet(r.uncomputable)
+    target = tmp_path / "export.json"
+    target.write_text(json.dumps(exp))
+    code, out = _cli([str(target), "--trust-anchor", FOREIGN_PIN], capsys)
+    assert code == 4
+    assert out.splitlines()[0] == "[COULD NOT VERIFY] AGLedger offline verification (audit-export)"
+    assert PIN_UNMET in out.replace("\n  ", " ")
+    code, out = _cli([str(target), "--trust-anchor", FOREIGN_PIN, "--report-format", "json"], capsys)
+    assert code == 4
+    assert json.loads(out)["uncomputable"]["pinUnmet"] is True
+
+
+def test_a_genuine_ed25519_dump_under_another_server_s_pin_is_unverifiable(
+    fips_host: Any, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dump, _ed25519, _es384 = fips_route_dump()
+    report = verify_dump(dump, trust_anchors=[FOREIGN_PIN])
+    assert not report.ok
+    assert report.verdict == "unverifiable"
+    assert_pin_unmet(report.uncomputable)
+    code, out = _cli([str(write_dump_dir(dump, tmp_path)), "--trust-anchor", FOREIGN_PIN], capsys)
+    assert code == 4
+    assert out.splitlines()[0] == "[COULD NOT VERIFY] AGLedger offline verification (dump)"
+    assert PIN_UNMET in out.replace("\n  ", " ")
+
+
+def test_on_a_host_that_computes_every_algorithm_another_server_s_pin_reads_unanchored(
+    reruns: list[int], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    exp = _load("valid.json")
+    r = verify_export(exp, trust_anchors=[FOREIGN_PIN])
+    assert (r.verdict, r.pin_not_met, r.uncomputable.pin_unmet) == ("unanchored", True, False)
+    assert "pinUnmet" not in r.uncomputable.to_json()
+    target = tmp_path / "export.json"
+    target.write_text(json.dumps(exp))
+    assert _cli([str(target), "--trust-anchor", FOREIGN_PIN], capsys)[0] == 3
+    dump, _ed25519, _es384 = fips_route_dump()
+    assert verify_dump(dump, trust_anchors=[FOREIGN_PIN]).verdict == "unanchored"
+    (tmp_path / "dump").mkdir()
+    assert _cli([str(write_dump_dir(dump, tmp_path / "dump")), "--trust-anchor", FOREIGN_PIN], capsys)[0] == 3
+    assert reruns == []
+
+
+def test_a_genuine_es384_record_under_another_server_s_pin_reads_unanchored(fips_host: Any) -> None:
+    exp, _pin_es = es384_record()
+    r = verify_export(exp, trust_anchors=[FOREIGN_PIN])
+    assert (r.verdict, r.pin_not_met, r.uncomputable.pin_unmet) == ("unanchored", True, False)
+    # ES384 entries after the move pass on this host without a pin: unanchored
+    # by the pin-not-met reading, as on any host.
+    moved, _pin, _ed, _es = SHAPES["ES384 entries after the Ed25519 key retired"]()
+    assert verify_export(copy.deepcopy(moved)).verdict == "unanchored"
+    r = verify_export(moved, trust_anchors=[FOREIGN_PIN])
+    assert (r.verdict, r.uncomputable.pin_unmet) == ("unanchored", False)
+    assert "pinUnmet" not in r.uncomputable.to_json()
+
+
+def test_a_tampered_ed25519_export_under_another_server_s_pin_is_failed(fips_host: Any) -> None:
+    exp = _load("valid.json")
+    exp["entries"][1]["integrity"]["payloadHash"] = "00" * 32
+    r = verify_export(exp, trust_anchors=[FOREIGN_PIN])
+    assert r.verdict == "failed"
+    assert r.uncomputable.pin_unmet is False
+    assert r.broken_at is not None
+    assert r.broken_at.code != "CHAIN_UNSUPPORTED_ALGORITHM"
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+def test_another_server_s_pin_beside_the_es384_pin_reads_as_the_es384_pin_alone(shape: str, fips_host: Any) -> None:
+    exp, pin_es, _ed25519, _es384 = SHAPES[shape]()
+    alone = verify_export(copy.deepcopy(exp), trust_anchors=[pin_es])
+    both = verify_export(copy.deepcopy(exp), trust_anchors=[FOREIGN_PIN, pin_es])
+    assert (both.verdict, both.valid, both.uncomputable.to_json()) == (
+        alone.verdict,
+        alone.valid,
+        alone.uncomputable.to_json(),
+    )
+    assert both.uncomputable.pin_unmet is False
+    dump, _ed, es384 = fips_route_dump()
+    d_alone = verify_dump(dump, trust_anchors=[_pin(es384)])
+    d_both = verify_dump(dump, trust_anchors=[FOREIGN_PIN, _pin(es384)])
+    assert (d_both.verdict, d_both.ok, d_both.uncomputable.to_json(), d_both.to_json()["brokenAt"]) == (
+        d_alone.verdict,
+        d_alone.ok,
+        d_alone.uncomputable.to_json(),
+        d_alone.to_json()["brokenAt"],
+    )

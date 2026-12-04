@@ -658,12 +658,13 @@ def pin_not_met(valid: bool, report: KeyTrustReport, passes_unpinned: Callable[[
     it does not reach is a substitution and the run stays ``failed``.
     ``passes_unpinned`` runs only when the rest holds. Mirrors verify-core
     ``verdictOf``."""
-    return (
-        not valid
-        and report.status == "no_anchored_signature"
-        and not report.anchored_key_ids
-        and passes_unpinned()
-    )
+    return not valid and pin_reaches_no_key(report) and passes_unpinned()
+
+
+def pin_reaches_no_key(report: KeyTrustReport) -> bool:
+    """Whether a pinned walk anchored no key at all: the pin names nothing
+    this input holds or links to. Mirrors verify-core ``pinReachesNoKey``."""
+    return report.status == "no_anchored_signature" and not report.anchored_key_ids
 
 
 def pin_predates_successors(

@@ -795,6 +795,12 @@ What that run assumes depends on the pin:
   only what is true: nothing was verified, and the two ways out are to pin the
   Server's current key of an algorithm this host computes (confirm it with the
   Server's operator) or to verify on a host that computes the algorithm.
+  A pin that names no key here at all (another Server's) anchors nothing on
+  any host: where the input would be valid without it had the refused checks
+  verified, and is not valid without it on this host as is, the verdict is
+  `"unverifiable"`, `result.uncomputable.pin_unmet` is true (JSON
+  `pinUnmet`), and the sentence says the pin named no key in the input. A
+  host that computes every algorithm reads the same input `"unanchored"`.
 
 A finding that follows from a refused check is listed too: pinned on an
 Ed25519 key on a FIPS-locked host, the key statements that key signed cannot

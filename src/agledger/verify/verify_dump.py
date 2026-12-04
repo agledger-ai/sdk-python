@@ -74,6 +74,7 @@ from agledger.verify.key_statements import (
     parse_trust_anchors,
     pin_not_met,
     pin_predates_successors,
+    pin_reaches_no_key,
     report_key_trust,
     sealed_verdict,
     settle_key_trust,
@@ -1916,11 +1917,26 @@ def _verify_dump_run(
     anchors = parse_trust_anchors(trust_anchors) if trust_anchors else None
     anchor_keys = [k.spki_base64 for _, k in keys.items()]
     statements_assumed = not has_computable_anchor(anchors, anchor_keys, _host_computes_key)
-    unverifiable = is_unverifiable(
-        not failed,
-        uncomputable,
-        lambda: holds_with_host_refusals_verified(passes_as_if_host_computed, statements=statements_assumed),
-    )
+    pin_unmet = False
+
+    def passes_if_computed() -> bool:
+        nonlocal pin_unmet
+        if holds_with_host_refusals_verified(passes_as_if_host_computed, statements=statements_assumed):
+            return True
+        # A pin that names no key here anchors nothing on any host: unverifiable
+        # when the dump would pass without it had the refused checks verified,
+        # and does not pass without it on this host as is (that one reads
+        # unanchored by pin_not_met, as on any host). See verify_export.
+        pin_unmet = (
+            statements_assumed
+            and bool(rerun)
+            and pin_reaches_no_key(rerun[0].key_trust)
+            and not passes_unpinned()
+            and holds_with_host_refusals_verified(passes_unpinned)
+        )
+        return pin_unmet
+
+    unverifiable = is_unverifiable(not failed, uncomputable, passes_if_computed)
     if unverifiable:
         uncomputable = _with_consequences(
             uncomputable,
@@ -1928,6 +1944,7 @@ def _verify_dump_run(
             statements_assumed=statements_assumed,
             anchors=anchors,
             public_keys=anchor_keys,
+            pin_unmet=pin_unmet,
         )
     not_met = failed and not unverifiable and not assuming() and pin_not_met(not failed, key_trust, passes_unpinned)
     predates = (

@@ -481,6 +481,12 @@ class Uncomputable:
     """With ``assumed`` ``data-and-key-statements``, the algorithms of the
     trust anchors given that name a key here; empty when none was given or
     none names a key here."""
+    pin_unmet: bool = False
+    """With ``assumed`` ``data-and-key-statements``, True when trust anchors
+    were given and none names a key here, and the input would be valid
+    without them had the refused checks verified. A host that computes every
+    algorithm here reads the same input as ``unanchored``. JSON ``pinUnmet``,
+    present only when True."""
 
     def to_json(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -492,6 +498,8 @@ class Uncomputable:
             out["assumed"] = self.assumed
             if self.assumed == "data-and-key-statements":
                 out["anchorAlgorithms"] = list(self.anchor_algorithms)
+                if self.pin_unmet:
+                    out["pinUnmet"] = True
         return out
 
 

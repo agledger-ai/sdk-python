@@ -102,6 +102,7 @@ from agledger.verify.key_statements import (
     parse_trust_anchors,
     pin_not_met,
     pin_predates_successors,
+    pin_reaches_no_key,
     report_key_trust,
     rfc3339_ms,
     sealed_verdict,
@@ -1217,11 +1218,30 @@ def _verify_export_run(
     anchors = parse_trust_anchors(trust_anchors) if trust_anchors else None
     anchor_keys = [*(k.spki_base64 for _, k in registry.items()), *(k.public_key for k in _trust_keys_of(meta, supplied))]
     statements_assumed = not has_computable_anchor(anchors, anchor_keys, _host_computes_key)
-    unverifiable = is_unverifiable(
-        valid,
-        uncomputable,
-        lambda: holds_with_host_refusals_verified(passes_as_if_host_computed, statements=statements_assumed),
-    )
+    pin_unmet = False
+
+    def passes_if_computed() -> bool:
+        nonlocal pin_unmet
+        if holds_with_host_refusals_verified(passes_as_if_host_computed, statements=statements_assumed):
+            return True
+        # A pin that names no key here anchors nothing on any host. Where
+        # every check computes, that reads unanchored when the input passes
+        # without the pin (see pin_not_met); where this host refused checks,
+        # it reads unverifiable when the input would pass without the pin had
+        # those checks verified. Nothing was refuted either way. An input
+        # that passes on this host without the pin is unanchored by
+        # pin_not_met below, as on any host; this reading is for the one that
+        # does not.
+        pin_unmet = (
+            statements_assumed
+            and bool(rerun)
+            and pin_reaches_no_key(rerun[0].key_trust)
+            and not passes_unpinned()
+            and holds_with_host_refusals_verified(passes_unpinned)
+        )
+        return pin_unmet
+
+    unverifiable = is_unverifiable(valid, uncomputable, passes_if_computed)
     not_met = not unverifiable and not assuming() and pin_not_met(valid, key_trust, passes_unpinned)
     predates = (
         not valid
@@ -1237,6 +1257,7 @@ def _verify_export_run(
             statements_assumed=statements_assumed,
             anchors=anchors,
             public_keys=anchor_keys,
+            pin_unmet=pin_unmet,
         )
     # On a failed result the break named is the first one that is not a check
     # this host or build could not compute; those are summed up in
@@ -1770,11 +1791,13 @@ def _with_consequences(
     statements_assumed: bool,
     anchors: Sequence[str] | None,
     public_keys: Sequence[str],
+    pin_unmet: bool = False,
 ) -> Uncomputable:
     """``uncomputable`` on an unverifiable result: the distinct other codes
     are consequences of the checks this host refused, and it says what the
     rerun behind it assumed, with the algorithms of the anchors given when it
-    assumed the key statements too."""
+    assumed the key statements too, and ``pin_unmet`` when the pins given
+    name no key here."""
     codes = list(dict.fromkeys(c for c in failure_codes if c != "CHAIN_UNSUPPORTED_ALGORITHM"))
     if not statements_assumed:
         return replace(uncomputable, consequences=codes, assumed="data")
@@ -1784,7 +1807,11 @@ def _with_consequences(
         if key_alg is not None:
             algorithms[key_alg.name] = None
     return replace(
-        uncomputable, consequences=codes, assumed="data-and-key-statements", anchor_algorithms=list(algorithms)
+        uncomputable,
+        consequences=codes,
+        assumed="data-and-key-statements",
+        anchor_algorithms=list(algorithms),
+        pin_unmet=pin_unmet,
     )
 
 
@@ -1872,6 +1899,9 @@ def unverifiable_detail(uncomputable: Uncomputable) -> str:
             "the key statements that would link the keys here to it could not be checked, so no key was "
             "established on this host."
             if anchors
+            else "The trust anchor given names no key in this input, so it anchored nothing, and no key was "
+            "established on this host."
+            if uncomputable.pin_unmet
             else "No trust anchor this host can use was given, so no key was established on this host."
         )
         if uncomputable.consequences:
