@@ -646,6 +646,23 @@ A vault key can also be an **ES384 key** (ECDSA P-384), the algorithm a Server
 on a FIPS host signs with: COSE `alg` -35, SHA-384, raw `r||s` signatures of
 96 bytes.
 
+A Server can sign chain entries in **batches**. A batched entry carries the
+batch marker (protected-header label -65541, value 1) and an empty signature,
+and a signed batch head covers it: one COSE_Sign1 under a vault key over an
+RFC 9162 Merkle root. `verify_export` holds the entry's own key to the usual
+checks, then requires its inclusion proof (`integrity.batch`) to reach the
+head's signed root from the entry's leaf (the record id, the chain position and
+the entry's `payloadHash`), else `BATCH_LEAF_MISMATCH`. The head in
+`exportMetadata.batchHeads` must be signed by an anchored key inside its window
+at the head's `createdAt`, else `BATCH_HEAD_INVALID`. Such an entry counts in
+`signature_coverage.signed` and `signature_coverage.batched`. A batched entry
+with no proof, written within 300 seconds before `exportMetadata.exportDate`,
+reads `pending` and counts in `signature_coverage.pending`, not as signed; an
+older one, or one in an export that does not say when it was cut, fails
+`BATCH_UNATTESTED`. Export the record again to get the proof.
+`build_batch_head_registry` and `check_batch_proof` check a head or a proof
+yourself.
+
 ## Offline Full-Vault Dump Verification
 
 For a whole-instance audit (not just one Record), verify a six-file NDJSON dump
@@ -679,6 +696,22 @@ claim inside each checkpoint, leaf and tree head is held to its row
 `TENANT_CHECKPOINT_CLAIM_MISMATCH`). `report.ok` is false only for the `failed`
 verdict: an `unanchored` report passes, and is not a trusted verdict until you
 give it a pin.
+
+A dump from a Server that signs entries in batches also carries
+`vault_batch_heads.ndjson` (the signed batch heads) and
+`vault_batch_leaves.ndjson` (one leaf per batched entry, with its inclusion
+path to a head). `load_dump` reads them when present. An entry signed in a
+batch carries a marker in its signed header and no signature of its own. It is
+verified through its leaf (the chain, the position and the entry hash, proved
+into the head's Merkle root) and the head, which is held to its key like an
+entry. A leaf that does not reach the signed root is `BATCH_LEAF_MISMATCH`, a
+head that does not hold is `BATCH_HEAD_INVALID`, and a marked entry with no
+leaf is `BATCH_UNATTESTED`, so a dump with the two files removed fails. The one
+exception is an entry written within 300 seconds before the newest head in the
+dump: the Server has not covered it yet, the report counts it as not yet
+covered (`report.vault.pending_entries`), and it is not counted as verified.
+Take the dump again to get its leaf. `report.vault.batched_entries` and
+`report.vault.batch_head_count` count the rest.
 
 A vault checkpoint, a read-log leaf and a read-log tree head whose signature
 verifies is held to the window of its key by the time its row was written
@@ -732,8 +765,10 @@ on an `/audit-export` file; in code, pass `agent_keys=` to `verify_dump` or
 (`optional_checks`) and how many agent signatures were present and verified.
 
 `--federation-key <hubId>=<key>` takes a peer Server's federation key as its
-operator gives it (base64 SPKI DER, or base64 of the raw 32 bytes), once per
-peer. A receiving Server seals each peer message it accepts on the chain entry
+operator gives it, once per peer. A federation key is ML-DSA-87 or ES384, as
+base64 SPKI DER. A Server before 4.0.0 held an Ed25519 key, which is taken as
+base64 SPKI DER or base64 of the raw 32 bytes, so the messages it sealed still
+verify. A receiving Server seals each peer message it accepts on the chain entry
 it writes (`payload.wire`), as the peer signed it; every sealed message is held
 to its body hash and to its entry, and one from a hub you gave a key for also
 has its signature re-verified, which checks the peer's signature over what it asserted, from this
@@ -750,6 +785,13 @@ after its retirement fails too, since a retired key signing is what a leaked
 key does. Pass `allow_after_retirement=True` for the short gap while a peer's
 publisher restarts onto its new key: the message then verifies and is counted
 under `federation_wire.after_retirement`. Needs a Server 2.2 or later.
+
+The signature's algorithm is the key's. Under ML-DSA-87 or ES384 it is
+base64url without padding, at exactly the algorithm's length (4627 bytes, or
+the 96-byte `r||s` of ES384 with low S); under an Ed25519 key it is 128 hex
+characters. Any other spelling fails, as it does on the Server. A key history
+can cross algorithms: each half of a succession is signed in its own key's
+form.
 
 On an `/audit-export` taken with `evidence=True`, `verify_export` hashes each
 inlined evidence body (SHA-256 over its RFC 8785 form) against the

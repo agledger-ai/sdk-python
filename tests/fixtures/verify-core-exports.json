@@ -1,5 +1,5 @@
 {
- "verifyCore": "2.2.0 @ a30bf60a",
+ "verifyCore": "2.3.0 @ 17709f42",
  "runs": {
   "export/valid.json|keysFile": {
    "file": "export/valid.json",
@@ -39,7 +39,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 3,
@@ -137,7 +139,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 3,
@@ -239,7 +243,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -339,7 +345,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -441,7 +449,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -541,7 +551,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -643,7 +655,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -743,7 +757,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -845,7 +861,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -945,7 +963,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -1047,7 +1067,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -1147,7 +1169,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -1249,7 +1273,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -1349,7 +1375,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -1451,7 +1479,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -1551,7 +1581,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -1655,7 +1687,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -1757,7 +1791,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -1859,7 +1895,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -1959,7 +1997,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -2047,7 +2087,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -2129,7 +2171,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -2209,7 +2253,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -2291,7 +2337,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -2363,7 +2411,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 0
+     "total": 0,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -2441,7 +2491,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 0
+     "total": 0,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -2546,7 +2598,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -2649,7 +2703,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -2747,7 +2803,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -2847,7 +2905,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -2954,7 +3014,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -3057,7 +3119,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -3161,7 +3225,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -3261,7 +3327,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -3367,7 +3435,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -3469,7 +3539,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -3573,7 +3645,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -3675,7 +3749,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -3768,7 +3844,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 2
+     "total": 2,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -3859,7 +3937,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 2
+     "total": 2,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -3959,7 +4039,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 3,
@@ -4057,7 +4139,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 3,
@@ -4161,7 +4245,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -4263,7 +4349,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -4367,7 +4455,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -4469,7 +4559,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -4556,7 +4648,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -4641,7 +4735,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -4732,7 +4828,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -4821,7 +4919,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -4911,7 +5011,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -4999,7 +5101,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -5085,7 +5189,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -5169,7 +5275,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -5255,7 +5363,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -5339,7 +5449,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -5429,7 +5541,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -5517,7 +5631,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -5617,7 +5733,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 3,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -5713,7 +5831,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 2,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -5811,7 +5931,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 2,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -5915,7 +6037,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -6017,7 +6141,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -6112,7 +6238,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 2
+     "total": 2,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -6205,7 +6333,9 @@
      "signed": 0,
      "unsigned": 0,
      "skipped": 0,
-     "total": 2
+     "total": 2,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -6305,7 +6435,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 3,
@@ -6403,7 +6535,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 3,
@@ -6509,7 +6643,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -6611,7 +6747,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 1,
@@ -6717,7 +6855,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -6819,7 +6959,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 2,
@@ -6912,7 +7054,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -7007,7 +7151,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -7099,7 +7245,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -7194,7 +7342,9 @@
      "signed": 1,
      "unsigned": 0,
      "skipped": 0,
-     "total": 1
+     "total": 1,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -7373,7 +7523,9 @@
      "signed": 13,
      "unsigned": 0,
      "skipped": 0,
-     "total": 13
+     "total": 13,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -7552,7 +7704,9 @@
      "signed": 13,
      "unsigned": 0,
      "skipped": 0,
-     "total": 13
+     "total": 13,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -7731,7 +7885,9 @@
      "signed": 13,
      "unsigned": 0,
      "skipped": 0,
-     "total": 13
+     "total": 13,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -7910,7 +8066,9 @@
      "signed": 13,
      "unsigned": 0,
      "skipped": 0,
-     "total": 13
+     "total": 13,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -8089,7 +8247,9 @@
      "signed": 13,
      "unsigned": 0,
      "skipped": 0,
-     "total": 13
+     "total": 13,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -8266,7 +8426,9 @@
      "signed": 13,
      "unsigned": 0,
      "skipped": 0,
-     "total": 13
+     "total": 13,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -8373,7 +8535,9 @@
      "signed": 4,
      "unsigned": 0,
      "skipped": 0,
-     "total": 4
+     "total": 4,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -8476,7 +8640,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -8571,7 +8737,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -8668,7 +8836,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -8763,7 +8933,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -8853,7 +9025,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 2
+     "total": 2,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -8941,7 +9115,9 @@
      "signed": 2,
      "unsigned": 0,
      "skipped": 0,
-     "total": 2
+     "total": 2,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -9038,7 +9214,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -9133,7 +9311,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -9230,7 +9410,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -9325,7 +9507,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -9422,7 +9606,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -9517,7 +9703,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -9614,7 +9802,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -9709,7 +9899,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -9806,7 +9998,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -9901,7 +10095,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -9998,7 +10194,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -10093,7 +10291,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -10186,7 +10386,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -10277,7 +10479,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -10374,7 +10578,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -10471,7 +10677,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -10564,7 +10772,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -10661,7 +10871,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -10758,7 +10970,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -10855,7 +11069,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,
@@ -10948,7 +11164,9 @@
      "signed": 3,
      "unsigned": 0,
      "skipped": 0,
-     "total": 3
+     "total": 3,
+     "pending": 0,
+     "batched": 0
     },
     "keyProvenance": {
      "supplied": 0,

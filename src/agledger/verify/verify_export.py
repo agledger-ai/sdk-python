@@ -55,6 +55,12 @@ from typing import Any, Literal, cast
 from pydantic import BaseModel
 
 from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
+from agledger.verify.batch import (
+    BATCH_PENDING_GRACE_SECONDS,
+    BatchHeadRegistry,
+    check_batch_proof,
+    is_batched_protected_header,
+)
 from agledger.verify.cbor_strict import check_strict
 from agledger.verify.failures import FailureCode
 from agledger.verify.federation_wire import (
@@ -147,8 +153,11 @@ except ImportError as _err:  # pragma: no cover
 #   not-checked                : a structural check failed first, so the signature was never reached
 # unsupported: the trusted key commits to an algorithm this build cannot
 # compute (CHAIN_UNSUPPORTED_ALGORITHM); a failure state, never a benign skip.
+# pending: the entry was written under the batched signing cadence and no batch
+# head covers it yet, inside the time the Server lets one wait. Nothing signs
+# it so far. Not a failure and not a verified signature.
 SignatureOutcome = Literal[
-    "ok", "invalid", "unsigned", "skipped", "not-checked", "decode-fail", "unsupported", "accounted"
+    "ok", "invalid", "unsigned", "skipped", "not-checked", "decode-fail", "unsupported", "accounted", "pending"
 ]
 
 #: The code an accounted-for entry carries (see :class:`EntryVerificationResult`
@@ -290,6 +299,10 @@ class _ChainRow:
     """(iss, sub, synthesized) when the OIDC-actor check has its inputs."""
     attribution: tuple[object, object, object] | None
     """(actorId, actorRole, actorOwnerId) when the attribution check has its inputs."""
+    batch: object = None
+    """The inclusion proof an export carries for an entry written under the
+    batched signing cadence (``integrity.batch``), or the one a dump's leaf
+    row gives it; ``None`` when there is none. Read only on an entry whose protected header carries the batch marker."""
 
 
 def chain_row(entry: Mapping[str, Any]) -> _ChainRow:
@@ -310,6 +323,7 @@ def chain_row(entry: Mapping[str, Any]) -> _ChainRow:
             extensions_projected=False,
             oidc=(r.get("actor_oidc_iss"), r.get("actor_oidc_sub"), _field(r, "actor_oidc_synthesized")),
             attribution=(_field(r, "actor_key_id"), _field(r, "actor_role"), _field(r, "actor_owner_id")),
+            batch=entry.get("batch"),
         )
     integrity = as_mapping(entry.get("integrity"))
     synthesized = _field(entry, "actorOidcSynthesized")
@@ -336,6 +350,7 @@ def chain_row(entry: Mapping[str, Any]) -> _ChainRow:
             if "actorId" in entry or "actorRole" in entry or "actorOwnerId" in entry
             else None
         ),
+        batch=integrity.get("batch"),
     )
 
 
@@ -355,6 +370,9 @@ class EntryVerificationResult:
     #: distrusted key signed that its entry and a trusted key's retirement of
     #: it account for: the detail of its ``CHAIN_SIGNED_BY_DISTRUSTED_KEY``.
     accounted: str | None = None
+    #: True on an entry signed through a batch head rather than by its own
+    #: signature (signature ``ok``), or waiting for one (``pending``).
+    batched: bool | None = None
 
 
 @dataclass
@@ -379,10 +397,19 @@ class EntryCount:
 
 @dataclass
 class SignatureCoverage:
+    """How many entries carried a verified signature (``signed``), none by
+    design (``skipped``: written before the install began signing), or none
+    yet (``pending``: a batched entry still waiting for its batch head).
+    ``batched`` counts the ``signed`` entries that are signed through a batch
+    head rather than by a signature of their own. Mirrors
+    ``SignatureCoverage`` in ``@agledger/verify-core``."""
+
     signed: int = 0
     unsigned: int = 0
     skipped: int = 0
     total: int = 0
+    pending: int = 0
+    batched: int = 0
 
 
 @dataclass
@@ -613,16 +640,17 @@ def verify_export(
         :data:`CHAIN_KEY_POLICY_VIOLATION`.
     :param federation_keys: Federation keys of the Servers this one peers
         with, keyed by hub id (``{hubId: key}`` or ``[{"hubId", "publicKey"}]``),
-        each as base64 SPKI DER or base64 of the raw 32 bytes, as the peer
-        registered it at handshake. Take them from the peer's operator, not
+        as the peer registered it at handshake: ML-DSA-87 or ES384 as base64
+        SPKI DER, or the Ed25519 key of a Server before 4.0.0 (base64 SPKI
+        DER, or base64 of the raw 32 bytes). Take them from the peer's operator, not
         from this Server. A receiving Server's FEDERATION_* entries seal the
         peer's message as the peer signed it (``payload.wire``); every sealed
         message is held to its body hash and to its entry, and one from a hub
         listed here also has its signature re-verified under that key, which
         proves what the peer asserted from this export alone. A failure is
         ``CHAIN_FEDERATION_WIRE_INVALID``; ``result.federation_wire`` counts
-        present, verified and failed. Anything that is not an Ed25519 key raises
-        ``TypeError``.
+        present, verified and failed. Anything that is not a federation key
+        raises ``TypeError``.
     :param agent_keys: Ed25519 public keys of agent ephemeral certs, as JWKs
         (``{"kty": "OKP", "crv": "Ed25519", "x": ...}``): the ``publicKeyJwk``
         the agent sent to ``POST /v1/auth/oidc/cert``, which is also the
@@ -823,6 +851,26 @@ def verify_export(
     # `verifyChain`.
     sorted_entries = sorted(entries, key=lambda e: position_key(chain_row(e).chain_position))
 
+    # Batch heads are verified under the same keys as the entries. An entry
+    # with the batch marker and no proof is still waiting for its head only
+    # when it was written within the Server's grace of the export being cut;
+    # `exportDate` is the export's own word, so it can only excuse the last
+    # entries of a chain, which then read `pending` and count as unsigned.
+    from agledger.verify.batch_head import build_batch_head_registry
+
+    raw_heads: object = meta.get("batchHeads")
+    batch_heads = build_batch_head_registry(
+        [cast("Mapping[str, Any]", h) for h in cast("list[object]", raw_heads) if isinstance(h, Mapping)]
+        if isinstance(raw_heads, list)
+        else [],
+        registry,
+    )
+    cut_at = rfc3339_ms(meta.get("exportDate"))
+    # A date the grace would carry before year 0000 dates nothing.
+    grace_start = None if cut_at is None else cut_at - BATCH_PENDING_GRACE_SECONDS * 1000
+    batch_pending_since = None if grace_start is None or grace_start < _YEAR_ZERO_MS else _iso_of_ms(grace_start)
+    batch_chain_key: object = meta["recordId"] if "recordId" in meta else _UNDEFINED
+
     entry_results: list[EntryVerificationResult] = []
     provenance = KeyProvenance()
     agent_counts = AgentSignatureCounts()
@@ -831,6 +879,8 @@ def verify_export(
     evidence_counts = EvidenceBindingCounts()
     applied: set[str] = set()
     verified = 0
+    # Batched entries no head covers yet that passed every other check.
+    awaiting_head = 0
     broken_at: BrokenAt | None = None
     prev_payload_hash: object = None
     signed_before = False
@@ -845,6 +895,9 @@ def verify_export(
             require_supplied_keys,
             applied,
             signed_before=signed_before,
+            batch_heads=batch_heads,
+            batch_pending_since=batch_pending_since,
+            batch_chain_key=batch_chain_key,
         )
         # As the Server's walk does: any earlier row naming a key, whatever its
         # own verdict, means this chain was already being signed.
@@ -863,6 +916,7 @@ def verify_export(
                 detail=_binding_required_detail(entry, entries, federation_keys is not None),
                 signature=result.signature,
                 key_source=result.key_source,
+                batched=result.batched,
             )
         if result.valid:
             result = check_sealed_federation_wire(
@@ -872,11 +926,18 @@ def verify_export(
             result = check_inlined_evidence(entry, result, evidence_counts, applied)
         entry_results.append(result)
         if result.valid:
-            verified += 1
+            # A batched entry no head covers yet passed every check but is not
+            # verified: it counts toward `valid` and not here.
+            if result.signature == "pending":
+                awaiting_head += 1
+            else:
+                verified += 1
         elif broken_at is None and result.code is not None:
             broken_at = BrokenAt(position=result.position, code=result.code, detail=result.detail)
         if result.signature == "ok":
             coverage.signed += 1
+            if result.batched is True:
+                coverage.batched += 1
             if result.key_source == "supplied":
                 provenance.supplied += 1
             elif result.key_source == "embedded":
@@ -885,6 +946,8 @@ def verify_export(
             coverage.unsigned += 1
         elif result.signature == "skipped":
             coverage.skipped += 1
+        elif result.signature == "pending":
+            coverage.pending += 1
         prev_payload_hash = row.payload_hash
 
     # Under a walk every key a signature verifies against is anchored, so the
@@ -913,7 +976,7 @@ def verify_export(
         checks["federation_wire"] = "not_checked"
 
     valid = (
-        verified == len(sorted_entries)
+        verified + awaiting_head == len(sorted_entries)
         and not key_trust.findings
         and count_finding is None
         and id_finding is None
@@ -1760,6 +1823,9 @@ def verify_entry(
     applied_checks: set[str] | None = None,
     *,
     signed_before: bool = False,
+    batch_heads: BatchHeadRegistry | None = None,
+    batch_pending_since: str | None = None,
+    batch_chain_key: object = None,
 ) -> EntryVerificationResult:
     """Verify one chain entry. ``applied_checks``, when given, collects the
     input-gated checks that ran on it (``payload_binding``, ``oidc_actor``,
@@ -1771,7 +1837,24 @@ def verify_entry(
     adapters read them. ``signed_before`` says an earlier entry in the same
     chain names a signing key; with ``keys.signing_since`` it decides whether
     an entry with no signing key id is reduced coverage or CHAIN_ENTRY_UNSIGNED.
-    Malformed row data is a failure code on the entry, never a raise."""
+    Malformed row data is a failure code on the entry, never a raise.
+
+    An entry carrying the batch marker is verified through its inclusion proof
+    and the head it names in ``batch_heads`` (see
+    :func:`~agledger.verify.batch_head.build_batch_head_registry`), with the
+    leaf built from ``batch_chain_key`` (the record id on a record chain).
+    ``batch_pending_since`` is the instant from which a batched entry with no
+    inclusion proof is still inside the time the Server lets it wait for a
+    head: the instant the artifact was cut, less
+    :data:`~agledger.verify.batch.BATCH_PENDING_GRACE_SECONDS`. An unattested
+    entry written at or after it is ``pending``; one written before it, or
+    when it is ``None``, fails BATCH_UNATTESTED. Raises ``TypeError`` when it
+    is a string that does not parse."""
+    if batch_pending_since is not None and instant_ms(batch_pending_since) is None:
+        raise TypeError(
+            f"batchPendingSince must be an RFC 3339 instant or null (got {json.dumps(batch_pending_since)})."
+        )
+    batch_context = _BatchContext(batch_heads if batch_heads is not None else {}, batch_pending_since, batch_chain_key)
     row = chain_row(entry)
     raw_position = row.chain_position
     int_position = safe_int(raw_position)
@@ -2057,11 +2140,20 @@ def verify_entry(
             # under its id is bytes the database's writer wrote.
             span = registered.distrust_span
             written_ms = rfc3339_ms(created_at) if isinstance(created_at, str) else None
+
+            # A batched entry carries no signature of its own: the head that
+            # covers it is what has to hold.
+            def holds() -> bool:
+                if not is_batched_protected_header(parts[0]):
+                    return _verify_cose_signature(parts, registered, keys, signing_key_id) == "ok"
+                judged = _judge_batched_entry(row, position, parts, registered, signing_key_id, batch_context)
+                return judged.state in ("ok", "accounted")
+
             if (
                 written_ms is not None
                 and _before_trusted_retirement(span, written_ms)
                 and not _declared_algorithm_lies(registered)
-                and _verify_cose_signature(parts, registered, keys, signing_key_id) == "ok"
+                and holds()
             ):
                 return _accounted_result(
                     position,
@@ -2177,6 +2269,31 @@ def verify_entry(
                     detail=temporal_detail,
                 )
 
+    # The batched cadence: the marker in the protected header says the entry is
+    # signed through a batch head. An entry without the marker is held to its
+    # own signature below, where an empty one fails CHAIN_SIGNATURE_INVALID.
+    if is_batched_protected_header(parts[0]):
+        judged = _judge_batched_entry(row, position, parts, registered, signing_key_id, batch_context)
+        if judged.result is not None:
+            return judged.result
+        if judged.state == "pending":
+            return EntryVerificationResult(position=position, valid=True, signature="pending", batched=True)
+        if accounted_past_cutoff is not None:
+            return _accounted_result(position, accounted_past_cutoff)
+        if judged.state == "accounted":
+            return _accounted_result(
+                position,
+                f"Entry written {_js_or(created_at, '')} under key {signing_key_id} is covered by a batch head the "
+                f"distrust entry accounts for: {judged.detail} Not verified, and not a failure.",
+            )
+        return EntryVerificationResult(
+            position=position,
+            valid=True,
+            signature="ok",
+            key_source=judged.key_source if judged.key_source is not None else key_source,
+            batched=True,
+        )
+
     outcome = _verify_cose_signature(parts, registered, keys, signing_key_id)
     if outcome == "unsigned":
         # An all-zero signature slot on an entry that CLAIMS a signing key. The
@@ -2226,6 +2343,111 @@ def verify_entry(
         detail=f"COSE_Sign1 signature did not verify against key {signing_key_id}.",
         signature="invalid",
     )
+
+
+@dataclass(frozen=True)
+class _BatchContext:
+    """What :func:`verify_entry` reads to judge a batched entry."""
+
+    heads: BatchHeadRegistry
+    pending_since: str | None
+    #: The chain key a batch leaf names for this entry's chain: the record id
+    #: on a record chain.
+    chain_key: object
+
+
+@dataclass(frozen=True)
+class _BatchedEntryJudgement:
+    state: Literal["ok", "accounted", "pending", "failed"]
+    #: Set when ``state`` is ``failed``.
+    result: EntryVerificationResult | None = None
+    #: The head's detail, when ``state`` is ``accounted``.
+    detail: str = ""
+    key_source: KeySource | None = None
+
+
+def _js_or(value: object, fallback: str) -> str:
+    """``${value ?? fallback}``."""
+    return fallback if value is None or value is _UNDEFINED else js_text(value)
+
+
+def _judge_batched_entry(
+    row: _ChainRow,
+    position: int,
+    parts: tuple[bytes, bytes, bytes],
+    key: RegisteredKey,
+    key_id: str,
+    context: _BatchContext,
+) -> _BatchedEntryJudgement:
+    """Judge an entry that carries the batch marker: its envelope (the
+    writer's ``alg``, an empty signature), then its inclusion proof and the
+    head it names. The caller has already resolved, anchored and placed the
+    entry's own key. Mirrors verify-core ``judgeBatchedEntry``."""
+
+    def failed(code: FailureCode, detail: str, signature: SignatureOutcome = "not-checked") -> _BatchedEntryJudgement:
+        return _BatchedEntryJudgement(
+            "failed",
+            EntryVerificationResult(position=position, valid=False, code=code, detail=detail, signature=signature),
+        )
+
+    key_alg = _resolve_key_algorithm(key.spki_base64)
+    if not isinstance(key_alg, KeyAlgorithm):
+        if key_alg == "unrecognized":
+            return failed(
+                "CHAIN_UNSUPPORTED_ALGORITHM", _describe_unsupported_algorithm(key_id, key.spki_base64), "unsupported"
+            )
+        return failed(
+            "CHAIN_SIGNATURE_INVALID", f"Key {key_id} is not a public key, so nothing can be read under it.", "invalid"
+        )
+    protected_bstr, _payload_bstr, signature = parts
+    header_alg = _extract_header_alg(protected_bstr)
+    if header_alg is None or header_alg not in key_alg.cose_algs:
+        return failed(
+            "CHAIN_ALG_MISMATCH",
+            f"Protected-header alg (label 1) is absent or is not an algorithm key {key_id} can produce. Tamper "
+            "class: a rewritten alg must read as forgery, never as an upgrade notice.",
+            "invalid",
+        )
+    if len(signature) != 0:
+        return failed(
+            "CHAIN_SIGNATURE_INVALID",
+            f"Entry carries the batch marker and a signature of {len(signature)} bytes; a batched entry's "
+            "signature is empty.",
+            "invalid",
+        )
+    proof = row.batch
+    if proof is None or proof is _UNDEFINED:
+        written = rfc3339_ms(row.created_at)
+        since = instant_ms(context.pending_since) if context.pending_since is not None else None
+        if since is not None and written is not None and written >= since:
+            return _BatchedEntryJudgement("pending")
+        return failed(
+            "BATCH_UNATTESTED",
+            "Entry carries the batch marker and no inclusion proof, and nothing dates when this artifact was cut, "
+            "so it cannot be read as still waiting for its batch head."
+            if context.pending_since is None
+            else f"Entry carries the batch marker and no inclusion proof, and was written "
+            f"{_js_or(row.created_at, '(no createdAt)')}, before {context.pending_since}: longer before the artifact was cut than an entry waits for its "
+            "batch head.",
+        )
+    batch_id: object = cast("Mapping[str, object]", proof).get("batchId") if isinstance(proof, Mapping) else None
+    if not isinstance(proof, Mapping) or not isinstance(batch_id, str):
+        return failed("BATCH_LEAF_MISMATCH", "The entry's batch proof is not { batchId, leafIndex, treeSize, auditPath }.")
+    head = context.heads.get(batch_id.lower())
+    if head is None:
+        return failed("BATCH_HEAD_INVALID", f"Entry names batch head {batch_id}, which the artifact does not carry.")
+    if head.state == "unsupported":
+        return failed("CHAIN_UNSUPPORTED_ALGORITHM", head.detail, "unsupported")
+    if head.state == "invalid":
+        return failed("BATCH_HEAD_INVALID", head.detail)
+    wrong = check_batch_proof(
+        context.chain_key, position, cast("str", row.payload_hash), cast("Mapping[str, Any]", proof), head
+    )
+    if wrong is not None:
+        return failed("BATCH_LEAF_MISMATCH", wrong)
+    if head.state == "accounted":
+        return _BatchedEntryJudgement("accounted", detail=head.detail)
+    return _BatchedEntryJudgement("ok", key_source=head.key_source)
 
 
 # --- Binding-integrity primitives (mirror the primitives in @agledger/verify-core) ---
@@ -2472,6 +2694,7 @@ def check_sealed_federation_wire(
             ),
             signature=result.signature,
             key_source=result.key_source,
+            batched=result.batched,
         )
     counts.present += 1
     outcome = check_federation_wire(
@@ -2498,6 +2721,7 @@ def check_sealed_federation_wire(
         detail=outcome.detail,
         signature=result.signature,
         key_source=result.key_source,
+        batched=result.batched,
     )
 
 
@@ -2549,6 +2773,7 @@ def check_inlined_evidence(
             detail=detail,
             signature=result.signature,
             key_source=result.key_source,
+            batched=result.batched,
         )
 
     row = chain_row(entry)
@@ -2644,6 +2869,7 @@ def check_agent_signature(
             # key provenance, as verify-core tallies it.
             signature=result.signature,
             key_source=result.key_source,
+            batched=result.batched,
         )
     detail = (
         f"Sealed agent_signature for cert {label} has a shape nothing can verify (alg must "
@@ -2659,6 +2885,7 @@ def check_agent_signature(
         detail=detail,
         signature=result.signature,
         key_source=result.key_source,
+        batched=result.batched,
     )
 
 
@@ -3202,6 +3429,32 @@ def written_while_signing(written_at: object, signing_since: object) -> bool:
     if written is None:
         return True
     return written >= since
+
+
+#: 0000-01-01T00:00:00Z, the earliest instant an RFC 3339 string can spell.
+_YEAR_ZERO_MS = -62_167_219_200_000
+
+
+def _iso_of_ms(ms: int) -> str:
+    """Milliseconds since the epoch as JavaScript's ``Date.prototype.toISOString``
+    writes them: four-digit years from 0000 to 9999, a sign and six digits
+    outside that range."""
+    days, rest = divmod(ms, 86_400_000)
+    # Howard Hinnant's civil_from_days, the inverse of key_statements' _days_from_civil.
+    z = days + 719468
+    era = z // 146097
+    doe = z - era * 146097
+    yoe = (doe - doe // 1460 + doe // 36524 - doe // 146096) // 365
+    doy = doe - (365 * yoe + yoe // 4 - yoe // 100)
+    mp = (5 * doy + 2) // 153
+    day = doy - (153 * mp + 2) // 5 + 1
+    month = mp + 3 if mp < 10 else mp - 9
+    year = yoe + era * 400 + (month <= 2)
+    shown_year = f"{year:04d}" if 0 <= year <= 9999 else f"{'-' if year < 0 else '+'}{abs(year):06d}"
+    hours, rest = divmod(rest, 3_600_000)
+    minutes, rest = divmod(rest, 60_000)
+    seconds, millis = divmod(rest, 1000)
+    return f"{shown_year}-{month:02d}-{day:02d}T{hours:02d}:{minutes:02d}:{seconds:02d}.{millis:03d}Z"
 
 
 def _accounted_result(position: int, detail: str) -> EntryVerificationResult:

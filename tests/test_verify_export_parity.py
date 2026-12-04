@@ -51,6 +51,8 @@ def _project(r: VerifyExportResult) -> dict[str, Any]:
             "unsigned": r.signature_coverage.unsigned,
             "skipped": r.signature_coverage.skipped,
             "total": r.signature_coverage.total,
+            "pending": r.signature_coverage.pending,
+            "batched": r.signature_coverage.batched,
         },
         "keyProvenance": {"supplied": r.key_provenance.supplied, "embedded": r.key_provenance.embedded},
         "optionalChecks": dict(r.optional_checks),

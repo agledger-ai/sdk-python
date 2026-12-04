@@ -168,7 +168,7 @@ class TestSuppliedKeysAreRefusedBeforeTheFormatGate:
     def test_a_bad_federation_key_raises_whatever_the_export_states(self) -> None:
         exp = _live()
         del exp["exportMetadata"]["exportFormatVersion"]
-        with pytest.raises(TypeError, match="not an Ed25519 public key"):
+        with pytest.raises(TypeError, match="not a federation public key"):
             verify_export(exp, federation_keys={"hub-a": "nope"})
 
     def test_a_bad_agent_key_raises_whatever_the_export_states(self) -> None:

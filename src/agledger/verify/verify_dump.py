@@ -46,6 +46,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
+from agledger.verify.dump_batches import DumpBatches, batch_chain_key
 from agledger.verify.failures import FailureCode
 from agledger.verify.federation_wire import (
     FederationKeyRegistry,
@@ -468,13 +469,15 @@ def _chain_label(chain_key: str) -> str:
     return f"Chain {chain_key}" if chain_key.startswith("schema:") else f"Record {chain_key}"
 
 
-def _normalize_entry(e: DumpRow) -> dict[str, Any]:
+def _normalize_entry(e: DumpRow, scope_id: str = "", batches: DumpBatches | None = None) -> dict[str, Any]:
     """Adapt a raw vault row into the shape ``verify_entry`` reads, carrying the
-    dump-only inputs (binding payload, OIDC-actor columns, write time)."""
+    dump-only inputs (binding payload, OIDC-actor columns, write time) and the
+    batch proof the dump's leaves give it."""
     return {
         # The raw row: verify_entry reads its columns as @agledger/verify hands
         # them to verify-core, a missing one apart from a null one.
         DUMP_ROW: e,
+        "batch": batches.proof_for(scope_id, e.get("chain_position")) if batches is not None else None,
         "chainPosition": e.get("chain_position"),
         "integrity": {
             "payloadHash": e.get("payload_hash"),
@@ -517,6 +520,7 @@ def _collect_chain_failures(
     federation_keys: FederationKeyRegistry | None = None,
     wire_counts: FederationWireCounts | None = None,
     allow_after_retirement: bool = False,
+    batches: DumpBatches | None = None,
 ) -> list[EntryVerificationResult]:
     """Walk one chain group via the shared per-entry body, flatten any invalid
     entry into a Failure, and return each entry's result in chain order.
@@ -530,7 +534,19 @@ def _collect_chain_failures(
     results: list[EntryVerificationResult] = []
     for i, entry in enumerate(normalized):
         result = verify_entry(
-            entry, i + 1, prev_payload_hash, keys, None, False, applied, signed_before=signed_before
+            entry,
+            i + 1,
+            prev_payload_hash,
+            keys,
+            None,
+            False,
+            applied,
+            signed_before=signed_before,
+            batch_heads=batches.heads if batches is not None else None,
+            batch_pending_since=batches.pending_since if batches is not None else None,
+            # A batch leaf hashes the chain's uuid, which for a schema chain is
+            # not the key its rows are grouped under.
+            batch_chain_key=batch_chain_key(scope_id),
         )
         row = chain_row(entry)
         if row.signing_key_id is not None:
@@ -853,10 +869,14 @@ def verify_vault_chains(
     agent_keys: Sequence[Mapping[str, Any]] | None = None,
     federation_keys: Mapping[str, str] | Sequence[Mapping[str, Any]] | None = None,
     allow_after_retirement: bool = False,
+    batches: DumpBatches | None = None,
 ) -> VaultChainsReport:
     """Verify the audit_vault chains + checkpoint cross-check. Pass a prebuilt
     ``keys`` registry to share it (and its lazy key-DER cache) with the
     org-reads pass; otherwise one is built from ``signing_keys``.
+
+    ``batches`` carries the dump's batch heads and leaves, built with the same
+    ``keys``; an entry with the batch marker is verified through them.
 
     ``agent_keys`` are Ed25519 JWKs of agent certs, as on
     :func:`~agledger.verify.verify_export`; the dump does not carry them. Every
@@ -899,10 +919,14 @@ def verify_vault_chains(
             len(checkpoints),
             failures,
             optional_checks=optional_checks_report(set(), walked=keys is not None and keys.walked),
+            batch_head_count=batches.head_count if batches is not None else 0,
         )
 
     if keys is None:
         keys = _build_vault_key_registry(signing_keys)
+    if batches is None:
+        batches = DumpBatches([], [], keys)
+    dump_batches = batches
     checkpoints_by_chain: dict[str, list[DumpRow]] = {}
     for cp in checkpoints:
         checkpoints_by_chain.setdefault(_checkpoint_chain_key(cp), []).append(cp)
@@ -921,6 +945,9 @@ def verify_vault_chains(
             federation_wire=wire_counts,
             cert_keys_from_chain=cert_keys_from_chain,
             signed_entries=signed_entries,
+            batched_entries=batched_entries,
+            pending_entries=pending_entries,
+            batch_head_count=dump_batches.head_count,
             optional_checks=optional_checks_report(
                 applied | ({"agent_signature"} if agent_check[0] == "applied" else set()),
                 walked=keys.walked,
@@ -936,9 +963,12 @@ def verify_vault_chains(
     chain_count = 0
     checkpointed_chain_count = 0
     signed_entries = 0
+    batched_entries = 0
+    pending_entries = 0
 
     def close_chain(chain_key: str) -> None:
         nonlocal chain_count, checkpointed_chain_count, cert_keys_from_chain, signed_entries
+        nonlocal batched_entries, pending_entries
         rows = open_chains.pop(chain_key, None)
         if rows is None:
             return
@@ -946,7 +976,8 @@ def verify_vault_chains(
         chain_count += 1
         rows.sort(key=lambda r: position_key(r.get("chain_position")))
         failures_before = len(failures)
-        normalized = [_normalize_entry(e) for e in rows]
+        normalized = [_normalize_entry(e, chain_key, dump_batches) for e in rows]
+        dump_batches.release(chain_key)
         results = _collect_chain_failures(
             chain_key,
             normalized,
@@ -960,8 +991,11 @@ def verify_vault_chains(
             federation_registry,
             wire_counts,
             allow_after_retirement,
+            dump_batches,
         )
         signed_entries += sum(1 for r in results if r.signature == "ok")
+        batched_entries += sum(1 for r in results if r.signature == "ok" and r.batched is True)
+        pending_entries += sum(1 for r in results if r.signature == "pending")
         if _verify_vault_checkpoints(
             {chain_key: rows}, checkpoints_by_chain.pop(chain_key, []), keys, failures, accounted_checkpoints
         ):
@@ -1671,6 +1705,7 @@ def verify_dump(
         agent_keys=agent_keys,
         federation_keys=federation_keys,
         allow_after_retirement=allow_after_retirement,
+        batches=DumpBatches(dump.batch_heads, dump.batch_leaves, keys),
     )
     org_admin_reads = verify_org_admin_reads_chains(
         dump.org_admin_reads, dump.org_admin_reads_checkpoints, dump.signing_keys, keys

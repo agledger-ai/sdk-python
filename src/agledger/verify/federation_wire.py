@@ -14,7 +14,11 @@ The recipe is the Server's peer-auth check, re-run offline:
 
     bodyHash  = sha256 hex over the RFC 8785 (JCS) canonical JSON of body
     signInput = "<scheme>:<recipientHubId>:<method>:<path>:<bodyHash>:<timestamp>:<nonce>"
-    verify signature (hex Ed25519) over the UTF-8 sign-input under senderPublicKey
+    verify signature over the UTF-8 sign-input under senderPublicKey
+
+The algorithm is the key's own: ML-DSA-87 or ES384, the signature base64url
+without padding, or Ed25519 with a hex signature on a message a Server before
+4.0.0 sealed.
 
 then the entry's own fields against the body it sealed. Entries from before
 the Server sealed messages, and entries a direct projection wrote, carry no
@@ -32,9 +36,13 @@ import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
+from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
 from agledger.verify.key_statements import rfc3339_ms
+
+if TYPE_CHECKING:
+    from agledger.verify.verify_export import KeyAlgorithm
 
 FEDERATION_WIRE_SCHEME = "agledger.federation.v2"
 
@@ -47,6 +55,94 @@ _HEX_SIG = re.compile(r"^[0-9a-fA-F]{128}$")
 
 #: The 12-byte SPKI prefix of an Ed25519 key.
 _ED25519_SPKI_PREFIX = bytes.fromhex("302a300506032b6570032100")
+
+#: The algorithms a federation key signs messages with. Ed25519 signed them
+#: before Server 4.0.0.
+_FEDERATION_ALGORITHMS = frozenset({"ML-DSA-87", "ES384", "Ed25519"})
+
+#: The order of P-384, for the low-S form an ES384 federation signature takes.
+_P384_ORDER = int(
+    "ffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf581a0db248b0a77aecec196accc52973", 16
+)
+
+
+def _federation_key_algorithm(spki_base64: str) -> KeyAlgorithm | None:
+    """The federation algorithm a base64 SPKI DER key is for, or None. Read
+    from the key's structure first, so an ML-DSA or Ed25519 key reads as
+    itself on a host that cannot load it."""
+    # Imported here: verify_export imports this module.
+    from agledger.verify.verify_export import (
+        _ALGORITHMS_BY_NAME,  # pyright: ignore[reportPrivateUsage]
+        KeyAlgorithm,
+        _resolve_key_algorithm,  # pyright: ignore[reportPrivateUsage]
+    )
+
+    try:
+        raw = base64.b64decode(spki_base64)
+    except (binascii.Error, ValueError):
+        raw = b""
+    declared = _ALGORITHMS_BY_NAME.get(declared_key_algorithm(raw) or "")
+    alg = declared if declared is not None else _resolve_key_algorithm(spki_base64)
+    return alg if isinstance(alg, KeyAlgorithm) and alg.name in _FEDERATION_ALGORITHMS else None
+
+
+def _federation_signature_bytes(alg: KeyAlgorithm, signature: object) -> bytes | None:
+    """The bytes of a federation signature in the one spelling its key's
+    algorithm takes, else None: 128 hex characters under an Ed25519 key; under
+    ML-DSA-87 or ES384, base64url without padding that decodes to exactly the
+    algorithm's length and encodes back to the same characters, and for ES384
+    the low-S form of r||s."""
+    if not isinstance(signature, str):
+        return None
+    if alg.name == "Ed25519":
+        return bytes.fromhex(signature) if _HEX_SIG.match(signature) else None
+    if len(signature) != math.ceil(alg.signature_length * 4 / 3):
+        return None
+    try:
+        raw = base64.urlsafe_b64decode(signature + "=" * (-len(signature) % 4))
+    except (binascii.Error, ValueError):
+        return None
+    if len(raw) != alg.signature_length or base64.urlsafe_b64encode(raw).decode().rstrip("=") != signature:
+        return None
+    if alg.name == "ES384" and int.from_bytes(raw[len(raw) // 2 :], "big") > _P384_ORDER // 2:
+        return None
+    return raw
+
+
+def _signature_spelling(alg: KeyAlgorithm) -> str:
+    """How a signature under ``alg`` is spelled, for a failure line."""
+    if alg.name == "Ed25519":
+        return "64 bytes of hex"
+    low_s = ", r||s with low S" if alg.name == "ES384" else ""
+    return f"{alg.signature_length} bytes of base64url without padding{low_s}"
+
+
+def _cannot_compute(alg: KeyAlgorithm) -> str:
+    """Why this host cannot compute ``alg``, for a line that says nothing was verified."""
+    if alg.name == "Ed25519":
+        return "this host cannot compute Ed25519 (an active OpenSSL FIPS provider carries no EdDSA)"
+    return f"this host cannot compute {alg.name}"
+
+
+def _verify_signature(spki_base64: str, message: bytes, signature: bytes) -> bool:
+    """Whether ``signature`` verifies over ``message`` under the key, by the
+    algorithm the key material commits to. Mirrors verify-core
+    ``verifySignatureBytes``."""
+    from agledger.verify.verify_export import (
+        KeyAlgorithm,
+        _load_der_public_key,  # pyright: ignore[reportPrivateUsage]
+        _resolve_key_algorithm,  # pyright: ignore[reportPrivateUsage]
+        _verify_signature_bytes,  # pyright: ignore[reportPrivateUsage]
+    )
+
+    alg = _resolve_key_algorithm(spki_base64)
+    if not isinstance(alg, KeyAlgorithm) or not alg.verifiable:
+        return False
+    try:
+        key: Any = _load_der_public_key(base64.b64decode(spki_base64))
+        return _verify_signature_bytes(key, alg, message, signature) == "ok"
+    except Exception:
+        return False
 
 _WIRE_STRING_FIELDS = (
     "scheme",
@@ -165,9 +261,11 @@ def canonicalize_json(value: object) -> str:
 
 
 def normalize_federation_key(public_key_base64: object) -> str | None:
-    """A federation key as base64 SPKI DER, from either form the Server's
-    peer table holds: SPKI DER, or the raw 32-byte key. None for anything
-    that is neither."""
+    """A federation key as base64 SPKI DER: an ML-DSA-87 or ES384 key as it
+    is, and an Ed25519 key (a Server before 4.0.0) from either form that
+    Server's peer table held, SPKI DER or the raw 32-byte key. None for
+    anything else (so a caller refuses it by name rather than verifying
+    nothing under it)."""
     if not isinstance(public_key_base64, str) or not public_key_base64:
         return None
     try:
@@ -176,9 +274,8 @@ def normalize_federation_key(public_key_base64: object) -> str | None:
         return None
     if len(raw) == 32:
         return base64.b64encode(_ED25519_SPKI_PREFIX + raw).decode()
-    if len(raw) == 44 and raw[:12] == _ED25519_SPKI_PREFIX:
-        return base64.b64encode(raw).decode()
-    return None
+    spki = base64.b64encode(raw).decode()
+    return None if _federation_key_algorithm(spki) is None else spki
 
 
 @dataclass(frozen=True)
@@ -226,11 +323,15 @@ def _key_ref(value: object, extra: str) -> Mapping[str, Any] | None:
     return ref
 
 
-def _verify_statement_signature(public_key: str, signature: object, payload: str) -> bool:
-    if not isinstance(signature, str) or not _HEX_SIG.match(signature):
+def _verify_statement_signature(public_key: str, signature: object, payload: str, hub_id: str) -> bool:
+    alg = _federation_key_algorithm(public_key)
+    if alg is None:
         return False
+    if not runtime_can_compute(alg.name):
+        raise TypeError(f"The federation key history for hub {hub_id} cannot be checked: {_cannot_compute(alg)}.")
+    raw = _federation_signature_bytes(alg, signature)
     message = f"{FEDERATION_KEY_STATEMENT_DOMAIN}:{payload}".encode()
-    return _verify_ed25519(public_key, message, bytes.fromhex(signature)) is True
+    return raw is not None and _verify_signature(public_key, message, raw)
 
 
 def _verify_key_statement(stmt: object, hub_id: str) -> _Statement | str:
@@ -262,7 +363,7 @@ def _verify_key_statement(stmt: object, hub_id: str) -> _Statement | str:
         return f"it names hub {json.dumps(p.get('hubId'))}"
     subject = _key_ref(p.get("subject"), "activatedAt")
     if subject is None:
-        return "its subject is not an Ed25519 key with its digest"
+        return "its subject is not a federation key with its digest"
     activated_at = subject.get("activatedAt")
     if not (activated_at is None or (isinstance(activated_at, str) and _INSTANT_US.match(activated_at))):
         return "its subject.activatedAt is not a microsecond RFC 3339 instant or null"
@@ -270,7 +371,7 @@ def _verify_key_statement(stmt: object, hub_id: str) -> _Statement | str:
     if "predecessor" in p:
         predecessor = _key_ref(p.get("predecessor"), "retiredAt")
         if predecessor is None:
-            return "its predecessor is not an Ed25519 key with its digest"
+            return "its predecessor is not a federation key with its digest"
         if not isinstance(predecessor.get("retiredAt"), str) or predecessor.get("retiredAt") != activated_at:
             return "its predecessor.retiredAt is not its subject.activatedAt"
         if predecessor["spkiSha256"] == subject["spkiSha256"]:
@@ -279,11 +380,13 @@ def _verify_key_statement(stmt: object, hub_id: str) -> _Statement | str:
         return "it activates a key at a signed instant without naming a predecessor"
     if typ == "succession" and predecessor is None:
         return "it is a succession with no predecessor"
-    if not _verify_statement_signature(str(subject["publicKey"]), st.get("subjectSignature"), payload):
+    if not _verify_statement_signature(str(subject["publicKey"]), st.get("subjectSignature"), payload, hub_id):
         return "its subjectSignature does not verify under its subject key"
     if typ == "succession":
         assert predecessor is not None
-        if not _verify_statement_signature(str(predecessor["publicKey"]), st.get("predecessorSignature"), payload):
+        if not _verify_statement_signature(
+            str(predecessor["publicKey"]), st.get("predecessorSignature"), payload, hub_id
+        ):
             return "its predecessorSignature does not verify under its predecessor key"
     elif st.get("predecessorSignature") is not None:
         return "it is a genesis carrying a predecessorSignature"
@@ -396,7 +499,7 @@ def build_federation_key_registry(
     it links to the pinned ``publicKey`` through successions both keys signed
     is trusted inside its window. A hub may be named more than once, to pin a
     key no succession links. Raises ``TypeError`` naming the entry on a key
-    that is not an Ed25519 key, and on a history that is another hub's,
+    that is not a federation key, and on a history that is another hub's,
     carries a statement that does not verify, or never reaches the pin, so a
     bad input is refused before any verification runs."""
     entries: list[tuple[str, object, object, str]] = []
@@ -425,7 +528,10 @@ def build_federation_key_registry(
             raise TypeError(f"{label} names no hubId.")
         spki = normalize_federation_key(key)
         if spki is None:
-            raise TypeError(f"{label} is not an Ed25519 public key (base64 SPKI DER, or base64 of the raw 32 bytes).")
+            raise TypeError(
+                f"{label} is not a federation public key: ML-DSA-87 or ES384 as base64 SPKI DER, or the Ed25519 "
+                "key of a Server before 4.0.0 (base64 SPKI DER, or base64 of the raw 32 bytes)."
+            )
         pins, histories = by_hub.setdefault(hub_id, ([], []))
         pins.append((spki, label))
         if history is not None:
@@ -502,25 +608,6 @@ class FederationWireCounts:
     verified: int = 0
     failed: int = 0
     after_retirement: int = 0
-
-
-def _verify_ed25519(spki_base64: str, message: bytes, signature: bytes) -> bool | None:
-    """True or False for a key this host can load; None when it cannot (an
-    OpenSSL FIPS provider refuses Ed25519)."""
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-    from cryptography.hazmat.primitives.serialization import load_der_public_key
-
-    try:
-        key = load_der_public_key(base64.b64decode(spki_base64))
-    except Exception:
-        return None
-    if not isinstance(key, Ed25519PublicKey):
-        return False
-    try:
-        key.verify(signature, message)
-        return True
-    except Exception:
-        return False
 
 
 def check_federation_wire(
@@ -695,20 +782,26 @@ def check_federation_wire(
                 "what a leaked key does; if the sender's publisher was only slow to restart onto its new key, "
                 "pass allowAfterRetirement.",
             )
-    signature_hex = str(wire["signature"])
-    try:
-        signature = bytes.fromhex(signature_hex)
-    except ValueError:
-        signature = b""
-    if len(signature) != 64:
-        return FederationWireOutcome("invalid", f"Sealed signature from {wire['senderHubId']} is not 64 bytes of hex.")
-    verified = _verify_ed25519(key.public_key, federation_sign_input(wire).encode("utf-8"), signature)
-    if verified is None:
+    alg = _federation_key_algorithm(key.public_key)
+    if alg is None:
+        return FederationWireOutcome(
+            "invalid",
+            f"The federation key supplied for {wire['senderHubId']} is not an ML-DSA-87, ES384 or Ed25519 key.",
+        )
+    if not runtime_can_compute(alg.name):
         return FederationWireOutcome(
             "unsupported",
-            f"Sealed message from {wire['senderHubId']} could not be checked: this host cannot compute Ed25519 "
-            "(an active OpenSSL FIPS provider carries no EdDSA). Not verified, and not tamper evidence.",
+            f"Sealed message from {wire['senderHubId']} could not be checked: {_cannot_compute(alg)}. Not "
+            "verified, and not tamper evidence.",
         )
+    signature = _federation_signature_bytes(alg, wire["signature"])
+    if signature is None:
+        return FederationWireOutcome(
+            "invalid",
+            f"Sealed signature from {wire['senderHubId']} is not {_signature_spelling(alg)}, the form a signature "
+            f"under its {alg.name} federation key takes.",
+        )
+    verified = _verify_signature(key.public_key, federation_sign_input(wire).encode("utf-8"), signature)
     if not verified:
         return FederationWireOutcome(
             "invalid",

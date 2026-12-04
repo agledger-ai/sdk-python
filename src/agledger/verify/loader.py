@@ -1,5 +1,5 @@
-"""NDJSON dump-directory loader. Reads the six expected files and returns a
-typed :class:`Dump`. A missing file raises :class:`DumpLoadError` rather than
+"""NDJSON dump-directory loader. Reads the six expected files, and the two
+batch files when present, and returns a typed :class:`Dump`. A missing file raises :class:`DumpLoadError` rather than
 producing a silent empty array: a verifier that reports OK on a half-empty dump
 is the wrong default. Mirrors the TS ``loader.ts``.
 
@@ -36,6 +36,20 @@ DEFAULT_FILENAMES: dict[str, str] = {
     "key_statements": "vault_key_statements.ndjson",
 }
 
+#: The two files only a Server on the batched signing cadence writes, read
+#: when present. Kept out of :data:`DEFAULT_FILENAMES`, which lists the files
+#: every dump has.
+BATCH_FILENAMES: dict[str, str] = {
+    "batch_heads": "vault_batch_heads.ndjson",
+    "batch_leaves": "vault_batch_leaves.ndjson",
+}
+
+
+def _read_optional_ndjson(dump_dir: str, name: str) -> list[DumpRow]:
+    """A file a dump may leave out, or no rows when the dump has none."""
+    path = os.path.join(dump_dir, name)
+    return _read_ndjson(path) if os.path.exists(path) else []
+
 
 def _read_ndjson(path: str) -> list[DumpRow]:
     try:
@@ -57,7 +71,10 @@ def _read_ndjson(path: str) -> list[DumpRow]:
 
 
 def load_dump(dump_dir: str, filenames: dict[str, str] = DEFAULT_FILENAMES) -> Dump:
-    """Load a six-file NDJSON dump directory into a :class:`Dump`.
+    """Load a six-file NDJSON dump directory into a :class:`Dump`, with
+    ``vault_batch_heads.ndjson`` and ``vault_batch_leaves.ndjson`` when the
+    directory has them (``filenames`` may rename them under ``batch_heads``
+    and ``batch_leaves``).
 
     :raises DumpLoadError: if a required file is missing or a line is malformed.
     """
@@ -70,4 +87,6 @@ def load_dump(dump_dir: str, filenames: dict[str, str] = DEFAULT_FILENAMES) -> D
             os.path.join(dump_dir, filenames["org_admin_reads_checkpoints"])
         ),
         key_statements=_read_ndjson(os.path.join(dump_dir, filenames["key_statements"])),
+        batch_heads=_read_optional_ndjson(dump_dir, filenames.get("batch_heads", BATCH_FILENAMES["batch_heads"])),
+        batch_leaves=_read_optional_ndjson(dump_dir, filenames.get("batch_leaves", BATCH_FILENAMES["batch_leaves"])),
     )

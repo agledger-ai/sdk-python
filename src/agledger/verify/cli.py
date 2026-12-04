@@ -276,9 +276,10 @@ Options:
                               with the Server's operator.
   --report-format, -f         Output format. Default: text.
   --federation-key            <hubId>=<key>: a peer Server's federation key,
-                              as its operator gives it (base64 SPKI DER, or
-                              base64 of the raw 32 bytes, the form the
-                              handshake registered). Repeat it once per peer.
+                              as its operator gives it: ML-DSA-87 or ES384 as
+                              base64 SPKI DER, or the Ed25519 key of a Server
+                              before 4.0.0 (base64 SPKI DER, or base64 of the
+                              raw 32 bytes). Repeat it once per peer.
                               A receiving Server seals each peer message it
                               accepts on the chain entry it writes
                               (payload.wire), as the peer signed it. Every
@@ -379,6 +380,14 @@ A dump directory must contain:
   vault_key_statements.ndjson
   org_admin_reads.ndjson
   org_admin_reads_checkpoints.ndjson
+
+A dump from a Server that signs entries in batches also carries, and the
+verifier reads when present:
+  vault_batch_heads.ndjson
+  vault_batch_leaves.ndjson
+An entry signed that way is verified through its leaf and the signed head the
+leaf names. One written after the newest head has no leaf yet: it is reported
+as not yet covered, and is not counted as verified.
 
 Exit codes:
   0  verified, no failures (read the verdict: trusted with a --trust-anchor,
@@ -491,8 +500,9 @@ def load_supplied_keys(path: str) -> Mapping[str, Any] | list[Any] | str:
 
 
 _FEDERATION_KEY_SHAPE = (
-    "Each --federation-key is <hubId>=<key>: the peer's hub id, then its Ed25519 federation key "
-    "as base64 SPKI DER or base64 of the raw 32 bytes, as its operator gives it."
+    "Each --federation-key is <hubId>=<key>: the peer's hub id, then its federation key as its operator "
+    "gives it: ML-DSA-87 or ES384 as base64 SPKI DER, or the Ed25519 key of a Server before 4.0.0 as "
+    "base64 SPKI DER or base64 of the raw 32 bytes."
 )
 
 
@@ -510,7 +520,7 @@ def parse_federation_keys(values: Sequence[str]) -> list[dict[str, Any]] | str:
             return f"Invalid --federation-key {json.dumps(value)}: {_FEDERATION_KEY_SHAPE}"
         if normalize_federation_key(key) is None:
             return (
-                f"Invalid --federation-key for hub {hub_id}: the key is not an Ed25519 public key. "
+                f"Invalid --federation-key for hub {hub_id}: the key is not a federation public key. "
                 f"{_FEDERATION_KEY_SHAPE}"
             )
         out.append({"hubId": hub_id, "publicKey": key})
@@ -634,6 +644,26 @@ def _evidence_binding_summary(counts: EvidenceBindingCounts, run_failed: bool = 
     if counts.failed > 0:
         parts.append(f"{counts.failed} failed: see the failures below")
     return f"{base} ({'; '.join(parts)})"
+
+
+def _batched_summary(batch_head_count: int, batched_entries: int, pending_entries: int) -> str:
+    """The dump report's line for entries signed through batch heads."""
+    heads = f"{batch_head_count} batch head{'' if batch_head_count == 1 else 's'}"
+    signed = f"{batched_entries} entr{'y' if batched_entries == 1 else 'ies'} signed through {heads}"
+    if pending_entries == 0:
+        return signed
+    return (
+        f"{signed}; {pending_entries} written after the newest head and NOT yet covered by one "
+        "(not verified: take the dump again to get their leaves)"
+    )
+
+
+def _export_batched_suffix(batched: int, pending: int) -> str:
+    """What an export's coverage line adds on a Server that signs in batches."""
+    if batched == 0 and pending == 0:
+        return ""
+    pending_text = "" if pending == 0 else f" pending={pending} (batched, NOT yet covered by a batch head: export again)"
+    return f" batched={batched}{pending_text}"
 
 
 def _federation_wire_summary(
@@ -834,6 +864,11 @@ def _format_dump_text(
     lines.append(
         f"  peer msgs   : {_federation_wire_summary(report.vault.federation_wire.present, report.vault.federation_wire.verified, report.vault.federation_wire.failed, federation_keys_given, report.vault.federation_wire.after_retirement, run_failed=bool(report.vault.failures))}"
     )
+    v = report.vault
+    if v.batch_head_count > 0 or v.batched_entries > 0 or v.pending_entries > 0:
+        lines.append(
+            f"  batched     : {_batched_summary(v.batch_head_count, v.batched_entries, v.pending_entries)}"
+        )
     lines.append(f"  failures    : {len(report.vault.failures)}")
     for f in report.vault.failures:
         lines.append(f"    [{f.code}] {f.message}")
@@ -899,6 +934,8 @@ def _export_to_json(result: VerifyExportResult) -> dict[str, Any]:
             "unsigned": result.signature_coverage.unsigned,
             "skipped": result.signature_coverage.skipped,
             "total": result.signature_coverage.total,
+            "pending": result.signature_coverage.pending,
+            "batched": result.signature_coverage.batched,
         },
         "keyProvenance": {
             "supplied": result.key_provenance.supplied,
@@ -974,7 +1011,7 @@ def _format_export_text(
     cov = result.signature_coverage
     lines.append(
         f"  signature coverage: signed={cov.signed} unsigned={cov.unsigned} "
-        f"skipped={cov.skipped}"
+        f"skipped={cov.skipped}{_export_batched_suffix(cov.batched, cov.pending)}"
     )
     prov = result.key_provenance
     lines.append(f"  key provenance    : supplied={prov.supplied} embedded={prov.embedded}")

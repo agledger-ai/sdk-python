@@ -35,6 +35,25 @@ Requires ``cbor2`` (COSE_Sign1 decode) and ``cryptography`` (Ed25519 verify).
 Install via ``pip install 'agledger[verify]'``.
 """
 
+from agledger.verify.batch import (
+    BATCH_HEAD_CTY,
+    BATCH_LEAF_FORMAT,
+    BATCH_MARKER_LABEL,
+    BATCH_PENDING_GRACE_SECONDS,
+    BatchHeadRegistry,
+    BatchHeadState,
+    BatchHeadVerdict,
+    BatchProofInput,
+    batch_leaf_bytes,
+    check_batch_proof,
+    is_batched_protected_header,
+)
+from agledger.verify.batch_head import (
+    BatchHeadInput,
+    build_batch_head_registry,
+    judge_batch_head,
+)
+from agledger.verify.dump_batches import DumpBatches, batch_chain_key
 from agledger.verify.failures import FailureCode, suggestion
 from agledger.verify.federation_wire import (
     FEDERATION_KEY_STATEMENT_DOMAIN,
@@ -75,7 +94,7 @@ from agledger.verify.key_statements import (
     spki_sha256,
     trust_key_from_dump_row,
 )
-from agledger.verify.loader import DumpLoadError, load_dump
+from agledger.verify.loader import BATCH_FILENAMES, DumpLoadError, load_dump
 from agledger.verify.types import (
     AccountedEntry,
     AccountedReadLogEntry,
@@ -122,6 +141,11 @@ __all__ = [
     "ACCOUNTED_CHECKPOINT_RUN_CAP",
     "ACCOUNTED_ENTRY_CODE",
     "AGENT_SIGNATURE_CONTEXT",
+    "BATCH_FILENAMES",
+    "BATCH_HEAD_CTY",
+    "BATCH_LEAF_FORMAT",
+    "BATCH_MARKER_LABEL",
+    "BATCH_PENDING_GRACE_SECONDS",
     "FEDERATION_KEY_STATEMENT_DOMAIN",
     "FEDERATION_KEY_WINDOW_SKEW_MS",
     "FEDERATION_WIRE_SCHEME",
@@ -129,11 +153,17 @@ __all__ = [
     "AccountedEntry",
     "AccountedReadLogEntry",
     "AgentSignatureCounts",
+    "BatchHeadInput",
+    "BatchHeadRegistry",
+    "BatchHeadState",
+    "BatchHeadVerdict",
+    "BatchProofInput",
     "BrokenAt",
     "CheckpointEvidenceReport",
     "DistrustSpan",
     "DistrustedKey",
     "Dump",
+    "DumpBatches",
     "DumpLoadError",
     "EntryCount",
     "EntryVerificationResult",
@@ -164,9 +194,13 @@ __all__ = [
     "VerifyExportResult",
     "VerifyReport",
     "assert_not_pinned_and_distrusted",
+    "batch_chain_key",
+    "batch_leaf_bytes",
+    "build_batch_head_registry",
     "build_federation_key_registry",
     "canonicalize_json",
     "chain_of_scope",
+    "check_batch_proof",
     "check_federation_wire",
     "compute_key_trust",
     "distrust_accounts",
@@ -174,6 +208,8 @@ __all__ = [
     "ed25519_jwk_thumbprint",
     "extract_federation_wire",
     "instant_ms",
+    "is_batched_protected_header",
+    "judge_batch_head",
     "key_statement_from_dump_row",
     "key_statements_from_export",
     "key_statements_from_verification_keys",

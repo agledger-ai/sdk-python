@@ -9,6 +9,9 @@ problem-detail codes, namespaced by sub-system:
     CHECKPOINT_* vault checkpoint cross-check against the live chain
     TENANT_*     org_admin_reads Merkle log + signed tree heads
     KEY_*        the vault key statements themselves (the key registry)
+    BATCH_*      entries signed through a batch head (the batched cadence);
+                 Server mirrors of ``batch_unattested``, ``batch_leaf_mismatch``
+                 and ``batch_head_invalid``
     <bare>       input/format-level failures that precede any chain walk
 
 Every code carries an actionable next step (:func:`suggestion`) so a result is a
@@ -79,6 +82,10 @@ FailureCode = Literal[
     "CHECKPOINT_ACCOUNTED_RUN_EXCEEDED",
     # --- SCITT Receipts on a ?receipts=true export ---
     "RECEIPT_INVALID",
+    # --- the batched signing cadence ---
+    "BATCH_UNATTESTED",
+    "BATCH_LEAF_MISMATCH",
+    "BATCH_HEAD_INVALID",
     # --- the issuer the Server signs under ---
     "CHAIN_ISSUER_CHANGE_UNEXPLAINED",
     # --- org_admin_reads Merkle log + STH ---
@@ -338,6 +345,28 @@ _SUGGESTIONS: dict[str, str] = {
         "its key is not anchored, or only some entries carry one. The entry's chain "
         'checks still stand on their own; treat the Receipt as forged and fetch the '
         'export again with ?receipts=true.'
+    ),
+    "BATCH_UNATTESTED": (
+        "An entry written under the batched signing cadence (batch marker in its protected header, "
+        "empty signature) carries no inclusion proof, and was written longer before the artifact was "
+        "cut than the Server lets an entry wait for its batch head. Nothing signs the entry: it is what "
+        "a writer holding no key leaves on the chain, or an entry whose proof was removed. Fetch the "
+        "export again; if the proof is still absent, compare with the Server's own scan "
+        "(batch_unattested) and escalate to the operator."
+    ),
+    "BATCH_LEAF_MISMATCH": (
+        "A batched entry's inclusion proof does not reach the root its batch head signs from the "
+        "entry's own leaf (chain key, chain position and payloadHash), or the batch leaf filed for it "
+        "names another entry hash. The head does not cover these bytes: the entry or its proof was "
+        "altered after the head was signed. Treat the entry as unsigned and re-obtain the artifact "
+        "from the operator (Server scan: batch_leaf_mismatch)."
+    ),
+    "BATCH_HEAD_INVALID": (
+        "The batch head a batched entry names is absent from the artifact, does not decode, signs "
+        "another id, tree size, root or leaf format than it is filed under, or does not verify under "
+        "an anchored key inside that key's window at the head's write time; the detail says which. "
+        "Every entry the head covers is unattested. Re-obtain the artifact, verify with keys taken "
+        "out of band, and compare with the Server's own scan (batch_head_invalid)."
     ),
     "CHAIN_ISSUER_CHANGE_UNEXPLAINED": (
         'An entry is signed under an issuer (CWT iss) that no ISSUER_CHANGE_ANNOUNCED and'

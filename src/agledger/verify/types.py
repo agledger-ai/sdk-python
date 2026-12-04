@@ -25,7 +25,8 @@ DumpRow = dict[str, Any]
 
 @dataclass
 class Dump:
-    """The six NDJSON files of a full-vault dump, parsed into row lists."""
+    """The six NDJSON files of a full-vault dump, and the two batch files a
+    Server that signs entries in batches adds, parsed into row lists."""
 
     vault_entries: list[DumpRow] = field(default_factory=list[DumpRow])
     vault_checkpoints: list[DumpRow] = field(default_factory=list[DumpRow])
@@ -35,6 +36,11 @@ class Dump:
     key_statements: list[DumpRow] = field(default_factory=list[DumpRow])
     """``vault_key_statements.ndjson``: the signed key statements, with the
     write time the trust walk orders them by."""
+    batch_heads: list[DumpRow] = field(default_factory=list[DumpRow])
+    """``vault_batch_heads.ndjson``; empty on a dump from a Server that signs
+    every entry itself."""
+    batch_leaves: list[DumpRow] = field(default_factory=list[DumpRow])
+    """``vault_batch_leaves.ndjson``: one row per batched entry in the dump."""
 
 
 @dataclass
@@ -205,6 +211,15 @@ class VaultChainsReport:
     """Vault entries whose signature verified. Under a key walk each verified
     under an anchored key; with none, the report's key trust is
     ``no_anchored_signature`` and a pass is ``unanchored``."""
+    batched_entries: int = 0
+    """How many of ``signed_entries`` carry no signature of their own and
+    verified through a signed batch head."""
+    pending_entries: int = 0
+    """Batched entries no head in the dump covers yet, each written within 300
+    seconds before the newest head. Not verified, and not counted in
+    ``signed_entries``; a dump taken again later carries their leaves."""
+    batch_head_count: int = 0
+    """Rows in ``vault_batch_heads.ndjson``."""
     optional_checks: dict[str, Literal["applied", "skipped_no_input", "not_checked"]] = field(
         default_factory=lambda: dict.fromkeys(
             (
@@ -264,6 +279,9 @@ class VaultChainsReport:
             },
             "certKeysFromChain": self.cert_keys_from_chain,
             "signedEntries": self.signed_entries,
+            "batchedEntries": self.batched_entries,
+            "pendingEntries": self.pending_entries,
+            "batchHeadCount": self.batch_head_count,
         }
 
 

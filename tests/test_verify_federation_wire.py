@@ -8,14 +8,19 @@ federation-wire.test.ts."""
 from __future__ import annotations
 
 import base64
+import copy
 import hashlib
 import json
 import os
+from collections.abc import Callable
 from typing import Any
 
 import cbor2
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+from cryptography.hazmat.primitives.hashes import SHA384
 from cryptography.hazmat.primitives.serialization import (
     Encoding,
     PublicFormat,
@@ -24,12 +29,15 @@ from cryptography.hazmat.primitives.serialization import (
 
 from agledger.verify import (
     FEDERATION_KEY_WINDOW_SKEW_MS,
+    VerifyExportResult,
     build_federation_key_registry,
     canonicalize_json,
     normalize_federation_key,
     verify_export,
 )
 from agledger.verify.federation_wire import federation_sign_input
+
+from .key_statement_helpers import Alg, TestKey, make_key
 
 VAULT = Ed25519PrivateKey.generate()
 SENDER = Ed25519PrivateKey.generate()
@@ -290,9 +298,11 @@ def test_an_entry_with_no_sealed_message_reports_the_check_as_not_applicable():
     assert (result.federation_wire.present, result.federation_wire.verified) == (0, 0)
 
 
-def test_a_federation_key_that_is_not_an_ed25519_key_is_refused_at_the_boundary():
-    with pytest.raises(TypeError, match="not an Ed25519 public key"):
+def test_a_key_that_is_not_a_federation_key_is_refused_before_verifying_anything():
+    with pytest.raises(TypeError):
         build_federation_key_registry({SENDER_HUB: "not a key"})
+    with pytest.raises(TypeError, match="not a federation public key"):
+        build_federation_key_registry({SENDER_HUB: make_key("ES256").public_key})
     with pytest.raises(TypeError, match="names no hubId"):
         build_federation_key_registry([{"hubId": "", "publicKey": _spki(SENDER)}])
     with pytest.raises(TypeError):
@@ -333,7 +343,7 @@ def test_the_cli_flag_is_parsed_and_checked_before_any_verification():
     ]
     assert parse_federation_keys([f"hub-b={_spki(SENDER)}"]) == [{"hubId": "hub-b", "publicKey": _spki(SENDER)}]
     assert "Invalid --federation-key" in str(parse_federation_keys(["hub-b"]))
-    assert "not an Ed25519 public key" in str(parse_federation_keys(["hub-b=nope"]))
+    assert "not a federation public key" in str(parse_federation_keys(["hub-b=nope"]))
     # A hub named twice pins two keys (a key no succession links to the first).
     assert len(parse_federation_keys([f"hub-b={_spki(SENDER)}", f"hub-b={_spki(SENDER)}"])) == 2
 
@@ -680,3 +690,185 @@ def test_an_origin_that_is_not_an_object_naming_both_fields_fails(origin: object
     result = verify_export(_export(_projection(_sealed(SENDER, WIRE_BODY), origin=origin)))
     assert result.broken_at is not None
     assert result.broken_at.code == "CHAIN_FEDERATION_WIRE_INVALID"
+
+
+# --- a message sealed under an ML-DSA-87 or ES384 federation key ------------
+
+P384_ORDER = int(
+    "ffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf581a0db248b0a77aecec196accc52973", 16
+)
+PQ_HUB = "hub-pq"
+
+
+def _raw_sign(key: TestKey, text: str) -> bytes:
+    """Sign as a Server from 4.0.0 does: the key's own algorithm, ES384 as low-S r||s."""
+    data = text.encode()
+    if key.alg != "ES384":
+        return key.private_key.sign(data)
+    r, s = decode_dss_signature(key.private_key.sign(data, ec.ECDSA(SHA384())))
+    if s > P384_ORDER // 2:
+        s = P384_ORDER - s
+    return r.to_bytes(48, "big") + s.to_bytes(48, "big")
+
+
+def _b64url(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def _spell(key: TestKey, text: str) -> str:
+    raw = _raw_sign(key, text)
+    return raw.hex() if key.alg == "Ed25519" else _b64url(raw)
+
+
+def _export_sealed_by(key: TestKey, signature: Callable[[dict[str, Any]], str] | None = None) -> dict[str, Any]:
+    wire = _sealed(SENDER, BODY, senderHubId=PQ_HUB, senderPublicKey=key.public_key)
+    wire["signature"] = signature(wire) if signature else _spell(key, federation_sign_input(wire))
+    return _export(_projection(wire, peerHubId=PQ_HUB))
+
+
+def _check(key: TestKey, signature: Callable[[dict[str, Any]], str] | None = None) -> VerifyExportResult:
+    return verify_export(_export_sealed_by(key, signature), federation_keys={PQ_HUB: key.public_key})
+
+
+@pytest.mark.parametrize("alg", ["ML-DSA-87", "ES384"])
+def test_verifies_a_base64url_signature_under(alg: Alg):
+    r = _check(make_key(alg))
+    assert r.valid
+    w = r.federation_wire
+    assert (w.present, w.verified, w.failed) == (1, 1, 0)
+
+
+@pytest.mark.parametrize(
+    "spelled",
+    [
+        pytest.param(lambda key: lambda w: _raw_sign(key, federation_sign_input(w)).hex(), id="hex"),
+        pytest.param(
+            lambda key: lambda w: base64.b64encode(_raw_sign(key, federation_sign_input(w))).decode(),
+            id="padded base64",
+        ),
+        pytest.param(
+            lambda key: lambda w: _spell(key, federation_sign_input(w)) + "A", id="base64url with a trailing character"
+        ),
+    ],
+)
+def test_refuses_a_signature_spelled_as(spelled: Callable[[TestKey], Callable[[dict[str, Any]], str]]):
+    key = make_key("ML-DSA-87")
+    r = _check(key, spelled(key))
+    assert not r.valid
+    assert r.broken_at is not None
+    assert r.broken_at.code == "CHAIN_FEDERATION_WIRE_INVALID"
+    assert "4627 bytes of base64url without padding" in (r.broken_at.detail or "")
+
+
+def test_refuses_an_es384_signature_in_its_high_s_form_which_verifies_as_ecdsa_and_is_not_the_form_a_server_signs():
+    key = make_key("ES384")
+
+    def high_s(w: dict[str, Any]) -> str:
+        raw = _raw_sign(key, federation_sign_input(w))
+        s = int.from_bytes(raw[48:], "big")
+        return _b64url(raw[:48] + (P384_ORDER - s).to_bytes(48, "big"))
+
+    r = _check(key, high_s)
+    assert not r.valid
+    assert r.broken_at is not None and "low S" in (r.broken_at.detail or "")
+
+
+def test_refuses_a_base64url_signature_under_an_ed25519_key():
+    wire = {**_sealed(SENDER, BODY), "signature": _b64url(bytes(64))}
+    r = verify_export(_export(_projection(wire)), federation_keys={SENDER_HUB: _spki(SENDER)})
+    assert r.broken_at is not None and "64 bytes of hex" in (r.broken_at.detail or "")
+
+
+def test_a_signature_by_another_key_of_the_same_algorithm_does_not_verify():
+    key = make_key("ML-DSA-87")
+    other = make_key("ML-DSA-87")
+    r = _check(key, lambda w: _spell(other, federation_sign_input(w)))
+    assert r.broken_at is not None and "does not verify" in (r.broken_at.detail or "")
+
+
+def test_takes_ml_dsa_87_and_es384_keys_as_pins_and_no_other():
+    for alg in ("ML-DSA-87", "ES384"):
+        key = make_key(alg)  # type: ignore[arg-type]
+        assert normalize_federation_key(key.public_key) == key.public_key
+    assert normalize_federation_key(make_key("ML-DSA-65").public_key) is None
+    assert normalize_federation_key(make_key("ES256").public_key) is None
+
+
+# with a key history that crosses algorithms
+
+_OLD = make_key("Ed25519")
+_NEXT = make_key("ML-DSA-87")
+_HANDOVER = "2026-12-01T00:00:00.000000Z"
+_DOMAIN = "agledger.federation.key-statement.v1"
+
+
+def _digest_of(key: TestKey) -> str:
+    return hashlib.sha256(base64.b64decode(key.public_key)).hexdigest()
+
+
+def _statement_of(payload: dict[str, Any], subject: TestKey, predecessor: TestKey | None, sid: str) -> dict[str, Any]:
+    text = canonicalize_json(payload)
+    return {
+        "id": sid,
+        "kind": payload["typ"],
+        "payload": text,
+        "subjectSignature": _spell(subject, f"{_DOMAIN}:{text}"),
+        "predecessorSignature": None if predecessor is None else _spell(predecessor, f"{_DOMAIN}:{text}"),
+    }
+
+
+_CROSS_HISTORY: dict[str, Any] = {
+    "hubId": PQ_HUB,
+    "statementDomain": _DOMAIN,
+    "statements": [
+        _statement_of(
+            {
+                "typ": "genesis",
+                "hubId": PQ_HUB,
+                "subject": {"publicKey": _OLD.public_key, "spkiSha256": _digest_of(_OLD), "activatedAt": None},
+            },
+            _OLD,
+            None,
+            "s1",
+        ),
+        _statement_of(
+            {
+                "typ": "succession",
+                "hubId": PQ_HUB,
+                "subject": {"publicKey": _NEXT.public_key, "spkiSha256": _digest_of(_NEXT), "activatedAt": _HANDOVER},
+                "predecessor": {"publicKey": _OLD.public_key, "spkiSha256": _digest_of(_OLD), "retiredAt": _HANDOVER},
+            },
+            _NEXT,
+            _OLD,
+            "s2",
+        ),
+    ],
+}
+
+
+def test_links_an_ed25519_key_to_its_ml_dsa_87_successor_the_old_half_signs_in_hex_the_new_in_base64url():
+    keys = build_federation_key_registry([{"hubId": PQ_HUB, "publicKey": _NEXT.public_key, "history": _CROSS_HISTORY}])[
+        PQ_HUB
+    ]
+    assert sorted(k.public_key for k in keys) == sorted([_OLD.public_key, _NEXT.public_key])
+    old = next(k for k in keys if k.public_key == _OLD.public_key)
+    assert old.retired_at == _HANDOVER
+
+
+def test_verifies_a_hex_signed_message_from_before_the_handover_under_the_pin_on_the_new_key():
+    wire = _sealed(_OLD.private_key, BODY, senderHubId=PQ_HUB, timestamp="2026-11-20T00:00:00.000Z")
+    wire["signature"] = _spell(_OLD, federation_sign_input(wire))
+    r = verify_export(
+        _export(_projection(wire, peerHubId=PQ_HUB)),
+        federation_keys=[{"hubId": PQ_HUB, "publicKey": _NEXT.public_key, "history": _CROSS_HISTORY}],
+    )
+    assert r.valid
+    assert r.federation_wire.verified == 1
+
+
+def test_refuses_a_history_whose_ml_dsa_87_half_is_spelled_in_hex():
+    altered = copy.deepcopy(_CROSS_HISTORY)
+    sig: str = altered["statements"][1]["subjectSignature"]
+    altered["statements"][1]["subjectSignature"] = base64.urlsafe_b64decode(sig + "=" * (-len(sig) % 4)).hex()
+    with pytest.raises(TypeError, match="subjectSignature does not verify"):
+        build_federation_key_registry([{"hubId": PQ_HUB, "publicKey": _NEXT.public_key, "history": altered}])
