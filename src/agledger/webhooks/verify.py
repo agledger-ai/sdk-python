@@ -20,7 +20,11 @@ from agledger._errors import (
     SignatureAlgorithmUnavailableError,
     SignatureVerificationError,
 )
-from agledger._runtime_crypto import looks_like_ed25519_key, runtime_can_compute
+from agledger._runtime_crypto import (
+    declared_key_algorithm,
+    looks_like_ed25519_key,
+    runtime_can_compute,
+)
 from agledger.webhooks._structured_fields import (
     ByteSequence,
     InnerList,
@@ -207,11 +211,11 @@ def _parse_webhook_event(raw_body: str | bytes) -> dict[str, Any]:
     }
 
 
-# RFC 9421 webhook verification (ed25519 / ecdsa-p256-sha256).
+# RFC 9421 webhook verification (ed25519, ecdsa-p256-sha256, ecdsa-p384-sha384,
+# ml-dsa-65, ml-dsa-87).
 #
-# The asymmetric, opt-in signing tier (``signing_alg = 'ed25519'`` or
-# ``'ecdsa-p256-sha256'``; the wire ``alg`` parameter reflects the Server's
-# ACTIVE vault key). Deliveries are signed with the Server vault key as RFC
+# The asymmetric, opt-in signing tier (``signing_alg`` other than ``'hmac'``;
+# the wire ``alg`` parameter reflects the Server's ACTIVE vault key). Deliveries are signed with the Server vault key as RFC
 # 9421 HTTP Message Signatures; the receiver verifies against the published
 # public key at GET /v1/verification-keys (matched by ``keyid``) and holds no
 # secret, so it can check the Server's signature on a Settlement Signal on its
@@ -220,8 +224,33 @@ def _parse_webhook_event(raw_body: str | bytes) -> dict[str, Any]:
 # attacker-writable ``alg`` parameter; when ``alg`` is present it is asserted
 # against the key. Covered components are exactly ``content-digest`` (RFC 9530
 # body integrity) and ``x-agledger-idempotency-key``; derived components are
-# excluded because proxies rewrite them. Requires the optional ``cryptography``
-# dependency (``pip install 'agledger[verify]'``).
+# excluded because proxies rewrite them. ECDSA signatures are raw ``r||s``
+# (64 bytes under P-256, 96 under P-384); ML-DSA is pure, with the empty
+# context, at its fixed length (3309 bytes for ML-DSA-65, 4627 for ML-DSA-87).
+# Requires the optional ``cryptography`` dependency
+# (``pip install 'agledger[verify]'``); a ``cryptography`` build that cannot
+# compute ML-DSA reports so rather than failing the signature.
+
+#: The RFC 9421 ``alg`` name and the fixed signature length per algorithm a
+#: Server signs webhook deliveries with, by the algorithm's registry name.
+_RFC9421_ALGORITHMS: dict[str, tuple[str, int | None]] = {
+    "Ed25519": ("ed25519", None),
+    "ES256": ("ecdsa-p256-sha256", 64),
+    "ES384": ("ecdsa-p384-sha384", 96),
+    "ML-DSA-65": ("ml-dsa-65", 3309),
+    "ML-DSA-87": ("ml-dsa-87", 4627),
+}
+
+
+class _MlDsaKey:
+    """An ML-DSA-65 or ML-DSA-87 public key, held as its SPKI bytes so a host
+    whose ``cryptography`` cannot load ML-DSA still knows what the key is."""
+
+    def __init__(self, name: str, spki: bytes) -> None:
+        self.name = name
+        self.spki = spki
+
+
 
 
 
@@ -244,10 +273,12 @@ def _content_digest(raw_body: str | bytes) -> str:
     return f"sha-256=:{digest}:"
 
 
-def _load_public_key(base64_key: str) -> Ed25519PublicKey | EllipticCurvePublicKey:
-    """Build a public key object from base64 (raw 32-byte Ed25519 or SPKI DER,
-    which also carries P-256). Raises ``ValueError`` for any other key type so
-    verification fails closed."""
+def _load_public_key(base64_key: str) -> Ed25519PublicKey | EllipticCurvePublicKey | _MlDsaKey:
+    """Build a public key object from base64 (raw 32-byte Ed25519, or SPKI DER
+    of an Ed25519, P-256, P-384, ML-DSA-65 or ML-DSA-87 key). Raises
+    ``ValueError`` for any other key type so verification fails closed. An
+    ML-DSA key is identified by its SPKI structure and loaded only when it is
+    verified, so a host that cannot load it says so then."""
     try:
         from cryptography.hazmat.primitives.asymmetric.ec import EllipticCurvePublicKey
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -270,9 +301,14 @@ def _load_public_key(base64_key: str) -> Ed25519PublicKey | EllipticCurvePublicK
         _assert_runtime_can_compute("Ed25519")
     if len(raw) == 32:
         return Ed25519PublicKey.from_public_bytes(raw)
+    declared = declared_key_algorithm(raw)
+    if declared is not None and declared.startswith("ML-DSA-"):
+        if declared not in _RFC9421_ALGORITHMS:
+            raise ValueError(f"{declared} does not sign webhook deliveries")
+        return _MlDsaKey(declared, raw)
     loaded = load_der_public_key(raw)
     if not isinstance(loaded, (Ed25519PublicKey, EllipticCurvePublicKey)):
-        raise ValueError("public key is not Ed25519 or EC")
+        raise ValueError("public key is not Ed25519, EC or ML-DSA")
     return loaded
 
 
@@ -299,7 +335,7 @@ def _extract_key_fields(item: object) -> tuple[str | None, str | None, tuple[obj
 
 def _resolve_public_key(
     key: str | Sequence[object], keyid: str | None
-) -> tuple[Ed25519PublicKey | EllipticCurvePublicKey, tuple[object, object] | None] | None:
+) -> tuple[Ed25519PublicKey | EllipticCurvePublicKey | _MlDsaKey, tuple[object, object] | None] | None:
     """Resolve a public key, and its window when it came from a
     verification-keys list, from a single string or that list."""
     if isinstance(key, str):
@@ -336,8 +372,8 @@ def verify_rfc9421(
     key: str | Sequence[Any],
     tolerance_seconds: float = MAX_TOLERANCE_SECONDS,
 ) -> bool:
-    """Verify an RFC 9421 webhook delivery (ed25519 or ecdsa-p256-sha256), the
-    non-repudiable tier.
+    """Verify an RFC 9421 webhook delivery (ed25519, ecdsa-p256-sha256,
+    ecdsa-p384-sha384, ml-dsa-65 or ml-dsa-87), the non-repudiable tier.
 
     Recomputes the Content-Digest over ``raw_body``, reconstructs the RFC 9421
     signature base, resolves the public key by ``keyid``, verifies the
@@ -354,12 +390,15 @@ def verify_rfc9421(
         ``signature-input``, ``signature``, and ``x-agledger-idempotency-key``.
         Casing and multi-value (list) headers are handled.
     :param raw_body: The raw request body, str or bytes (do NOT parse JSON first).
-    :param key: A single base64 public key (raw 32-byte or SPKI DER), or the
+    :param key: A single base64 public key (SPKI DER, or a raw 32-byte Ed25519 key), or the
         ``.data`` list from ``client.verification_keys.list()`` (resolved by
         ``keyid``).
     :param tolerance_seconds: Replay window for the ``created`` time (default/max 300).
         A value that is not a finite number, 0 or more, raises ``ValueError``.
     :returns: True only if the signature, digest, replay window and key window all hold.
+    :raises SignatureAlgorithmUnavailableError: when this host cannot compute the
+        signing key's algorithm (EdDSA under an OpenSSL FIPS provider, or ML-DSA
+        on a ``cryptography`` build without it). Nothing was verified.
     """
     try:
         from cryptography.exceptions import InvalidSignature
@@ -480,19 +519,24 @@ def _assert_runtime_can_compute(alg_name: str) -> None:
     """
     if runtime_can_compute(alg_name):
         return
+    cause = (
+        "a cryptography build or OpenSSL without ML-DSA (FIPS 204)"
+        if alg_name.startswith("ML-DSA-")
+        else "an active OpenSSL FIPS provider, which carries no EdDSA"
+    )
     raise SignatureAlgorithmUnavailableError(
         f"This host cannot compute {alg_name}, so the webhook signature could not "
-        f"be checked. The usual cause is an active OpenSSL FIPS provider, which "
-        f"carries no EdDSA. This is NOT a failed signature: the delivery may be "
-        f"valid, forged, or expired, and on this host none of those can be told "
-        f"apart. Terminate the signature on an unrestricted host, or configure "
-        f"the sender for ecdsa-p256-sha256.",
+        f"be checked. The usual cause is {cause}. This is NOT a failed signature: "
+        f"the delivery may be valid, forged, or expired, and on this host none of "
+        f"those can be told apart. Terminate the signature on a host that computes "
+        f"{alg_name}, or have the sender sign under an ES384 vault key "
+        f"(ecdsa-p384-sha384), which a FIPS provider computes.",
         algorithm=alg_name,
     )
 
 
 def _verify_rfc9421_signature(
-    public_key: Ed25519PublicKey | EllipticCurvePublicKey,
+    public_key: Ed25519PublicKey | EllipticCurvePublicKey | _MlDsaKey,
     signature: bytes,
     base: bytes,
     declared_alg: str | None,
@@ -503,13 +547,15 @@ def _verify_rfc9421_signature(
     The declared ``alg`` parameter (when present) is asserted against the
     key's algorithm, mirroring the TS SDK's ``algs`` allowlist: a P-256 key
     under ``alg="ed25519"`` must fail, never fall into a different code path.
-    ES256 signatures are raw ``r||s`` (64 bytes) per RFC 9421; ``cryptography``
-    expects DER, so the halves are re-encoded. Any other key type fails closed.
+    ECDSA signatures are raw ``r||s`` (64 bytes for P-256, 96 for P-384) per
+    RFC 9421; ``cryptography`` expects DER, so the halves are re-encoded. An
+    ML-DSA signature is pure ML-DSA with the empty context, at its fixed
+    length. Any other key type fails closed.
     """
-    from cryptography.hazmat.primitives.asymmetric.ec import ECDSA, SECP256R1
+    from cryptography.hazmat.primitives.asymmetric.ec import ECDSA, SECP256R1, SECP384R1
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
     from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
-    from cryptography.hazmat.primitives.hashes import SHA256
+    from cryptography.hazmat.primitives.hashes import SHA256, SHA384
 
     try:
         if isinstance(public_key, Ed25519PublicKey):
@@ -518,21 +564,37 @@ def _verify_rfc9421_signature(
             _assert_runtime_can_compute("Ed25519")
             public_key.verify(signature, base)
             return True
-        if isinstance(public_key.curve, SECP256R1):
-            # Attacker-controlled checks first, capability last. A mismatched
-            # `alg` or a wrong-length signature is a definite reject, and must
-            # stay a reject rather than becoming an environment error: nothing
-            # the sender controls may decide whether we raise.
-            if declared_alg is not None and declared_alg != "ecdsa-p256-sha256":
-                return False
-            if len(signature) != 64:
-                return False
-            _assert_runtime_can_compute("ES256")
-            r = int.from_bytes(signature[:32], "big")
-            s = int.from_bytes(signature[32:], "big")
-            public_key.verify(encode_dss_signature(r, s), base, ECDSA(SHA256()))
+        if isinstance(public_key, _MlDsaKey):
+            name = public_key.name
+        elif isinstance(public_key.curve, SECP256R1):
+            name = "ES256"
+        elif isinstance(public_key.curve, SECP384R1):
+            name = "ES384"
+        else:
+            return False
+        rfc9421_alg, length = _RFC9421_ALGORITHMS[name]
+        # Attacker-controlled checks first, capability last. A mismatched
+        # `alg` or a wrong-length signature is a definite reject, and must
+        # stay a reject rather than becoming an environment error: nothing
+        # the sender controls may decide whether we raise.
+        if declared_alg is not None and declared_alg != rfc9421_alg:
+            return False
+        if length is None or len(signature) != length:
+            return False
+        _assert_runtime_can_compute(name)
+        if isinstance(public_key, _MlDsaKey):
+            from cryptography.hazmat.primitives.serialization import load_der_public_key
+
+            # Pure ML-DSA over the signature base, with the empty context.
+            ml_dsa_key: Any = load_der_public_key(public_key.spki)
+            ml_dsa_key.verify(signature, base)
             return True
-        return False
+        half = length // 2
+        r = int.from_bytes(signature[:half], "big")
+        s = int.from_bytes(signature[half:], "big")
+        digest = SHA256() if name == "ES256" else SHA384()
+        public_key.verify(encode_dss_signature(r, s), base, ECDSA(digest))
+        return True
     except SignatureAlgorithmUnavailableError:
         # First, not last. `invalid_signature` is a caller-supplied class, so a
         # future caller passing something broad would otherwise swallow this

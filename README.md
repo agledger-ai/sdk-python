@@ -2,7 +2,7 @@
 
 The official Python SDK for [AGLedger](https://agledger.ai): change control for AI agents. Agent memory, approvals, audit trail, and notifications: one API, one signed ledger, self-hosted.
 
-Requires an AGLedger Server 2.0 or later; the fields and methods that need 3.0.0 or 3.1.0 say so below. For a 1.x Server, use `pip install "agledger==1.12.0"`, the last release that supports it.
+Requires an AGLedger Server 2.0 or later; the fields and methods that need 3.0.0 or 4.0.0 say so below. For a 1.x Server, use `pip install "agledger==1.12.0"`, the last release that supports it.
 
 **Learn more**
 
@@ -221,7 +221,7 @@ asyncio.run(main())
 `verification_keys`, `scitt` (SCITT/SCRAPI entries + Transparency Service keys),
 `predicates` (predicate schema discovery).
 
-Needs AGLedger Server 3.1.0. A performer hands a Record back with `records.decline(id, reason)` or answers a
+Needs AGLedger Server 4.0.0. A performer hands a Record back with `records.decline(id, reason)` or answers a
 notarized one with `records.performer_response(id, "ACKNOWLEDGED" | "CONTESTED")`;
 `record.performer_decline` and `record.performer_response` read the result.
 Federation operators have `federation_admin.get_dlq_entry`, `discard_dlq`,
@@ -232,7 +232,7 @@ monitor, and `compliance.export_schema_chain` reads an org's schema-registry
 chain.
 
 `compliance.export_audit_vault_all()` walks the bulk audit export. A page a
-Server 3.1.0 holds back (`heldBack`, `retryAfterSeconds`, possibly empty) is waited
+Server 4.0.0 holds back (`heldBack`, `retryAfterSeconds`, possibly empty) is waited
 out and its cursor resent. When the Server asks for more than 300 seconds, or
 holds the stream back for 20 pages in a row, the walk raises
 `StreamHeldBackError`, whose `cursor` is where to resume. Every `list_all`
@@ -345,12 +345,15 @@ from agledger.webhooks import verify_signature
 is_valid = verify_signature(raw_body, request.headers["x-agledger-signature"], webhook_secret)
 ```
 
-**Asymmetric** (`signing_alg="ed25519"` or `"ecdsa-p256-sha256"`) is RFC 9421
-HTTP Message Signatures signed with the Server's vault key. The receiver holds
-no secret and verifies against the Server's published public key, so the
-receiver can verify the Server's signature without holding a shared secret. Settlement-event subscriptions
-default to this when the Server has a vault signing key. The wire `alg`
-reflects the Server's active key; `verify_rfc9421` handles both.
+**Asymmetric** is RFC 9421 HTTP Message Signatures signed with the Server's
+vault key, named for that key's algorithm: `signing_alg="ml-dsa-87"` on a new
+install's key, `"ecdsa-p384-sha384"` on a FIPS-mode Server's, and `"ml-dsa-65"`,
+`"ed25519"` or `"ecdsa-p256-sha256"` on a key of that algorithm. The Server
+accepts only its active key's name, listed in `capabilities.signingAlgorithms`
+on `GET /v1/conformance`. The receiver holds no secret and verifies against the
+Server's published public key. Settlement-event subscriptions default to this
+when the Server has a vault signing key. The wire `alg` reflects the Server's
+active key; `verify_rfc9421` handles all five.
 
 ```python
 from agledger.webhooks import verify_rfc9421, SignatureAlgorithmUnavailableError
@@ -375,7 +378,8 @@ except SignatureAlgorithmUnavailableError:
 
 `verify_rfc9421` recomputes the RFC 9530 Content-Digest, reconstructs the RFC 9421
 signature base, verifies the signature under the algorithm the resolved key
-commits to (Ed25519 or ES256), and enforces the `created` replay
+commits to (Ed25519, ES256, ES384, ML-DSA-65 or ML-DSA-87; ECDSA as raw `r||s`,
+ML-DSA pure with an empty context), and enforces the `created` replay
 window (default/max 300s). Given the key list, it also holds `created` to the
 signing key's `[activatedAt, retiredAt]` window, with 300s allowed at each
 edge, so a key retired between signing and your fetch still verifies what it
@@ -384,12 +388,14 @@ verifies and parses in one step. This path needs the `cryptography` extra (`pip 
 
 If the host runtime cannot compute the key's algorithm, both functions raise
 `SignatureAlgorithmUnavailableError` instead of returning `False`. The usual
-cause is an active OpenSSL FIPS provider, which carries no EdDSA. This is
+causes are an active OpenSSL FIPS provider, which carries no EdDSA, and a
+`cryptography` build or OpenSSL without ML-DSA. This is
 deliberately not a verification failure: returning `False` would make the
 standard `if not ok: return 401` reject every legitimate delivery as forged,
 when the fault is in the receiver's configuration rather than the sender's
-signature. Terminate the signature on an unrestricted host, or configure the
-sender for `ecdsa-p256-sha256`, which FIPS does permit.
+signature. Terminate the signature on a host that computes the algorithm, or
+have the sender sign under an ES384 vault key (`ecdsa-p384-sha384`), which a
+FIPS provider computes.
 
 Note that on such a host **no** delivery can be classified, valid or forged. The
 check has to run before signature verification, so a genuine forgery raises too.
@@ -505,6 +511,11 @@ result = verify_export(export_data, trust_anchors=["sha256:<the ML-DSA key>"])
 result.history_seal.to_json()  # {"sealed": 12, "unsealed": 0, "unsealedKeys": []}
 result.optional_checks["history_seal"]  # "applied"
 ```
+
+`compliance.list_history_seals()` lists every seal the Server holds, and
+`compliance.get_history_seal_proof(seal_id, chain_key=...)` returns one chain's
+leaf and inclusion proof, for a chain whose export you do not have. A
+retirement that wrote a seal returns it as `historySeal`.
 
 A dump carries the seals in `vault_history_seals.ndjson` and their leaves in
 `vault_history_seal_leaves.ndjson`; `verify_dump` holds entries and vault
@@ -740,7 +751,10 @@ reads `pending` and counts in `signature_coverage.pending`, not as signed; an
 older one, or one in an export that does not say when it was cut, fails
 `BATCH_UNATTESTED`. Export the record again to get the proof.
 `build_batch_head_registry` and `check_batch_proof` check a head or a proof
-yourself.
+yourself. `capabilities["vaultSigningCadence"]` on `GET /v1/conformance` says
+whether the Server signs `per-entry` or `batched`, and a Record's
+`signed_statement.attestation.state` reads `pending_batch` until a head covers
+its newest entry.
 
 ## Offline Full-Vault Dump Verification
 

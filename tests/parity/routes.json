@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-03T08:13:58.694Z",
+  "generatedAt": "2026-12-04T05:49:17.263Z",
   "sourceKind": "local",
-  "apiVersion": "3.0.0",
-  "count": 211,
+  "apiVersion": "4.0.0",
+  "count": 213,
   "routes": [
     {
       "method": "DELETE",
@@ -1464,6 +1464,52 @@
         400,
         401,
         403,
+        414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/audit-vault/history-seals",
+      "operationId": "listVaultHistorySeals",
+      "tag": "Compliance",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        401,
+        403,
+        414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/audit-vault/history-seals/{sealId}/proof",
+      "operationId": "getVaultHistorySealProof",
+      "tag": "Compliance",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [
+        "chainKey"
+      ],
+      "pathParams": [
+        "sealId"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
         414,
         429,
         431,

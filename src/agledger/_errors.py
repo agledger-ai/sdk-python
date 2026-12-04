@@ -533,9 +533,11 @@ class SignatureAlgorithmUnavailableError(Exception):
     legitimate ed25519 delivery as though it were forged, with nothing anywhere
     saying why.
 
-    The usual cause is an active OpenSSL FIPS provider, which carries no EdDSA.
-    Either terminate the ed25519 webhook signature somewhere unrestricted, or
-    configure the sender for ``ecdsa-p256-sha256``, which FIPS does permit.
+    The usual causes are an active OpenSSL FIPS provider, which carries no
+    EdDSA, and a ``cryptography`` build or OpenSSL without ML-DSA. Either
+    terminate the webhook signature on a host that computes the algorithm, or
+    have the sender sign under an ES384 vault key (``ecdsa-p384-sha384``),
+    which a FIPS provider computes.
     """
 
     def __init__(self, message: str, algorithm: str | None = None) -> None:

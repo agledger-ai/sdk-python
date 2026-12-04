@@ -124,7 +124,7 @@ def test_names_the_algorithm_the_cause_and_both_remedies(
     message = str(excinfo.value)
     assert "FIPS" in message
     assert "NOT a failed signature" in message
-    assert "ecdsa-p256-sha256" in message
+    assert "ecdsa-p384-sha384" in message
 
 
 def test_propagates_through_construct_event(

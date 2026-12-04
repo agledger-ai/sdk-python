@@ -166,6 +166,12 @@ class AdminVaultSigningKeysResource:
         the SHA-256 of the closure statement the call wrote, or None when it
         wrote none. ``retiredSpkiSha256`` is the value to name the key by in
         ``VAULT_DISTRUSTED_KEYS`` or ``VAULT_TRUST_ANCHORS``.
+
+        ``historySeal`` (``{id, treeSize, rootHash}``) is the history seal the
+        retirement wrote: one ML-DSA signature over a Merkle root of every
+        chain's tip, written when a key whose algorithm is not ML-DSA is
+        retired by a process signing with ML-DSA. None otherwise.
+        ``compliance.list_history_seals()`` lists every seal.
         """
         body: dict[str, Any] = {}
         if force is not None:

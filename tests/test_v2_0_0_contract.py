@@ -256,7 +256,7 @@ def test_conformance_reports_license_state():
 
 # --- chain integrity reasons ---
 
-# Every member the 2.0 spec declares for chainIntegrityReason and
+# Every member the spec declares for chainIntegrityReason and
 # chainIntegrityDetail.failure, minus null. The shared enum snapshot pins these
 # too. An unsigned entry after a signed one, or written once the install signs,
 # is ``signature_missing``, and an unsigned checkpoint from then on is
@@ -280,6 +280,8 @@ SPEC_CHAIN_INTEGRITY_REASON = {
     # more accounted-for distrusted checkpoints than the Server walks past.
     "checkpoint_key_not_yet_active", "checkpoint_key_expired",
     "checkpoint_accounted_run_exceeded",
+    # Server 4.0.0: the batched signing cadence.
+    "batch_unattested", "batch_leaf_mismatch", "batch_head_invalid",
 }
 SPEC_CHAIN_FAILURE = {
     "agent_signature_invalid", "audit_vault_truncated", "cert_actor_drift", "cert_expired",
@@ -290,6 +292,7 @@ SPEC_CHAIN_FAILURE = {
     "signing_key_unanchored", "signing_key_distrusted",
     "content_field_drift", "content_hash_mismatch", "content_row_missing",
     "content_row_record_mismatch", "content_row_unsigned", "schema_ref_drift",
+    "batch_unattested", "batch_leaf_mismatch", "batch_head_invalid",
 }
 
 

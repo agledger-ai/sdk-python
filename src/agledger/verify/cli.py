@@ -721,7 +721,7 @@ def _history_seal_summary(
         )
     if unsealed > 0:
         parts.append(
-            f"{unsealed} signed by {keys} no seal covers, resting on that classical signature alone and NOT "
+            f"{unsealed} signed by {keys} no seal covers, each resting on its classical signature alone and NOT "
             "vouched for by an ML-DSA key: see below"
         )
     elif unsealed_key_count > 0:
@@ -837,7 +837,7 @@ def headline(
     if verdict == "trusted":
         return [
             f"[PASS] AGLedger offline verification ({kind})",
-            "  Nothing failed, and every signature was checked under a key the signed key statements",
+            "  Nothing failed, and every Server signature was checked under a key the signed key statements",
             "  link to a --trust-anchor you gave.",
         ]
     if verdict == "failed":

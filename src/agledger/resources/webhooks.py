@@ -24,12 +24,14 @@ class WebhooksResource:
     ) -> Webhook:
         """Register a new webhook subscription.
 
-        Set ``signing_alg="ed25519"`` for non-repudiable RFC 9421 deliveries
-        signed with the Server vault key (verify them with ``verify_rfc9421``
-        from ``agledger.webhooks``). Settlement-event subscriptions default to
-        ``ed25519`` when the Server has a vault signing key. A FIPS-mode
-        Server signs under ``ecdsa-p256-sha256`` instead; request whichever
-        ``capabilities.signingAlgorithms`` on ``GET /v1/conformance`` lists.
+        Set ``signing_alg`` to the active vault key's RFC 9421 name for
+        non-repudiable deliveries signed with that key (verify them with
+        ``verify_rfc9421`` from ``agledger.webhooks``): ``ml-dsa-87`` on a
+        new install's key, ``ecdsa-p384-sha384`` on a FIPS-mode Server's.
+        Any other asymmetric name is refused with a 422, so read
+        ``capabilities.signingAlgorithms`` on ``GET /v1/conformance`` first.
+        Settlement-event subscriptions default to the active key's name when
+        the Server has a vault signing key.
 
         ``record_types`` filters record-scoped events by record type:
         ``["*"]`` means all types; any other list is fail-closed (only
@@ -156,12 +158,14 @@ class AsyncWebhooksResource:
     ) -> Webhook:
         """Register a new webhook subscription.
 
-        Set ``signing_alg="ed25519"`` for non-repudiable RFC 9421 deliveries
-        signed with the Server vault key (verify them with ``verify_rfc9421``
-        from ``agledger.webhooks``). Settlement-event subscriptions default to
-        ``ed25519`` when the Server has a vault signing key. A FIPS-mode
-        Server signs under ``ecdsa-p256-sha256`` instead; request whichever
-        ``capabilities.signingAlgorithms`` on ``GET /v1/conformance`` lists.
+        Set ``signing_alg`` to the active vault key's RFC 9421 name for
+        non-repudiable deliveries signed with that key (verify them with
+        ``verify_rfc9421`` from ``agledger.webhooks``): ``ml-dsa-87`` on a
+        new install's key, ``ecdsa-p384-sha384`` on a FIPS-mode Server's.
+        Any other asymmetric name is refused with a 422, so read
+        ``capabilities.signingAlgorithms`` on ``GET /v1/conformance`` first.
+        Settlement-event subscriptions default to the active key's name when
+        the Server has a vault signing key.
 
         ``record_types`` filters record-scoped events by record type:
         ``["*"]`` means all types; any other list is fail-closed (only

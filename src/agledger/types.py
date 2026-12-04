@@ -251,6 +251,28 @@ that still typed it sent a guaranteed 400. The name exists in both SDKs so the
 two speak the same vocabulary."""
 
 
+SignedStatementAttestationState = Literal["signed", "pending_batch", "unsigned"] | str
+"""What attests the head entry: ``signed`` is its own signature or, with a
+``batchId``, a signed batch head; ``pending_batch`` was written under the
+batched signing cadence (``vaultSigningCadence: "batched"`` on
+``GET /v1/conformance``) and no batch head covers it yet, so only the
+database's own controls protect it until one does; ``unsigned`` was written
+with no vault key. Open with ``| str`` because it is read off a response."""
+
+
+class SignedStatementAttestation(BaseModel):
+    """How the head entry of a Record's chain is attested."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    state: SignedStatementAttestationState
+    batch_id: str | None = Field(None, alias="batchId")
+    """The signed batch head that covers the entry, or None when the entry
+    carries its own signature, is unsigned, or no head covers it yet."""
+
+
 class SignedStatement(BaseModel):
     """Inline tamper-evident head of a Record's audit chain (the Signed Statement at chainPosition)."""
 
@@ -276,6 +298,9 @@ class SignedStatement(BaseModel):
     """Most recent signed checkpoint covering this position, or null."""
     url: str
     """Relative URL to the COSE_Sign1 attestation stream for this Record."""
+    attestation: SignedStatementAttestation | None = None
+    """Whether the head entry is signed, waiting for a batch head, or unsigned.
+    None from a Server older than 4.0.0."""
 
 
 class RecordReadCompletion(BaseModel):
@@ -1378,14 +1403,19 @@ The query refuses any other value with a 400 that lists ``allowedValues``.
 persisted type, or ``signal.emitted`` for every settlement-signal variant."""
 
 
-WebhookSigningAlg = Literal["hmac", "ed25519", "ecdsa-p256-sha256"]
+WebhookSigningAlg = Literal[
+    "hmac", "ed25519", "ecdsa-p256-sha256", "ecdsa-p384-sha384", "ml-dsa-65", "ml-dsa-87"
+]
 """How a webhook subscription's deliveries are signed: ``hmac`` with a shared
-secret, or RFC 9421 under the vault key, ``ed25519`` or, on a FIPS-mode Server,
-``ecdsa-p256-sha256``. Which of the two asymmetric schemes a Server offers
-depends on its signing key, so read ``capabilities.signingAlgorithms`` from
-``GET /v1/conformance`` rather than assuming ``ed25519``. Closed: the create
-route refuses anything else with a 400. ``Webhook.signing_alg`` widens it with
-``| str`` because it is read off a response."""
+secret, or RFC 9421 under the vault key, named for that key's algorithm:
+``ml-dsa-87`` or ``ml-dsa-65`` on an ML-DSA key, ``ecdsa-p384-sha384`` on a
+FIPS-mode Server's P-384 key. ``ed25519`` and ``ecdsa-p256-sha256`` appear on
+subscriptions created under a key of that algorithm. The create route accepts
+only the active key's name (anything else is a 422), so read
+``capabilities.signingAlgorithms`` from ``GET /v1/conformance`` rather than
+assuming one. Closed: a value outside this set is a 400.
+``Webhook.signing_alg`` widens it with ``| str`` because it is read off a
+response."""
 
 
 class Webhook(BaseModel):
@@ -1407,12 +1437,12 @@ class Webhook(BaseModel):
     format: str = "standard"
     signing_alg: WebhookSigningAlg | str | None = Field(None, alias="signingAlg")
     """Delivery signing scheme: ``hmac`` (shared secret), or RFC 9421 under the
-    vault key as ``ed25519`` or, on a FIPS-mode Server, ``ecdsa-p256-sha256``.
+    vault key, named for its algorithm (see :data:`WebhookSigningAlg`).
 
     Verify RFC 9421 deliveries with ``verify_rfc9421`` from ``agledger.webhooks``.
     """
     secret: str | None = Field(None, repr=False)
-    """Only present on creation/rotation of an ``hmac`` subscription (one-time). Absent for ``ed25519``."""
+    """Only present on creation/rotation of an ``hmac`` subscription (one-time). Absent on an RFC 9421 one."""
     secret_grace_active: bool | None = Field(None, alias="secretGraceActive")
     """Whether a secret grace period is active after rotation."""
     secret_grace_expires_at: str | None = Field(None, alias="secretGraceExpiresAt")
@@ -1572,6 +1602,11 @@ class AuditExportEntry(BaseModel):
     (JCS) canonicalization of this object and compare against ``payload.evidenceHash``.
     Encrypted-mode records inline the stored ciphertext envelope."""
     integrity: dict[str, Any]
+    """``payloadHash``, ``previousHash``, ``coseSign1``, ``signingKeyId``,
+    ``valid``, and where they apply ``receipt``, ``contentBinding``,
+    ``schemaBinding`` and ``batch``: on an entry a signed batch head covers,
+    ``{batchId, leafIndex, treeSize, auditPath}``, its inclusion proof under
+    the head in ``export_metadata.batch_heads``."""
 
 
 AuditChainIntegrityReasonCode = (
@@ -1622,6 +1657,13 @@ AuditChainIntegrityReasonCode = (
         "signature_invalid",
         "signing_key_unknown",
         "signing_key_drift",
+        # Batched signing cadence: an entry written with a batch marker and no
+        # signature of its own that no signed batch head covers past the grace
+        # period / whose batch leaf names a different entry hash / whose
+        # covering batch head does not verify.
+        "batch_unattested",
+        "batch_leaf_mismatch",
+        "batch_head_invalid",
         # The entry is unsigned where the install could not have written it
         # unsigned: after a signed entry in the same chain, or at or after the
         # earliest activatedAt in the key registry. A checkpoint written
@@ -1687,6 +1729,13 @@ AuditChainFailureCode = (
         "signature_invalid",
         "signing_key_unknown",
         "signing_key_drift",
+        # Batched signing cadence: an entry written with a batch marker and no
+        # signature of its own that no signed batch head covers past the grace
+        # period / whose batch leaf names a different entry hash / whose
+        # covering batch head does not verify.
+        "batch_unattested",
+        "batch_leaf_mismatch",
+        "batch_head_invalid",
         "signature_missing",
         # The entry falls outside its signing key's published window, or the
         # key was never published: signed after retiredAt / stamped before
@@ -1753,6 +1802,123 @@ class AuditSignatureCoverage(BaseModel):
     signed: int
     unsigned: int
     total: int
+    pending_batch: int | None = Field(None, alias="pendingBatch")
+    """Entries written under the batched signing cadence that no signed batch
+    head covers yet. None from a Server older than 4.0.0."""
+
+
+class VaultBatchHead(BaseModel):
+    """A signed batch head: one signature over a Merkle root of the entries a
+    Server on the batched signing cadence wrote without a signature of their
+    own. ``coseSign1`` verifies under the key ``signingKeyId`` names; each
+    covered entry carries its ``batch`` inclusion proof under ``integrity``."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    id: str
+    signing_key_id: str = Field(alias="signingKeyId")
+    cose_sign1: str = Field(alias="coseSign1")
+    """Base64 COSE_Sign1 of the batch head."""
+    created_at: str = Field(alias="createdAt")
+
+
+class VaultHistorySealLeaf(BaseModel):
+    """One chain's tip as a history seal holds it."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    chain_key: str = Field(alias="chainKey")
+    """A record id, the platform-ops sentinel
+    ``00000000-0000-0000-0000-000000000000``, or a schema chain's derived key."""
+    chain_position: int = Field(alias="chainPosition")
+    """The tip's chain position at the retirement."""
+    entry_hash: str = Field(alias="entryHash")
+    """The tip entry's ``payloadHash``, hex."""
+
+
+class VaultHistorySeal(BaseModel):
+    """A history seal (``GET /v1/audit-vault/history-seals``): one ML-DSA
+    signature over an RFC 9162 Merkle root of every chain's tip, written when a
+    vault key of another algorithm (Ed25519, ES256 or ES384) is retired by a
+    process signing with ML-DSA. One seal per retired key."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    id: str
+    retired_key_id: str = Field(alias="retiredKeyId")
+    """The classical key whose retirement wrote this seal."""
+    signing_key_id: str = Field(alias="signingKeyId")
+    """The ML-DSA key that signed it."""
+    tree_size: int = Field(alias="treeSize")
+    root_hash: str = Field(alias="rootHash")
+    """The Merkle root the signed head carries, hex."""
+    cose_sign1: str = Field(alias="coseSign1")
+    """Base64 COSE_Sign1 (cty ``application/vnd.agledger.history-seal+cbor``)."""
+    created_at: str = Field(alias="createdAt")
+
+
+class AuditExportHistorySealProof(BaseModel):
+    """The exported chain's leaf in a history seal and its inclusion proof."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    leaf: VaultHistorySealLeaf
+    leaf_index: int = Field(alias="leafIndex")
+    audit_path: list[str] = Field(alias="auditPath")
+
+
+class AuditExportHistorySeal(VaultHistorySeal):
+    """A history seal as an audit export carries it, with the exported chain's
+    proof."""
+
+    proof: AuditExportHistorySealProof | None = None
+    """The exported chain's leaf and inclusion proof, or None when the seal
+    holds no leaf for this chain."""
+
+
+class VaultHistorySealList(BaseModel):
+    """``GET /v1/audit-vault/history-seals``: every seal the Server holds. The
+    list is complete, so it has no cursor."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    data: list[VaultHistorySeal]
+    total: int
+
+
+class VaultHistorySealProof(BaseModel):
+    """``GET /v1/audit-vault/history-seals/{sealId}/proof``: that one chain's
+    tip at the retirement is a leaf of the seal's signed root.
+
+    Check it offline: the leaf data is 56 bytes (the chain key as its 16 uuid
+    bytes, ``chain_position`` as an unsigned 64-bit big-endian integer, then
+    the 32 bytes of ``entry_hash``); the leaf hash is SHA-256(0x00 || leaf
+    data) and interior nodes SHA-256(0x01 || left || right) (RFC 9162 section
+    2.1.1). Fold ``audit_path`` with ``leaf_index`` and ``tree_size`` per RFC
+    9162 section 2.1.3.2, compare with ``root_hash``, and confirm
+    ``root_hash`` is the root the seal's signed head carries. Then confirm the
+    chain's entry at ``leaf.chain_position`` hashes to ``leaf.entry_hash``."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    seal_id: str = Field(alias="sealId")
+    tree_size: int = Field(alias="treeSize")
+    leaf_index: int = Field(alias="leafIndex")
+    leaf: VaultHistorySealLeaf
+    audit_path: list[str] = Field(alias="auditPath")
+    root_hash: str = Field(alias="rootHash")
 
 
 class AuditExportMetadata(BaseModel):
@@ -1823,6 +1989,12 @@ class AuditExportMetadata(BaseModel):
     """The signed checkpoint and external anchor covering this chain, and how
     far they reach: ``coverage`` is a :data:`CheckpointCoverage`, and
     ``uncoveredEntries`` counts the entries after the newest checkpoint."""
+    batch_heads: list[VaultBatchHead] | None = Field(None, alias="batchHeads")
+    """The signed batch heads that cover this chain's batched entries. Absent
+    when none does."""
+    history_seals: list[AuditExportHistorySeal] | None = Field(None, alias="historySeals")
+    """Every history seal the Server holds, each with this chain's leaf and
+    inclusion proof. Present when the Server holds a seal."""
 
 
 class VaultCheckpoint(BaseModel):
@@ -2039,6 +2211,9 @@ VaultScanBreakReason = (
         "signing_key_unanchored",
         "unsupported_algorithm",
         "signing_key_drift",
+        "batch_unattested",
+        "batch_leaf_mismatch",
+        "batch_head_invalid",
         "key_expired",
         "key_not_yet_active",
         "audit_vault_row_missing_for_checkpoint",
@@ -2320,6 +2495,46 @@ class VaultScanWaitingOn(TypedDict):
     workerHolds: list[str]
 
 
+VaultScanHistorySealFindingClass = (
+    Literal[
+        "history_seal_invalid",
+        "history_seal_mismatch",
+        "history_seal_missing_chain",
+        "history_seal_exceeded",
+    ]
+    | str
+)
+"""What a vault scan found wrong with a history seal: its signed head does not
+verify or disagrees with what is stored (``history_seal_invalid``), a sealed
+tip is not the entry now at that position (``history_seal_mismatch``), a key
+the seal covers signed into a chain it holds no leaf for
+(``history_seal_missing_chain``), or such a key signed an entry above the
+sealed position (``history_seal_exceeded``). Open with ``| str`` so a code a
+newer Server adds still type-checks."""
+
+
+# Functional form: the wire key ``class`` is a Python keyword.
+VaultScanHistorySealFinding = TypedDict(
+    "VaultScanHistorySealFinding",
+    {"class": VaultScanHistorySealFindingClass, "sealId": str, "chainKey": str | None, "detail": str},
+    total=False,
+)
+"""One history-seal finding from a vault scan: ``class`` is a
+:data:`VaultScanHistorySealFindingClass`, ``chainKey`` None when the finding is about
+the seal itself."""
+
+
+class VaultScanHistorySeals(TypedDict, total=False):
+    """The history seals a full vault scan checked against the live chains.
+    Every finding fails ``healthy``."""
+
+    seals: int
+    leaves: int
+    counts: dict[str, int]
+    """Findings per :data:`VaultScanHistorySealFindingClass`."""
+    findings: list[VaultScanHistorySealFinding]
+
+
 class VaultScanResult(TypedDict):
     """Scan findings, present once ``state == "completed"``."""
 
@@ -2384,6 +2599,9 @@ class VaultScanResult(TypedDict):
     checkpointing: NotRequired[VaultScanCheckpointing]
     keyRegistry: NotRequired[VaultScanKeyRegistry | None]
     """The key-trust walk. None on a ``record_ids``-scoped scan."""
+    historySeals: NotRequired[VaultScanHistorySeals | None]
+    """The history seals checked against the live chains. None on a
+    ``record_ids``-scoped scan, or when the check did not complete."""
     scannedAt: str
 
 

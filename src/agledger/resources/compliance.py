@@ -28,6 +28,8 @@ from agledger.types import (
     EuAiActDomain,
     EuAiActRiskTier,
     Page,
+    VaultHistorySealList,
+    VaultHistorySealProof,
 )
 
 _TEXT_ACCEPT = "text/csv, text/html, application/json"
@@ -199,6 +201,32 @@ class ComplianceResource:
         if limit is not None: params["limit"] = limit
         if cursor is not None: params["cursor"] = cursor
         return self._http.get_page("/v1/audit-vault/checkpoints", params=params)
+
+    def list_history_seals(self) -> VaultHistorySealList:
+        """List every history seal the Server holds (``GET
+        /v1/audit-vault/history-seals``). A seal is written when a vault key
+        whose algorithm is not ML-DSA (Ed25519, ES256 or ES384) is retired by a
+        process signing with ML-DSA: one ML-DSA signature over an RFC 9162
+        Merkle root of every chain's tip, so the entries the retired key or an
+        earlier classical key signed stay bound to a post-quantum signature.
+        One seal per retired key, so the list is complete and has no cursor.
+        An audit export carries the same seals in
+        ``export_metadata.history_seals``."""
+        return VaultHistorySealList.model_validate(self._http.get("/v1/audit-vault/history-seals"))
+
+    def get_history_seal_proof(self, seal_id: str, *, chain_key: str) -> VaultHistorySealProof:
+        """Inclusion proof that one chain's tip at the retirement is a leaf of
+        the seal's signed root (``GET
+        /v1/audit-vault/history-seals/{sealId}/proof``). ``chain_key`` is a
+        record id, the platform-ops sentinel
+        ``00000000-0000-0000-0000-000000000000``, or a schema chain's derived
+        key. :class:`~agledger.VaultHistorySealProof` says how to check it offline."""
+        return VaultHistorySealProof.model_validate(
+            self._http.get(
+                f"/v1/audit-vault/history-seals/{seg(seal_id)}/proof",
+                params={"chainKey": chain_key},
+            )
+        )
 
     def stream(
         self,
@@ -412,6 +440,19 @@ class AsyncComplianceResource:
         if limit is not None: params["limit"] = limit
         if cursor is not None: params["cursor"] = cursor
         return await self._http.get_page("/v1/audit-vault/checkpoints", params=params)
+
+    async def list_history_seals(self) -> VaultHistorySealList:
+        """See the sync ``list_history_seals`` docstring."""
+        return VaultHistorySealList.model_validate(await self._http.get("/v1/audit-vault/history-seals"))
+
+    async def get_history_seal_proof(self, seal_id: str, *, chain_key: str) -> VaultHistorySealProof:
+        """See the sync ``get_history_seal_proof`` docstring."""
+        return VaultHistorySealProof.model_validate(
+            await self._http.get(
+                f"/v1/audit-vault/history-seals/{seg(seal_id)}/proof",
+                params={"chainKey": chain_key},
+            )
+        )
 
     async def stream(
         self,

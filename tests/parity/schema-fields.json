@@ -1,6 +1,6 @@
 {
   "generatedFrom": "components.schemas",
-  "apiVersion": "3.0.0",
+  "apiVersion": "4.0.0",
   "schemaCount": 15,
   "schemas": {
     "Completion": [
@@ -448,7 +448,7 @@
       "url"
     ]
   },
-  "enumCount": 71,
+  "enumCount": 73,
   "enums": {
     "AgentClass": {
       "values": [
@@ -466,6 +466,9 @@
       "values": [
         "agent_signature_invalid",
         "audit_vault_truncated",
+        "batch_head_invalid",
+        "batch_leaf_mismatch",
+        "batch_unattested",
         "cert_actor_drift",
         "cert_expired",
         "cert_missing",
@@ -502,6 +505,9 @@
         "agent_signature_invalid",
         "audit_vault_empty",
         "audit_vault_row_missing_for_checkpoint",
+        "batch_head_invalid",
+        "batch_leaf_mismatch",
+        "batch_unattested",
         "cert_actor_drift",
         "cert_expired",
         "cert_missing",
@@ -1269,6 +1275,17 @@
         "paths//v1/records/{id}/verdict/post/responses/200/content/application/json/schema/properties/signature/properties/meaning"
       ]
     },
+    "SignedStatementAttestationState": {
+      "values": [
+        "pending_batch",
+        "signed",
+        "unsigned"
+      ],
+      "specSites": [
+        "components/schemas/RecordRow/properties/signedStatement/properties/attestation/properties/state",
+        "components/schemas/RecordRowCompact/properties/signedStatement/properties/attestation/properties/state"
+      ]
+    },
     "StatusComponentReason": {
       "values": [
         "chain_rewind_detected",
@@ -1347,6 +1364,9 @@
         "accounted_checkpoint_only",
         "agent_signature_invalid",
         "audit_vault_row_missing_for_checkpoint",
+        "batch_head_invalid",
+        "batch_leaf_mismatch",
+        "batch_unattested",
         "cert_actor_drift",
         "cert_expired",
         "cert_missing",
@@ -1391,6 +1411,17 @@
       "specSites": [
         "paths//v1/admin/vault/scan/{jobId}/get/responses/200/content/application/json/schema/properties/result/properties/brokenRecords/items/properties/firstFinding/properties/reason",
         "paths//v1/admin/vault/scan/{jobId}/get/responses/200/content/application/json/schema/properties/result/properties/globalChains/properties/brokenChains/items/properties/firstFinding/properties/reason"
+      ]
+    },
+    "VaultScanHistorySealFindingClass": {
+      "values": [
+        "history_seal_exceeded",
+        "history_seal_invalid",
+        "history_seal_mismatch",
+        "history_seal_missing_chain"
+      ],
+      "specSites": [
+        "paths//v1/admin/vault/scan/{jobId}/get/responses/200/content/application/json/schema/properties/result/properties/historySeals/properties/findings/items/properties/class"
       ]
     },
     "VaultScanState": {
@@ -1478,8 +1509,11 @@
     "WebhookSigningAlg": {
       "values": [
         "ecdsa-p256-sha256",
+        "ecdsa-p384-sha384",
         "ed25519",
-        "hmac"
+        "hmac",
+        "ml-dsa-65",
+        "ml-dsa-87"
       ],
       "specSites": [
         "components/schemas/WebhookSubscription/properties/signingAlg"
