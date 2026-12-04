@@ -52,6 +52,7 @@ from agledger.verify.loader import DumpLoadError, load_dump
 from agledger.verify.types import AccountedEntry, UnsealedKey, VerifyReport
 from agledger.verify.verify_dump import verify_dump
 from agledger.verify.verify_export import (
+    NOT_A_RECORD_EXPORT,
     AgentSignatureCounts,
     CheckApplicability,
     CheckpointEvidenceReport,
@@ -59,6 +60,7 @@ from agledger.verify.verify_export import (
     EvidenceBindingCounts,
     ReceiptCounts,
     VerifyExportResult,
+    audit_vault_export_kind,
     build_agent_key_registry,
     verify_export,
 )
@@ -1485,10 +1487,16 @@ def run_cli(argv: Sequence[str]) -> int:
         parsed = json.loads(raw)
     except ValueError as err:
         return _cannot_verify(f"Invalid JSON in {target}: {err}", report_format)
+    # A page of the cross-record exports is refused by name: it holds part of
+    # each chain it touches, so no verdict is reached on it.
+    other_export = audit_vault_export_kind(parsed)
+    if other_export is not None:
+        return _cannot_verify(f"{target}: {NOT_A_RECORD_EXPORT[other_export]}", report_format)
     if not _looks_like_audit_export(parsed):
-        return _usage(
+        return _cannot_verify(
             f"{target} is neither a dump directory nor an /audit-export JSON document "
-            "(expected exportMetadata + entries)."
+            "(expected exportMetadata + entries). Run agledger-verify --help for usage.",
+            report_format,
         )
 
     public_keys: Any = None

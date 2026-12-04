@@ -35,6 +35,8 @@ from agledger.verify import (
     canonicalize_json,
     normalize_federation_key,
     verify_export,
+    verify_federation_ack,
+    verify_federation_co_sign,
 )
 from agledger.verify.federation_wire import federation_sign_input
 
@@ -882,3 +884,44 @@ def test_refuses_a_history_whose_ml_dsa_87_half_is_spelled_in_hex():
     altered["statements"][1]["subjectSignature"] = base64.urlsafe_b64decode(sig + "=" * (-len(sig) % 4)).hex()
     with pytest.raises(TypeError, match="subjectSignature does not verify"):
         build_federation_key_registry([{"hubId": PQ_HUB, "publicKey": _NEXT.public_key, "history": altered}])
+
+
+# --- signatures a Server before 4.0.0 returned to its peer ---
+
+_ED_KEY = Ed25519PrivateKey.generate()
+_ED_SPKI = base64.b64encode(_ED_KEY.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)).decode()
+_CLAIM: dict[str, Any] = {
+    "recordId": "r1", "outcome": "accept", "recommendation": "SETTLE", "outcomeHash": "ab" * 32,
+    "state": "FULFILLED", "performerHubId": "hub-b", "validUntil": "2026-11-01T00:00:00.000Z",
+}
+
+
+def _ed_hex(text: str) -> str:
+    return _ED_KEY.sign(text.encode("utf-8")).hex()
+
+
+def test_an_ed25519_counter_signature_in_hex_verifies_and_an_edited_claim_or_signature_fails() -> None:
+    sig = _ed_hex(f"agledger.federation.co-sign.v1:{canonicalize_json(_CLAIM)}")
+    ok = verify_federation_co_sign({"claim": _CLAIM, "counterSignature": sig, "signerPublicKey": _ED_SPKI})
+    assert ok.state == "ok"
+    edited = verify_federation_co_sign(
+        {"claim": {**_CLAIM, "outcome": "reject"}, "counterSignature": sig, "signerPublicKey": _ED_SPKI}
+    )
+    assert (edited.state, edited.code) == ("invalid", "FEDERATION_SIGNATURE_INVALID")
+    flipped = ("1" if sig[0] == "0" else "0") + sig[1:]
+    assert verify_federation_co_sign(
+        {"claim": _CLAIM, "counterSignature": flipped, "signerPublicKey": _ED_SPKI}
+    ).state == "invalid"
+    # The one spelling under an Ed25519 key is hex: base64url of the same bytes is refused.
+    b64url = base64.urlsafe_b64encode(bytes.fromhex(sig)).decode().rstrip("=")
+    assert verify_federation_co_sign(
+        {"claim": _CLAIM, "counterSignature": b64url, "signerPublicKey": _ED_SPKI}
+    ).state == "invalid"
+
+
+def test_an_ed25519_acknowledgement_in_hex_verifies_and_not_as_another_kind() -> None:
+    ack: dict[str, Any] = {"kind": "ack", "recordId": "r1", "value": "FULFILLED", "serverTimestamp": "2026-11-01T00:00:00.000Z"}
+    sig = _ed_hex("agledger.federation.ack.v1:ack:r1:FULFILLED:2026-11-01T00:00:00.000Z")
+    assert verify_federation_ack({**ack, "serverSignature": sig, "signerPublicKey": _ED_SPKI}).state == "ok"
+    other = verify_federation_ack({**ack, "kind": "signal", "serverSignature": sig, "signerPublicKey": _ED_SPKI})
+    assert (other.state, other.code) == ("invalid", "FEDERATION_SIGNATURE_INVALID")

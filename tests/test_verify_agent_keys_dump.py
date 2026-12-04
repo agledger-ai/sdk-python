@@ -87,6 +87,24 @@ def test_a_bad_key_is_refused_at_the_boundary_on_the_dump_path():
         verify_dump(load_dump(DUMP), agent_keys=[{"kty": "RSA"}])
 
 
+def test_a_key_as_an_agent_records_it_reads_as_the_bare_jwk():
+    # ``{certId, agentId, publicKeyJwk}`` is what an agent keeps; only the JWK is read.
+    assert "certId" in KEY_ENTRY
+    doc: dict[str, Any] = json.loads(Path(EXPORT).read_text())
+    bare = verify_export(doc, agent_keys=[JWK])
+    wrapped = verify_export(doc, agent_keys=[KEY_ENTRY])
+    assert wrapped.agent_signatures == bare.agent_signatures
+    assert wrapped.agent_signatures.verified > 0
+    dump_bare = verify_dump(load_dump(DUMP), agent_keys=[JWK])
+    dump_wrapped = verify_dump(load_dump(DUMP), agent_keys=[{"certId": "any", "agentId": "any", "publicKeyJwk": JWK}])
+    assert (dump_wrapped.vault.agent_signatures_present, dump_wrapped.vault.agent_signatures_verified) == (
+        dump_bare.vault.agent_signatures_present,
+        dump_bare.vault.agent_signatures_verified,
+    )
+    with pytest.raises(TypeError, match=r"agent_keys\[0\] is not an agent cert key JWK.*bare or as"):
+        verify_export(doc, agent_keys=[{"publicKeyJwk": {"kty": "RSA"}}])
+
+
 def test_the_export_reports_every_input_gated_check_it_ran():
     # Same answer as verify-core 1.5.0 on this export: the export carries the
     # binding payload, the actor OIDC columns and the key windows.

@@ -470,6 +470,11 @@ print(result.agent_signature_check, result.agent_signatures)
 # applied AgentSignatureCounts(present=1, verified=1)
 ```
 
+`agent_keys` takes each key bare, as above, or as an agent records it,
+`{"certId": ..., "publicKeyJwk": {...}}`: only `publicKeyJwk` is read. The file
+`agledger-verify --agent-keys` reads holds the same entries, and `verify_dump`
+takes them too.
+
 A signature that does not verify fails as `CHAIN_AGENT_SIGNATURE_INVALID`. The
 algorithm is the cert key's own: a sealed `alg` that names another one fails the
 same way, and never chooses how the signature is checked. A key is matched to an
@@ -756,6 +761,18 @@ whether the Server signs `per-entry` or `batched`, and a Record's
 `signed_statement.attestation.state` reads `pending_batch` until a head covers
 its newest entry.
 
+### Cross-record exports
+
+`verify_export` reads one record's audit export
+(`GET /v1/records/{id}/audit-export`). A page of
+`GET /v1/audit-vault/export` or `GET /v1/audit-vault/schema-chain/export`
+holds part of each chain it touches, and handing one to `verify_export` raises
+a `TypeError` that says which export it is. `audit_vault_export_kind(doc)`
+answers `"bulk"`, `"schema-chain"` or `None` ahead of the call. Verify a record
+with its audit export, and every chain at once, the schema-registry chains
+included, with a dump directory and `verify_dump` or `agledger-verify`, which
+refuses such a page by name with exit `2`.
+
 ## Offline Full-Vault Dump Verification
 
 For a whole-instance audit (not just one Record), verify a six-file NDJSON dump
@@ -919,6 +936,9 @@ verify_federation_co_sign({"claim": claim, "counterSignature": counter_signature
 # FederationSignatureOutcome(state="ok"), or state="invalid" with code
 # "FEDERATION_SIGNATURE_INVALID" and a detail, or state="unsupported" with a detail
 ```
+
+A signature a Server before 4.0.0 made verifies the same way under its Ed25519
+key, in 128 hex characters.
 
 An acknowledgement covers
 `agledger.federation.ack.v1:<kind>:<recordId>:<value>:<serverTimestamp>`, with

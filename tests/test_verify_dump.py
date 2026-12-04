@@ -171,6 +171,8 @@ def test_cli_rejects_non_export_json(tmp_path: Path, capsys: pytest.CaptureFixtu
     err = capsys.readouterr().err
     assert code == 2  # usage/IO, not a verification failure
     assert "neither a dump directory nor an /audit-export" in err
+    assert "Run agledger-verify --help for usage." in err
+    assert "Usage" not in err and "--report-format" not in err  # a pointer, not the help text
 
 
 def test_cli_missing_target_is_usage_error(capsys: pytest.CaptureFixture[str]) -> None:

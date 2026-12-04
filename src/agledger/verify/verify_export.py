@@ -51,6 +51,7 @@ import json
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from types import MappingProxyType
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel
@@ -624,6 +625,41 @@ class VerifyExportResult:
         )
 
 
+def audit_vault_export_kind(value: object) -> Literal["bulk", "schema-chain"] | None:
+    """Which of the Server's cross-record exports a document is, or None: a
+    page of ``GET /v1/audit-vault/export`` (``"bulk"``) or of
+    ``GET /v1/audit-vault/schema-chain/export`` (``"schema-chain"``). Both
+    carry their entries in ``data`` beside ``chainMetadata``, where a record's
+    audit export carries ``entries``. :func:`verify_export` reads a record's
+    audit export and refuses these by name. Mirrors verify-core's
+    ``auditVaultExportKind``."""
+    if not isinstance(value, Mapping):
+        return None
+    doc = cast("Mapping[str, Any]", value)
+    chain_metadata: object = doc.get("chainMetadata")
+    if not isinstance(doc.get("data"), list) or not isinstance(chain_metadata, Mapping) or "entries" in doc:
+        return None
+    meta = cast("Mapping[str, Any]", chain_metadata)
+    return "schema-chain" if "chain" in meta or "checkpointKey" in meta else "bulk"
+
+
+NOT_A_RECORD_EXPORT: Mapping[Literal["bulk", "schema-chain"], str] = MappingProxyType({
+    "bulk": (
+        "This is a page of GET /v1/audit-vault/export, the export across records, not one record's audit "
+        "export, and no verdict was reached on it. A page holds part of each chain it touches. Verify a "
+        "record with its GET /v1/records/{id}/audit-export document, or every chain at once with a dump "
+        "directory and agledger-verify."
+    ),
+    "schema-chain": (
+        "This is a page of GET /v1/audit-vault/schema-chain/export, a schema-registry chain, not a record's "
+        "audit export, and no verdict was reached on it. The schema-registry chains are verified from a dump "
+        "directory with agledger-verify."
+    ),
+})
+"""What to verify in place of a cross-record export page, keyed by
+:func:`audit_vault_export_kind`. Same sentences as verify-core."""
+
+
 def verify_export(
     export_data: Mapping[str, Any] | BaseModel,
     *,
@@ -673,7 +709,9 @@ def verify_export(
     :param agent_keys: Public keys of agent ephemeral certs, as JWKs
         (``{"kty": "AKP", "alg": "ML-DSA-87", "pub": ...}``,
         ``{"kty": "EC", "crv": "P-384", "x": ..., "y": ...}``, or for a cert
-        issued before Server 4.0.0 ``{"kty": "OKP", "crv": "Ed25519", "x": ...}``):
+        issued before Server 4.0.0 ``{"kty": "OKP", "crv": "Ed25519", "x": ...}``),
+        each bare or as an agent records it (``{"certId": ...,
+        "publicKeyJwk": {...}}``, of which only ``publicKeyJwk`` is read):
         the ``publicKeyJwk``
         the agent sent to ``POST /v1/auth/oidc/cert``, which is also the
         ``cnf.jwk`` claim inside the returned ``certJws``, and what
@@ -740,6 +778,9 @@ def verify_export(
         raise TypeError(
             "Expected an /audit-export document: { exportMetadata: { recordId, ... }, entries: [...] }."
         )
+    other_export = audit_vault_export_kind(export_data)
+    if other_export is not None:
+        raise TypeError(NOT_A_RECORD_EXPORT[other_export])
     if (trust_anchors is None or len(trust_anchors) == 0) and distrusted_keys is not None and len(distrusted_keys) > 0:
         raise TypeError(
             "distrusted_keys act only inside the key-statement walk, which runs from "
@@ -2762,20 +2803,28 @@ def verify_spki_signature(spki_base64: str, message: bytes, signature: bytes) ->
 
 def build_agent_key_registry(jwks: object) -> dict[str, str]:
     """Index agent cert keys (base64 SPKI DER) by the thumbprint an entry seals
-    as ``predicate.on_behalf_of.cert.thumbprint``. A key supplied for the wrong
-    cert matches nothing and is never checked against an entry. Raises
+    as ``predicate.on_behalf_of.cert.thumbprint``. Each key is a JWK, bare or
+    as an agent records it (``{"certId": ..., "publicKeyJwk": {...}}``, of
+    which only ``publicKeyJwk`` is read). A key supplied for the wrong cert
+    matches nothing and is never checked against an entry. Raises
     ``TypeError`` on anything that is not an agent cert key JWK (see
     :func:`agent_jwk_thumbprint`)."""
     if isinstance(jwks, (str, bytes)) or not isinstance(jwks, Sequence):
         raise TypeError(f"agent_keys must be a list of agent cert key JWKs. {_AGENT_JWK_SHAPES}")
     registry: dict[str, str] = {}
-    for i, jwk in enumerate(cast("Sequence[object]", jwks)):
+    for i, given in enumerate(cast("Sequence[object]", jwks)):
+        # An entry of the keys file an agent keeps: the JWK under ``publicKeyJwk``.
+        jwk: object = given
+        if isinstance(given, Mapping):
+            entry = cast("Mapping[str, object]", given)
+            if "publicKeyJwk" in entry:
+                jwk = entry["publicKeyJwk"]
         thumbprint = agent_jwk_thumbprint(jwk)
         spki = agent_jwk_to_spki(jwk)
         if thumbprint is None or spki is None:
             raise TypeError(
                 f"agent_keys[{i}] is not an agent cert key JWK. {_AGENT_JWK_SHAPES} It is the publicKeyJwk sent "
-                "at cert exchange (also the cnf.jwk claim inside the certJws)."
+                "at cert exchange (also the cnf.jwk claim inside the certJws), bare or as { publicKeyJwk: {...} }."
             )
         registry[thumbprint] = spki
     return registry

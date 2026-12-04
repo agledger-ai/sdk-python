@@ -896,9 +896,10 @@ def _check_peer_signature(
 ) -> FederationSignatureOutcome:
     spki = normalize_federation_key(signer_public_key) if isinstance(signer_public_key, str) else None
     alg = None if spki is None else _federation_key_algorithm(spki)
-    if spki is None or alg is None or alg.name == "Ed25519":
+    if spki is None or alg is None:
         return _invalid_peer_signature(
-            f"{what} names a signer key that is not an ML-DSA-87 or ES384 federation key (base64 SPKI DER)."
+            f"{what} names a signer key that is not a federation key: ML-DSA-87 or ES384 as base64 SPKI DER, "
+            "or the Ed25519 key of a Server before 4.0.0."
         )
     if not runtime_can_compute(alg.name):
         return FederationSignatureOutcome("unsupported", detail=f"{what} cannot be checked: {_cannot_compute(alg)}.")
@@ -917,7 +918,9 @@ def verify_federation_ack(ack: Mapping[str, Any]) -> FederationSignatureOutcome:
     transition, signal or dispute leg (``serverSignature``), given ``kind``
     (``ack``, ``signal`` or ``dispute``), ``recordId``, ``value``,
     ``serverTimestamp``, ``serverSignature`` and ``signerPublicKey`` (the
-    signing Server's ML-DSA-87 or ES384 federation key, base64 SPKI DER). It
+    signing Server's federation key: ML-DSA-87 or ES384 as base64 SPKI DER, or
+    the Ed25519 key a Server before 4.0.0 held, whose signatures are 128 hex
+    characters). It
     covers ``agledger.federation.ack.v1:<kind>:<recordId>:<value>:<serverTimestamp>``,
     so an acknowledgement made for one kind does not verify as another.
     Mirrors verify-core's ``verifyFederationAck``."""

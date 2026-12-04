@@ -928,7 +928,8 @@ def verify_vault_chains(
     walk that reaches an ML-DSA key, every entry a classical key signed is
     held to the seal covering that key.
 
-    ``agent_keys`` are agent cert key JWKs, as on
+    ``agent_keys`` are agent cert key JWKs, bare or as
+    ``{"publicKeyJwk": {...}}``, as on
     :func:`~agledger.verify.verify_export`; the dump does not carry them. Every
     chain walk re-verifies the sealed agent signatures whose cert thumbprint
     matches one. Anything that is not an agent cert key JWK raises
