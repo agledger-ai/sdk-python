@@ -20,7 +20,8 @@ from agledger.verify.types import VerifyReport
 from agledger.verify.verify_dump import report_codes
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-_CONFORMANCE_DIR = _REPO_ROOT / "testdata" / "conformance"
+# Server 3.0.0 output, frozen: these tests are written against its files, keys and pins.
+_CONFORMANCE_DIR = Path(__file__).resolve().parent / "fixtures" / "server-3.0.0"
 _VALID_DUMP = _CONFORMANCE_DIR / "dump" / "valid"
 _EMPTY_DUMP = _CONFORMANCE_DIR / "dump" / "chain-empty"
 

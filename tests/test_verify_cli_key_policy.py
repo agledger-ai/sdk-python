@@ -21,7 +21,8 @@ import pytest
 from agledger.verify.cli import run_cli
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-_CORPUS = _REPO_ROOT / "testdata" / "conformance"
+# Server 3.0.0 output, frozen: these tests are written against its files, keys and pins.
+_CORPUS = Path(__file__).resolve().parent / "fixtures" / "server-3.0.0"
 _EXPORT = _CORPUS / "export" / "valid-es256.json"
 _DUMP = _CORPUS / "dump" / "valid"
 

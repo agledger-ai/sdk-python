@@ -41,7 +41,7 @@ from .test_verify_batched_cadence import merkle_path, merkle_root
 SUCCEEDED = "2026-12-04T00:00:00.000000Z"
 RETIRED = "2026-12-05T00:00:00.000000Z"
 LEAF_FORMAT = "chain-key-uuid16.position-u64be.entry-sha256"
-VALID = Path(__file__).resolve().parents[1] / "testdata" / "conformance" / "export" / "valid.json"
+VALID = Path(__file__).resolve().parent / "fixtures" / "server-3.0.0" / "export" / "valid.json"
 
 
 def leaf_bytes(chain_key: str, position: int, entry_hash: str) -> bytes:

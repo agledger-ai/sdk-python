@@ -12,7 +12,8 @@ import pytest
 from agledger.verify.cli import run_cli
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
-_CORPUS = _REPO_ROOT / "testdata" / "conformance" / "export"
+# Server 3.0.0 output, frozen: these tests are written against its files, keys and pins.
+_CORPUS = Path(__file__).resolve().parent / "fixtures" / "server-3.0.0" / "export"
 _HTML = Path(__file__).resolve().parent / "fixtures" / "html-export"
 _KEYS = str(_CORPUS / "keys-oob.json")
 _PIN = "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"

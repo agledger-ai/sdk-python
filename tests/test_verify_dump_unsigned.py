@@ -33,7 +33,8 @@ from agledger.verify.verify_dump import (
 )
 from agledger.verify.verify_export import org_read_leaf_hash, org_read_merkle_root
 
-VALID = Path(__file__).resolve().parent.parent / "testdata" / "conformance" / "dump" / "valid"
+# Server 3.0.0 output, frozen: these tests are written against its files, keys and pins.
+VALID = Path(__file__).resolve().parent / "fixtures" / "server-3.0.0" / "dump" / "valid"
 
 
 def _dump() -> Dump:

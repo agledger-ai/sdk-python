@@ -36,7 +36,8 @@ from agledger.verify import (
 from agledger.verify.cli import run_cli
 from agledger.verify.types import Dump
 
-DUMPS = Path(__file__).resolve().parent.parent / "testdata" / "conformance" / "dump"
+# Server 3.0.0 output, frozen: these tests are written against its files, keys and pins.
+DUMPS = Path(__file__).resolve().parent / "fixtures" / "server-3.0.0" / "dump"
 PLATFORM = "00000000-0000-0000-0000-000000000000"
 
 

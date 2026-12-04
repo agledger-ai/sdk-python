@@ -31,7 +31,8 @@ from agledger.verify.verify_dump import verify_dump, verify_dump_dir
 from .key_statement_helpers import make_key, sign_statement
 from .test_verify_batched_cadence import merkle_path, merkle_root
 
-VALID = Path(__file__).resolve().parents[1] / "testdata" / "conformance" / "dump" / "valid"
+# Server 3.0.0 output, frozen: these tests are written against its files, keys and pins.
+VALID = Path(__file__).resolve().parent / "fixtures" / "server-3.0.0" / "dump" / "valid"
 
 KEY = make_key("ML-DSA-87")
 KID = KEY.kid

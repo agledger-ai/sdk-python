@@ -12,6 +12,7 @@ problem-detail codes, namespaced by sub-system:
     BATCH_*      entries signed through a batch head (the batched cadence);
                  Server mirrors of ``batch_unattested``, ``batch_leaf_mismatch``
                  and ``batch_head_invalid``
+    FEDERATION_* federation signatures and key histories read on their own
     HISTORY_*    what classical keys signed, held to the history seal an
                  ML-DSA key signed at their retirement
     <bare>       input/format-level failures that precede any chain walk
@@ -88,6 +89,9 @@ FailureCode = Literal[
     "BATCH_UNATTESTED",
     "BATCH_LEAF_MISMATCH",
     "BATCH_HEAD_INVALID",
+    # --- federation signatures and key history read on their own ---
+    "FEDERATION_SIGNATURE_INVALID",
+    "FEDERATION_KEY_HISTORY_INVALID",
     # --- the history seal over what classical keys signed ---
     "HISTORY_SEAL_INVALID",
     "HISTORY_SEAL_EXCEEDED",
@@ -373,6 +377,20 @@ _SUGGESTIONS: dict[str, str] = {
         "an anchored key inside that key's window at the head's write time; the detail says which. "
         "Every entry the head covers is unattested. Re-obtain the artifact, verify with keys taken "
         "out of band, and compare with the Server's own scan (batch_head_invalid)."
+    ),
+    "FEDERATION_SIGNATURE_INVALID": (
+        "A signature a Server returned to its federation peer does not hold: an acknowledgement "
+        "(serverSignature) or a co-sign counter-signature is not in the one spelling its key's "
+        "algorithm takes, is under a key that is not an ML-DSA-87 or ES384 federation key, or does "
+        "not verify over its own domain and fields. A signature made for one domain or one "
+        "acknowledgement kind does not verify as another."
+    ),
+    "FEDERATION_KEY_HISTORY_INVALID": (
+        "A federation key history does not hold for the key pinned beside it: the pin is not a key "
+        "the history admits, the statement that admits it does not verify, or the document is "
+        "another hub's. Pin a key the history lists (the hub's current key, or one you held before "
+        "a change), or obtain the history from the hub's /.well-known/agledger-federation-keys.json "
+        "again."
     ),
     "HISTORY_SEAL_INVALID": (
         "The history seal that covers an entry signed by an Ed25519, ES256 or ES384 key does not "

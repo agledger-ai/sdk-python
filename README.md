@@ -882,6 +882,40 @@ characters. Any other spelling fails, as it does on the Server. A key history
 can cross algorithms: each half of a succession is signed in its own key's
 form.
 
+In a key history, a statement that does not verify takes no part in the walk:
+the keys it alone would link are not trusted, and the rest of the history
+stands. `build_federation_key_registry` raises `FederationKeyHistoryError` (a
+`TypeError` with `code == "FEDERATION_KEY_HISTORY_INVALID"`) when no key pinned
+for a hub is a key its history admits, which is also what a pin reads when the
+statement admitting it does not verify. Trusted keys are listed newest first.
+
+A Server answers a federated message with a signature of its own, and
+counter-signs a co-sign request. Both verify offline under that Server's
+ML-DSA-87 or ES384 federation key, in the same one spelling a sealed message's
+signature takes:
+
+```python
+from agledger.verify import verify_federation_ack, verify_federation_co_sign
+
+verify_federation_ack({
+    "kind": "ack", "recordId": record_id, "value": "FULFILLED", "serverTimestamp": server_timestamp,
+    "serverSignature": server_signature, "signerPublicKey": signer_public_key,
+})
+verify_federation_co_sign({"claim": claim, "counterSignature": counter_signature, "signerPublicKey": signer_public_key})
+# FederationSignatureOutcome(state="ok"), or state="invalid" with code
+# "FEDERATION_SIGNATURE_INVALID" and a detail, or state="unsupported" with a detail
+```
+
+An acknowledgement covers
+`agledger.federation.ack.v1:<kind>:<recordId>:<value>:<serverTimestamp>`, with
+`kind` one of `ack` (a state transition, `value` the state), `signal` (`value`
+the recommendation) or `dispute` (`value` the action). A counter-signature
+covers `agledger.federation.co-sign.v1:` followed by the RFC 8785 form of the
+claim, which holds exactly `recordId`, `outcome`, `recommendation`,
+`outcomeHash`, `state`, `performerHubId` and `validUntil`. Each signature
+covers its own domain, so one made for a sealed message, or for another
+acknowledgement kind, does not verify here.
+
 On an `/audit-export` taken with `evidence=True`, `verify_export` hashes each
 inlined evidence body (SHA-256 over its RFC 8785 form) against the
 `evidenceHash` or `payloadHash` its entry signs. An edited body fails

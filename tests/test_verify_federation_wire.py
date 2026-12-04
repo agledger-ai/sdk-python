@@ -29,6 +29,7 @@ from cryptography.hazmat.primitives.serialization import (
 
 from agledger.verify import (
     FEDERATION_KEY_WINDOW_SKEW_MS,
+    FederationKeyHistoryError,
     VerifyExportResult,
     build_federation_key_registry,
     canonicalize_json,
@@ -500,11 +501,20 @@ def test_a_genesis_by_digest_links_nothing_until_the_older_key_is_pinned_too():
 def test_an_altered_foreign_or_unlinked_history_is_refused_before_anything_is_verified():
     altered = json.loads(json.dumps(_SUCCESSION))
     altered["statements"][1]["payload"] = altered["statements"][1]["payload"].replace("04:22:03", "04:21:03")
-    with pytest.raises(TypeError, match="does not hold"):
-        build_federation_key_registry([_pin("K3", altered)])
-    with pytest.raises(TypeError, match="key history of hub"):
+    # A statement that does not verify takes no part, so what rests on it is not trusted.
+    whole = build_federation_key_registry([_pin("K3", _SUCCESSION)])[_HUB]
+    try:
+        with_altered = build_federation_key_registry([_pin("K3", altered)])
+    except FederationKeyHistoryError as err:
+        assert err.code == "FEDERATION_KEY_HISTORY_INVALID"
+        assert "do not verify and take no part" in str(err)
+    else:
+        assert len(with_altered[_HUB]) < len(whole)
+    with pytest.raises(FederationKeyHistoryError, match="key history of hub"):
         build_federation_key_registry([{**_pin("K3", _SUCCESSION), "hubId": "another-hub"}])
-    with pytest.raises(TypeError, match=r"no key pinned for hub .* appears in the key history"):
+    with pytest.raises(TypeError, match=r"no key pinned for hub .* is a key the history given for it admits"):
+        build_federation_key_registry([{"hubId": _HUB, "publicKey": _spki(STRANGER), "history": _SUCCESSION}])
+    with pytest.raises(FederationKeyHistoryError):
         build_federation_key_registry([{"hubId": _HUB, "publicKey": _spki(STRANGER), "history": _SUCCESSION}])
 
 

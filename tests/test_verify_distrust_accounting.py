@@ -47,7 +47,8 @@ from .key_statement_helpers import (
     statement,
 )
 
-_CORPUS = Path(__file__).resolve().parents[1] / "testdata" / "conformance"
+# Server 3.0.0 output, frozen: the named dumps below are written against its keys and statements.
+_CORPUS = Path(__file__).resolve().parent / "fixtures" / "server-3.0.0"
 
 
 def _at(m: int) -> str:

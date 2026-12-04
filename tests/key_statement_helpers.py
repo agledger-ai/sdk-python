@@ -243,7 +243,11 @@ def as_document(statements: list[Stored]) -> list[KeyStatementInput]:
     return [KeyStatementInput(id=s.id, kind=s.kind, subject_key_id=s.subject_key_id, cose=s.cose) for s in statements]
 
 
-EXPORT_DIR = Path(__file__).resolve().parents[1] / "testdata" / "conformance" / "export"
+#: Server 3.0.0 output, frozen: these tests rebuild exports from it under keys of
+#: their own, so a corpus regeneration must not move them. The corpus runners
+#: read the live corpus in testdata/conformance.
+SERVER_3 = Path(__file__).resolve().parent / "fixtures" / "server-3.0.0"
+EXPORT_DIR = SERVER_3 / "export"
 
 
 def resigned_under(

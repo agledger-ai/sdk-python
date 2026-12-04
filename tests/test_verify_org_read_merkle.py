@@ -160,7 +160,8 @@ def test_refuses_a_value_that_is_not_64_lowercase_hex_characters() -> None:
     assert not verify_org_read_inclusion(leaf[2:], 0, 1, [], leaf)
 
 
-_DUMP_DIR = Path(__file__).resolve().parents[1] / "testdata" / "conformance" / "dump"
+# Server 3.0.0 output, frozen: these tests are written against its files, keys and pins.
+_DUMP_DIR = Path(__file__).resolve().parent / "fixtures" / "server-3.0.0" / "dump"
 
 
 def _ndjson(vector: str, name: str) -> list[dict[str, Any]]:

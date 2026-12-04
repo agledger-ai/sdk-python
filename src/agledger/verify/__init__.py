@@ -57,10 +57,16 @@ from agledger.verify.dump_batches import DumpBatches, batch_chain_key
 from agledger.verify.dump_history_seals import DumpHistorySeals
 from agledger.verify.failures import FailureCode, suggestion
 from agledger.verify.federation_wire import (
+    FEDERATION_ACK_DOMAIN,
+    FEDERATION_ACK_KINDS,
+    FEDERATION_CO_SIGN_CLAIM_FIELDS,
+    FEDERATION_CO_SIGN_DOMAIN,
     FEDERATION_KEY_STATEMENT_DOMAIN,
     FEDERATION_KEY_WINDOW_SKEW_MS,
     FEDERATION_WIRE_SCHEME,
+    FederationKeyHistoryError,
     FederationKeyRegistry,
+    FederationSignatureOutcome,
     FederationTrustedKey,
     FederationWireCounts,
     FederationWireOutcome,
@@ -69,6 +75,8 @@ from agledger.verify.federation_wire import (
     check_federation_wire,
     extract_federation_wire,
     normalize_federation_key,
+    verify_federation_ack,
+    verify_federation_co_sign,
 )
 from agledger.verify.history_seal import (
     HISTORY_SEAL_CTY,
@@ -175,6 +183,10 @@ __all__ = [
     "BATCH_LEAF_FORMAT",
     "BATCH_MARKER_LABEL",
     "BATCH_PENDING_GRACE_SECONDS",
+    "FEDERATION_ACK_DOMAIN",
+    "FEDERATION_ACK_KINDS",
+    "FEDERATION_CO_SIGN_CLAIM_FIELDS",
+    "FEDERATION_CO_SIGN_DOMAIN",
     "FEDERATION_KEY_STATEMENT_DOMAIN",
     "FEDERATION_KEY_WINDOW_SKEW_MS",
     "FEDERATION_WIRE_SCHEME",
@@ -205,7 +217,9 @@ __all__ = [
     "EvidenceBindingCounts",
     "Failure",
     "FailureCode",
+    "FederationKeyHistoryError",
     "FederationKeyRegistry",
+    "FederationSignatureOutcome",
     "FederationTrustedKey",
     "FederationWireCounts",
     "FederationWireOutcome",
@@ -279,6 +293,8 @@ __all__ = [
     "verify_dump",
     "verify_dump_dir",
     "verify_export",
+    "verify_federation_ack",
+    "verify_federation_co_sign",
     "verify_org_read_inclusion",
     "written_while_signing",
 ]

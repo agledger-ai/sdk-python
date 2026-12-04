@@ -45,7 +45,7 @@ from .key_statement_helpers import (
     statement,
 )
 
-EXPORT_DIR = Path(__file__).resolve().parents[1] / "testdata" / "conformance" / "export"
+EXPORT_DIR = Path(__file__).resolve().parent / "fixtures" / "server-3.0.0" / "export"
 
 COSE_ALG: dict[str, int] = {"Ed25519": -8, "ES256": -7, "ES384": -35, "ML-DSA-65": -49, "ML-DSA-87": -50}
 

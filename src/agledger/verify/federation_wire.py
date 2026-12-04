@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import functools
 import hashlib
 import json
 import math
@@ -391,6 +392,28 @@ def _verify_key_statement(stmt: object, hub_id: str) -> _Statement | str:
     )
 
 
+class FederationKeyHistoryError(TypeError):
+    """A federation key history that does not hold for the keys pinned beside
+    it: the pin is not a key the history admits, the statement that admits it
+    does not verify, or the document is another hub's or another domain's. A
+    ``TypeError``, as every refused ``federation_keys`` input is, carrying the
+    canonical ``code``."""
+
+    code: Literal["FEDERATION_KEY_HISTORY_INVALID"] = "FEDERATION_KEY_HISTORY_INVALID"
+
+
+def _newest_first(x: FederationTrustedKey, y: FederationTrustedKey) -> int:
+    """verify-core's comparator: a later ``activated_at`` first, and a first
+    key (no signed activation) last."""
+    if x.activated_at == y.activated_at:
+        return 0
+    if x.activated_at is None:
+        return 1
+    if y.activated_at is None:
+        return -1
+    return 1 if x.activated_at < y.activated_at else -1
+
+
 def _trusted_keys_from_history(
     hub_id: str,
     pins: Sequence[tuple[str, str]],
@@ -400,15 +423,18 @@ def _trusted_keys_from_history(
     succession counted only when it admits its subject. Mirrors verify-core's
     ``trustedKeysFromHistory``."""
     statements: list[_Statement] = []
+    dropped: list[str] = []
     seen_ids: set[str] = set()
     for doc, label in histories:
         if not isinstance(doc, Mapping) or not isinstance(cast("Mapping[str, Any]", doc).get("statements"), list):
-            raise TypeError(f"{label} is not a federation key-history document (no statements array).")
+            raise FederationKeyHistoryError(f"{label} is not a federation key-history document (no statements array).")
         d = cast("Mapping[str, Any]", doc)
         if d.get("hubId") != hub_id:
-            raise TypeError(f"{label} is the key history of hub {json.dumps(d.get('hubId'))}, not {hub_id}.")
+            raise FederationKeyHistoryError(
+                f"{label} is the key history of hub {json.dumps(d.get('hubId'))}, not {hub_id}."
+            )
         if d.get("statementDomain") != FEDERATION_KEY_STATEMENT_DOMAIN:
-            raise TypeError(
+            raise FederationKeyHistoryError(
                 f"{label} signs under {json.dumps(d.get('statementDomain'))}, not {FEDERATION_KEY_STATEMENT_DOMAIN}."
             )
         for j, stmt in enumerate(cast("list[object]", d["statements"])):
@@ -417,13 +443,14 @@ def _trusted_keys_from_history(
             if ident in seen_ids:
                 continue
             seen_ids.add(ident)
+            # A statement that does not verify takes no part in the walk, as on
+            # the Server: a row is not trust, and a statement the pinned key
+            # does not rest on cannot take the pin's own history down.
             verified = _verify_key_statement(cast("object", stmt), hub_id)
             if isinstance(verified, str):
-                raise TypeError(
-                    f"{label}.statements[{j}] ({ident}) does not hold: {verified}. A served history lists only "
-                    "statements that verify, so this document was altered."
-                )
-            statements.append(verified)
+                dropped.append(f"{label}.statements[{j}] ({ident}): {verified}")
+            else:
+                statements.append(verified)
 
     admission: dict[str, _Statement] = {}
     for st in statements:
@@ -450,10 +477,13 @@ def _trusted_keys_from_history(
     # links the histories to a key you hold.
     if not any(_spki_sha256(spki) in public_key_of for spki, _ in pins):
         named = ", ".join(f"{label} ({_spki_sha256(spki)[:16]})" for spki, label in pins)
-        raise TypeError(
-            f"{', '.join(label for _, label in histories)}: no key pinned for hub {hub_id} appears in the key "
-            f"history given for it ({named}), so the history is not linked to anything you hold. Pin a key the "
-            "history lists: its current key, or one you held before the change."
+        unverified = (
+            f" {len(dropped)} statement(s) do not verify and take no part: {'; '.join(dropped)}." if dropped else ""
+        )
+        raise FederationKeyHistoryError(
+            f"{', '.join(label for _, label in histories)}: no key pinned for hub {hub_id} is a key the history "
+            f"given for it admits ({named}), so the history is not linked to anything you hold. Pin a key the "
+            f"history lists: its current key, or one you held before the change.{unverified}"
         )
     trusted: list[str] = []
     standalone: list[str] = []
@@ -470,14 +500,20 @@ def _trusted_keys_from_history(
                 continue
             trusted.append(k)
             queue.extend(links.get(k, []))
-    return [
-        FederationTrustedKey(
-            public_key=public_key_of[d],
-            activated_at=admission[d].activated_at if d in admission else None,
-            retired_at=retired_at.get(d),
-        )
-        for d in trusted
-    ] + [FederationTrustedKey(public_key=spki, activated_at=None, retired_at=None) for spki in standalone]
+    # Newest first, whichever key the walk started from: a first key (no
+    # signed activation) is the oldest.
+    linked = sorted(
+        (
+            FederationTrustedKey(
+                public_key=public_key_of[d],
+                activated_at=admission[d].activated_at if d in admission else None,
+                retired_at=retired_at.get(d),
+            )
+            for d in trusted
+        ),
+        key=functools.cmp_to_key(_newest_first),
+    )
+    return linked + [FederationTrustedKey(public_key=spki, activated_at=None, retired_at=None) for spki in standalone]
 
 
 def build_federation_key_registry(
@@ -489,9 +525,12 @@ def build_federation_key_registry(
     it links to the pinned ``publicKey`` through successions both keys signed
     is trusted inside its window. A hub may be named more than once, to pin a
     key no succession links. Raises ``TypeError`` naming the entry on a key
-    that is not a federation key, and on a history that is another hub's,
-    carries a statement that does not verify, or never reaches the pin, so a
-    bad input is refused before any verification runs."""
+    that is not a federation key, and :class:`FederationKeyHistoryError` (code
+    ``FEDERATION_KEY_HISTORY_INVALID``) on a history that is another hub's or
+    admits none of the keys pinned for its hub, so a bad input is refused
+    before any verification runs. A statement that does not verify takes no
+    part: the keys it alone would link are not trusted. Trusted keys are listed
+    newest first."""
     entries: list[tuple[str, object, object, str]] = []
     given = cast("object", keys)
     if isinstance(given, Mapping):
@@ -799,3 +838,129 @@ def check_federation_wire(
             "the sign-input the entry seals.",
         )
     return FederationWireOutcome("ok", signature_checked=True, after_retirement=after_retirement)
+
+
+# --- Signatures a Server returns to its peer ---
+
+#: A member the input does not carry (JavaScript's ``undefined``).
+_UNSET: Any = object()
+
+
+def _json_text(value: object) -> str:
+    """``JSON.stringify(value)``: ``undefined`` for a member not carried or a
+    value JSON cannot hold."""
+    if value is _UNSET:
+        return "undefined"
+    try:
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError):
+        return "undefined"
+
+#: Domain an acknowledgement signature covers.
+FEDERATION_ACK_DOMAIN = "agledger.federation.ack.v1"
+#: Domain a co-sign counter-signature covers.
+FEDERATION_CO_SIGN_DOMAIN = "agledger.federation.co-sign.v1"
+
+#: What an acknowledgement acknowledges: a state transition, a signal or a dispute leg.
+FEDERATION_ACK_KINDS = ("ack", "signal", "dispute")
+
+#: The members of a co-sign claim, exactly.
+FEDERATION_CO_SIGN_CLAIM_FIELDS = (
+    "recordId",
+    "outcome",
+    "recommendation",
+    "outcomeHash",
+    "state",
+    "performerHubId",
+    "validUntil",
+)
+
+
+@dataclass(frozen=True)
+class FederationSignatureOutcome:
+    """``ok``; ``invalid`` with ``code`` ``FEDERATION_SIGNATURE_INVALID`` and a
+    ``detail``; or ``unsupported`` (this host cannot compute the key's
+    algorithm, so nothing was verified) with a ``detail``."""
+
+    state: Literal["ok", "invalid", "unsupported"]
+    code: Literal["FEDERATION_SIGNATURE_INVALID"] | None = None
+    detail: str | None = None
+
+
+def _invalid_peer_signature(detail: str) -> FederationSignatureOutcome:
+    return FederationSignatureOutcome("invalid", "FEDERATION_SIGNATURE_INVALID", detail)
+
+
+def _check_peer_signature(
+    what: str, signer_public_key: object, signature: object, sign_input: str
+) -> FederationSignatureOutcome:
+    spki = normalize_federation_key(signer_public_key) if isinstance(signer_public_key, str) else None
+    alg = None if spki is None else _federation_key_algorithm(spki)
+    if spki is None or alg is None or alg.name == "Ed25519":
+        return _invalid_peer_signature(
+            f"{what} names a signer key that is not an ML-DSA-87 or ES384 federation key (base64 SPKI DER)."
+        )
+    if not runtime_can_compute(alg.name):
+        return FederationSignatureOutcome("unsupported", detail=f"{what} cannot be checked: {_cannot_compute(alg)}.")
+    raw = _federation_signature_bytes(alg, signature)
+    if raw is None:
+        return _invalid_peer_signature(
+            f"{what} is not a signature in the form of its {alg.name} key: {_signature_spelling(alg)}."
+        )
+    if not _verify_signature(spki, sign_input.encode("utf-8"), raw):
+        return _invalid_peer_signature(f"{what} does not verify under the signer's {alg.name} key.")
+    return FederationSignatureOutcome("ok")
+
+
+def verify_federation_ack(ack: Mapping[str, Any]) -> FederationSignatureOutcome:
+    """Verify the acknowledgement a receiving Server returned for a federated
+    transition, signal or dispute leg (``serverSignature``), given ``kind``
+    (``ack``, ``signal`` or ``dispute``), ``recordId``, ``value``,
+    ``serverTimestamp``, ``serverSignature`` and ``signerPublicKey`` (the
+    signing Server's ML-DSA-87 or ES384 federation key, base64 SPKI DER). It
+    covers ``agledger.federation.ack.v1:<kind>:<recordId>:<value>:<serverTimestamp>``,
+    so an acknowledgement made for one kind does not verify as another.
+    Mirrors verify-core's ``verifyFederationAck``."""
+    if not isinstance(ack, Mapping):  # pyright: ignore[reportUnnecessaryIsInstance]
+        return _invalid_peer_signature("The acknowledgement is not an object.")
+    kind: object = ack["kind"] if "kind" in ack else _UNSET
+    record_id = ack.get("recordId")
+    value = ack.get("value")
+    server_timestamp = ack.get("serverTimestamp")
+    if not isinstance(kind, str) or kind not in FEDERATION_ACK_KINDS:
+        return _invalid_peer_signature(
+            f"The acknowledgement's kind is {_json_text(kind)}, not one of {', '.join(FEDERATION_ACK_KINDS)}."
+        )
+    if not isinstance(record_id, str) or not isinstance(value, str) or not isinstance(server_timestamp, str):
+        return _invalid_peer_signature("The acknowledgement carries no recordId, value or serverTimestamp string.")
+    return _check_peer_signature(
+        "The acknowledgement signature",
+        ack.get("signerPublicKey"),
+        ack.get("serverSignature"),
+        f"{FEDERATION_ACK_DOMAIN}:{kind}:{record_id}:{value}:{server_timestamp}",
+    )
+
+
+def verify_federation_co_sign(co_sign: Mapping[str, Any]) -> FederationSignatureOutcome:
+    """Verify a co-sign counter-signature, given ``claim``,
+    ``counterSignature`` and ``signerPublicKey``: the counterparty Server's
+    signature over ``agledger.federation.co-sign.v1:`` and the RFC 8785 form
+    of the claim. The claim holds exactly the fields in
+    :data:`FEDERATION_CO_SIGN_CLAIM_FIELDS`. Mirrors verify-core's
+    ``verifyFederationCoSign``."""
+    claim: object = co_sign.get("claim") if isinstance(co_sign, Mapping) else None  # pyright: ignore[reportUnnecessaryIsInstance]
+    if not isinstance(claim, Mapping):
+        return _invalid_peer_signature("The co-sign input carries no claim object.")
+    c = cast("Mapping[str, Any]", claim)
+    keys = list(c)
+    if len(keys) != len(FEDERATION_CO_SIGN_CLAIM_FIELDS) or not all(f in c for f in FEDERATION_CO_SIGN_CLAIM_FIELDS):
+        held = ", ".join(sorted(keys)) or "no fields"
+        return _invalid_peer_signature(
+            f"The co-sign claim holds {held}; it holds exactly {', '.join(sorted(FEDERATION_CO_SIGN_CLAIM_FIELDS))}."
+        )
+    return _check_peer_signature(
+        "The counter-signature",
+        co_sign.get("signerPublicKey"),
+        co_sign.get("counterSignature"),
+        f"{FEDERATION_CO_SIGN_DOMAIN}:{canonicalize_json(c)}",
+    )

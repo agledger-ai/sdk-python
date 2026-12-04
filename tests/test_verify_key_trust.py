@@ -42,7 +42,10 @@ from .key_statement_helpers import (
 )
 
 _CONFORMANCE = Path(__file__).resolve().parents[1] / "testdata" / "conformance"
-_EXPORT = _CONFORMANCE / "export"
+#: Server 3.0.0 output, frozen: the named exports and walks below are written
+#: against its keys and statements. The pinned-vector runner reads the live corpus.
+_SERVER_3 = Path(__file__).resolve().parent / "fixtures" / "server-3.0.0"
+_EXPORT = _SERVER_3 / "export"
 STRANGER = f"sha256:{'ab' * 32}"
 
 
@@ -317,14 +320,16 @@ def test_an_unsigned_history_needs_no_anchor_to_stay_reduced_coverage() -> None:
 # --- the walk over the dump corpus ---
 
 
-def _ndjson(vector: str, name: str) -> list[dict[str, Any]]:
-    text = (_CONFORMANCE / vector / name).read_text()
+def _ndjson(vector: str, name: str, root: Path = _SERVER_3) -> list[dict[str, Any]]:
+    text = (root / vector / name).read_text()
     return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
-def _grade(vector: str, anchors: list[str], distrusted: list[str] | None = None) -> list[str]:
+def _grade(
+    vector: str, anchors: list[str], distrusted: list[str] | None = None, root: Path = _SERVER_3
+) -> list[str]:
     """Every code the walk and the logs it grades report for one dump."""
-    report = verify_dump(load_dump(str(_CONFORMANCE / vector)), trust_anchors=anchors, distrusted_keys=distrusted)
+    report = verify_dump(load_dump(str(root / vector)), trust_anchors=anchors, distrusted_keys=distrusted)
     assert report.key_trust.order == "written"
     return list(report_codes(report))
 
@@ -350,7 +355,9 @@ def test_the_dump_corpus_carries_vectors_that_pin_trust_anchors() -> None:
     "vector", _PINNED, ids=[f"{v['file']}:{v.get('failureCode') or v['expect']}" for v in _PINNED]
 )
 def test_a_vector_that_pins_trust_anchors_holds_its_verdict(vector: dict[str, Any]) -> None:
-    codes = _grade(vector["file"], vector["options"]["trustAnchors"], vector["options"].get("distrustedKeys"))
+    codes = _grade(
+        vector["file"], vector["options"]["trustAnchors"], vector["options"].get("distrustedKeys"), _CONFORMANCE
+    )
     if vector["expect"] == "pass":
         assert codes == []
     else:
@@ -364,7 +371,7 @@ def test_a_pass_vector_pinned_on_the_servers_current_key_verifies_clean(vector: 
     # The column-edit vector valid-rotation-boundary is left out: its
     # activated_at column was moved off the signed value, which the walk
     # reports as CHAIN_KEY_WINDOW_DRIFT (see below).
-    report = verify_dump(load_dump(str(_CONFORMANCE / vector)), trust_anchors=[_current_pin(vector)])
+    report = verify_dump(load_dump(str(_SERVER_3 / vector)), trust_anchors=[_current_pin(vector)])
     assert report.vault.record_count > 0
     assert list(report_codes(report)) == []
     assert report.verdict == "trusted"
@@ -397,7 +404,8 @@ def test_the_key_window_vectors_sign_the_window_they_test_and_grade_as_their_man
     # code the manifest names, or nothing. The checkpoints and read-log rows
     # the key signed are held to the same window, so a vector that fails its
     # entries fails those rows beside them.
-    for v in _PINNED:
+    frozen = json.loads((_SERVER_3 / "manifest-dump.json").read_text())["vectors"]
+    for v in frozen:
         if v["file"] in ("dump/valid-rotation-boundary", "dump/chain-key-not-yet-active", "dump/chain-key-expired"):
             codes = _grade(v["file"], v["options"]["trustAnchors"])
             assert "CHAIN_KEY_WINDOW_DRIFT" not in codes, v["file"]
@@ -408,7 +416,7 @@ def test_the_key_window_vectors_sign_the_window_they_test_and_grade_as_their_man
 
 
 def test_a_dump_without_anchors_passes_flagged_and_says_so() -> None:
-    report = verify_dump(load_dump(str(_CONFORMANCE / "dump/valid")))
+    report = verify_dump(load_dump(str(_SERVER_3 / "dump/valid")))
     assert report.ok is True
     assert report.verdict == "unanchored"
     assert report.key_trust.status == "no_anchor"
