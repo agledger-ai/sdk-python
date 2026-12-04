@@ -3097,6 +3097,10 @@ class ConformanceResponse(BaseModel):
     Values are NOT all booleans. ``signingAlgorithms`` is a list of the
     algorithms this Server signs with, e.g. ``["ML-DSA-87"]``, and
     ``vaultSigningCadence`` is ``"per-entry"`` or ``"batched"``.
+    Under the batched cadence it also carries ``vaultBatchMaxWaitMs`` (the
+    longest an entry waits for its batch head, so a Record reading
+    ``pending_batch`` reads ``signed`` about that long after it was written),
+    ``vaultBatchMaxEntries`` and ``vaultBatchPendingGraceSeconds``.
     ``agentKeyAlgorithms`` lists the algorithms of the agent key an ephemeral
     cert may bind on this Server: ``ES384``, and ``ML-DSA-87`` and
     ``ML-DSA-65`` where its host computes them. This was typed
