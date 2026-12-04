@@ -614,8 +614,7 @@ def pin_predates_detail(successor_pins: Sequence[str]) -> str:
         f"{keys}, and a classical signature does not anchor an ML-DSA key, so the keys after it, and what they "
         f"signed or retired, are not anchored from this pin. Nothing else failed: with {those} pinned as well, "
         f"everything here verifies. This is not a trusted verdict and not evidence of tampering. Confirm the "
-        f"Server's current pin with its operator (it is the anchoredFrom an export states and the pin the "
-        f"installer prints) and verify again with it."
+        f"Server's current pin with its operator (the installer prints it) and verify again with it."
     )
 
 
