@@ -67,6 +67,8 @@ def _project(r: VerifyExportResult) -> dict[str, Any]:
         "unsignedProjectionFields": r.unsigned_projection_fields,
         "checkpointEvidence": {"position": r.checkpoint_evidence.position, "state": r.checkpoint_evidence.state},
         "receipts": {"present": r.receipts.present, "verified": r.receipts.verified},
+        "uncomputable": r.uncomputable.to_json(),
+        "verdict": r.verdict,
         "keyTrust": trust,
     }
 

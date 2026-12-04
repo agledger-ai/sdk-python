@@ -43,6 +43,8 @@ function project(r) {
     unsignedProjectionFields: r.unsignedProjectionFields,
     checkpointEvidence: r.checkpointEvidence,
     receipts: r.receipts,
+    uncomputable: r.uncomputable,
+    verdict: r.verdict,
     keyTrust: {
       status: r.keyTrust.status,
       detail: r.keyTrust.detail,

@@ -1,5 +1,5 @@
 {
- "verifyCore": "3.0.0 @ 02f8ec74",
+ "verifyCore": "3.0.0 @ 1add4ed0",
  "runs": {
   "export/valid.json|keysFile": {
    "file": "export/valid.json",
@@ -89,6 +89,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -196,6 +201,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -307,6 +317,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -416,6 +431,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -527,6 +547,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -636,6 +661,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -747,6 +777,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -856,6 +891,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -967,6 +1007,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -1076,6 +1121,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -1187,6 +1237,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -1296,6 +1351,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -1407,6 +1467,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -1516,6 +1581,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -1627,6 +1697,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -1736,6 +1811,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -1847,6 +1927,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -1956,6 +2041,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -2069,6 +2159,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2180,6 +2275,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -2291,6 +2391,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2400,6 +2505,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -2493,6 +2603,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2584,6 +2699,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2673,6 +2793,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2764,6 +2889,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2849,6 +2979,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -2936,6 +3071,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchored_signature",
      "detail": "The key statements were walked from sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
@@ -3050,6 +3190,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -3162,6 +3307,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchored_signature",
      "detail": "The key statements were walked from sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
@@ -3269,6 +3419,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -3378,6 +3533,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Keys a77acce4feedface are not linked by any signed key statement to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8; entries they signed fail CHAIN_SIGNING_KEY_UNANCHORED.",
@@ -3494,6 +3654,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -3606,6 +3771,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Keys a77acce4feedface are not linked by any signed key statement to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8; entries they signed fail CHAIN_SIGNING_KEY_UNANCHORED.",
@@ -3719,6 +3889,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -3828,6 +4003,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Keys a77acce4feedface are not linked by any signed key statement to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8; entries they signed fail CHAIN_SIGNING_KEY_UNANCHORED.",
@@ -3943,6 +4123,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -4054,6 +4239,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -4167,6 +4357,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -4278,6 +4473,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -4380,6 +4580,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -4480,6 +4685,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -4589,6 +4799,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -4696,6 +4911,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -4809,6 +5029,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -4920,6 +5145,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -5033,6 +5263,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -5144,6 +5379,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -5240,6 +5480,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -5334,6 +5579,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -5434,6 +5684,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -5532,6 +5787,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -5631,6 +5891,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -5728,6 +5993,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchored_signature",
      "detail": "The key statements were walked from sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
@@ -5823,6 +6093,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -5916,6 +6191,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -6016,6 +6296,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -6114,6 +6399,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -6210,6 +6500,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -6304,6 +6599,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -6404,6 +6704,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -6502,6 +6807,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -6598,6 +6908,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -6692,6 +7007,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -6792,6 +7112,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -6890,6 +7215,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -6985,6 +7315,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -7078,6 +7413,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -7177,6 +7517,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -7274,6 +7619,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchored_signature",
      "detail": "The key statements were walked from sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
@@ -7383,6 +7733,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -7488,6 +7843,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -7595,6 +7955,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -7708,6 +8073,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -7819,6 +8189,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -7923,6 +8298,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -8025,6 +8405,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchored_signature",
      "detail": "The key statements were walked from sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
@@ -8161,6 +8546,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:59a2127aa1d5562d8aee04500c773b6262586c9e32534a85f103922f600b4590, sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -8302,6 +8692,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Keys 59a2127aa1d5562d, 9158bd72882ef02d are not linked by any signed key statement to sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371; entries they signed fail CHAIN_SIGNING_KEY_UNANCHORED.",
@@ -8462,6 +8857,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:59a2127aa1d5562d8aee04500c773b6262586c9e32534a85f103922f600b4590, sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -8566,6 +8966,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:59a2127aa1d5562d8aee04500c773b6262586c9e32534a85f103922f600b4590, sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -8678,6 +9083,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:59a2127aa1d5562d8aee04500c773b6262586c9e32534a85f103922f600b4590, sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -8788,6 +9198,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -8899,6 +9314,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -9018,6 +9438,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:59a2127aa1d5562d8aee04500c773b6262586c9e32534a85f103922f600b4590, sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -9126,6 +9551,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:59a2127aa1d5562d8aee04500c773b6262586c9e32534a85f103922f600b4590, sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -9274,6 +9704,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:59a2127aa1d5562d8aee04500c773b6262586c9e32534a85f103922f600b4590, sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -9422,6 +9857,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:59a2127aa1d5562d8aee04500c773b6262586c9e32534a85f103922f600b4590, sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -9570,6 +10010,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:59a2127aa1d5562d8aee04500c773b6262586c9e32534a85f103922f600b4590, sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -9718,6 +10163,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:59a2127aa1d5562d8aee04500c773b6262586c9e32534a85f103922f600b4590, sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -9877,6 +10327,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:59a2127aa1d5562d8aee04500c773b6262586c9e32534a85f103922f600b4590, sha256:9756bc27d1ff53e5bc57ad07f9f5f021ad8069dc4112b247b37f03ab100f2371.",
@@ -10007,6 +10462,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -10127,6 +10587,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -10251,6 +10716,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -10375,6 +10845,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -10499,6 +10974,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -10623,6 +11103,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8.",
@@ -10747,6 +11232,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Keys d9522272b79e9a34 are not linked by any signed key statement to sha256:607cffcecf2e74be096f0fa277074e1d63a6cbffa05de53d8ed6d28c6a345fd8; entries they signed fail CHAIN_SIGNING_KEY_UNANCHORED.",
@@ -10862,6 +11352,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:8d262497bd9831f777cf71f729a9baa329c13a2c370b36d1585cecf2c4fac60e.",
@@ -10979,6 +11474,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:8d262497bd9831f777cf71f729a9baa329c13a2c370b36d1585cecf2c4fac60e.",
@@ -11096,6 +11596,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:8d262497bd9831f777cf71f729a9baa329c13a2c370b36d1585cecf2c4fac60e.",
@@ -11209,6 +11714,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:4e94469ca8b063bf89b6894d3c6bebe7668f1afc6630ea32ee184bee4dbfe03c.",
@@ -11326,6 +11836,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:4e94469ca8b063bf89b6894d3c6bebe7668f1afc6630ea32ee184bee4dbfe03c.",
@@ -11443,6 +11958,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:4e94469ca8b063bf89b6894d3c6bebe7668f1afc6630ea32ee184bee4dbfe03c.",
@@ -11543,6 +12063,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:78e7bba47a2dccdb1dbf4f2dc81dc58a5c58735abe480de49d05081d3452aa3a.",
@@ -11647,6 +12172,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:78e7bba47a2dccdb1dbf4f2dc81dc58a5c58735abe480de49d05081d3452aa3a.",
@@ -11748,6 +12278,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:78e7bba47a2dccdb1dbf4f2dc81dc58a5c58735abe480de49d05081d3452aa3a.",
@@ -11852,6 +12387,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:78e7bba47a2dccdb1dbf4f2dc81dc58a5c58735abe480de49d05081d3452aa3a.",
@@ -12040,6 +12580,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -12228,6 +12773,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -12416,6 +12966,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -12604,6 +13159,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -12792,6 +13352,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -12978,6 +13543,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -13094,6 +13664,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:651b8ed22effbc65f62a8de9d8dcf0830c75773beedf007ea66ae550048dc46c.",
@@ -13202,6 +13777,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -13306,6 +13886,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -13412,6 +13997,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -13516,6 +14106,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -13615,6 +14210,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -13712,6 +14312,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -13818,6 +14423,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -13922,6 +14532,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -14028,6 +14643,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -14132,6 +14752,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -14238,6 +14863,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -14342,6 +14972,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -14448,6 +15083,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -14552,6 +15192,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -14658,6 +15303,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -14762,6 +15412,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -14868,6 +15523,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -14972,6 +15632,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -15074,6 +15739,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -15174,6 +15844,11 @@
      "present": 0,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "trusted",
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -15284,6 +15959,11 @@
      "present": 3,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -15390,6 +16070,11 @@
      "present": 2,
      "verified": 1
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -15492,6 +16177,11 @@
      "present": 3,
      "verified": 3
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -15598,6 +16288,11 @@
      "present": 3,
      "verified": 0
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -15704,6 +16399,11 @@
      "present": 3,
      "verified": 1
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -15810,6 +16510,11 @@
      "present": 3,
      "verified": 2
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "failed",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -15912,6 +16617,11 @@
      "present": 3,
      "verified": 3
     },
+    "uncomputable": {
+     "count": 0,
+     "algorithms": []
+    },
+    "verdict": "unanchored",
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",

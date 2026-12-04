@@ -63,6 +63,7 @@ from agledger.verify.key_statements import (
     assert_not_pinned_and_distrusted,
     cbor_plain,
     compute_key_trust,
+    is_unverifiable,
     key_statement_from_dump_row,
     parse_trust_anchors,
     pin_not_met,
@@ -124,6 +125,7 @@ from agledger.verify.verify_export import (
     position_key,
     safe_int,
     strict_eq,
+    uncomputable_of,
     verify_cose_sign1,
     verify_entry,
     written_while_signing,
@@ -1834,10 +1836,23 @@ def verify_dump(
     # and passes without it, is unanchored (see pin_not_met); so is one whose
     # pin predates the move to ML-DSA and that passes with the keys it handed
     # over to pinned as well (see pin_predates_successors). ``ok`` stays false.
-    not_met = failed and pin_not_met(not failed, key_trust, passes_unpinned)
-    predates = failed and not not_met and pin_predates_successors(key_trust, passes_pinned_on)
+    #
+    # Before both, a dump whose every failure is a signature this host or build
+    # could not compute is unverifiable (see is_unverifiable), and the reruns
+    # behind the unanchored readings do not run.
+    failure_codes = [
+        *(f.code for f in key_trust.findings),
+        *(f.code for f in vault.failures),
+        *(f.code for f in org_admin_reads.failures),
+    ]
+    unverifiable = is_unverifiable(not failed, failure_codes)
+    uncomputable = uncomputable_of(failure_codes, [k.spki_base64 for _, k in keys.items()])
+    not_met = failed and not unverifiable and pin_not_met(not failed, key_trust, passes_unpinned)
+    predates = (
+        failed and not unverifiable and not not_met and pin_predates_successors(key_trust, passes_pinned_on)
+    )
     verdict: Verdict = (
-        ("unanchored" if not_met or predates else "failed")
+        ("unverifiable" if unverifiable else "unanchored" if not_met or predates else "failed")
         if failed
         # Rows under a classical key no history seal covers rest on their
         # classical signatures alone: never trusted. A key lands in
@@ -1851,6 +1866,7 @@ def verify_dump(
         verdict=verdict,
         key_trust=key_trust,
         pin_predates_successors=predates,
+        uncomputable=uncomputable,
     )
 
 

@@ -81,11 +81,13 @@ from agledger.verify.key_statements import (
     KeyTrustReport,
     KeyTrustState,
     TrustKeyInput,
+    Verdict,
     _b64decode,  # pyright: ignore[reportPrivateUsage]
     _statements_from_map,  # pyright: ignore[reportPrivateUsage]
     assert_not_pinned_and_distrusted,
     compute_key_trust,
     instant_ms,
+    is_unverifiable,
     key_statements_from_export,
     no_anchor_report,
     pin_not_met,
@@ -99,6 +101,8 @@ from agledger.verify.key_statements import (
 from agledger.verify.types import (
     AgentSignatureCounts as AgentSignatureCounts,
     HistorySealCounts as HistorySealCounts,
+    Uncomputable,
+    UncomputableAlgorithm,
 )
 
 try:
@@ -615,17 +619,31 @@ class VerifyExportResult:
     #: :func:`~agledger.verify.key_statements.pin_predates_successors`).
     #: :func:`~agledger.verify.pin_predates_detail` gives the sentence to show.
     pin_predates_successors: bool = False
+    #: The signature checks that could not be computed on this host or by this
+    #: build (``CHAIN_UNSUPPORTED_ALGORITHM``, wherever it was reported), and
+    #: the algorithms of the export's keys behind them.
+    #: :func:`~agledger.verify.unverifiable_detail` gives the sentence to show.
+    #: Mirrors ``uncomputable`` in ``@agledger/verify-core``.
+    uncomputable: Uncomputable = field(default_factory=lambda: Uncomputable())
+    #: Set when every failure is a signature this host or build could not
+    #: compute (see :func:`~agledger.verify.key_statements.is_unverifiable`):
+    #: the verdict is ``unverifiable`` and ``valid`` stays false.
+    unverifiable: bool = False
 
     @property
-    def verdict(self) -> Literal["trusted", "unanchored", "failed"]:
-        """``trusted``, ``unanchored`` or ``failed``, the word every AGLedger
-        verifier prints. Read this rather than ``valid`` alone: a valid result
+    def verdict(self) -> Verdict:
+        """``trusted``, ``unanchored``, ``unverifiable`` or ``failed``, the word
+        every AGLedger verifier prints. Read this rather than ``valid`` alone: a valid result
         with no ``trust_anchors``, or none that anchored a signature, is
         ``unanchored``, which is not a trusted verdict. So is a pinned result
         that failed only because the pin reaches none of the export's keys
         (``pin_not_met``; ``valid`` stays false), as with an export checked
         against another Server's pin, and one whose pin predates the move to
-        ML-DSA (``pin_predates_successors``)."""
+        ML-DSA (``pin_predates_successors``). A result whose only failures are
+        signatures this host or build could not compute is ``unverifiable``
+        (``valid`` false): nothing was found wrong, and nothing was verified."""
+        if not self.valid and self.unverifiable:
+            return "unverifiable"
         if not self.valid:
             return "unanchored" if self.pin_not_met or self.pin_predates_successors else "failed"
         return sealed_verdict(
@@ -1104,7 +1122,23 @@ def verify_export(
             expected_entry_count=expected_entry_count,
         ).valid
 
-    not_met = pin_not_met(valid, key_trust, passes_unpinned)
+    failure_codes = [
+        *(e.code for e in entry_results if e.code is not None),
+        *(f.code for f in key_trust.findings),
+        *(f.code for f in (id_finding, checkpoint_finding, count_finding, receipts_finding) if f is not None),
+    ]
+    uncomputable = uncomputable_of(
+        failure_codes,
+        [
+            *(k.spki_base64 for _, k in registry.items()),
+            *(agent_registry or {}).values(),
+            *(k.public_key for keys in (federation_registry or {}).values() for k in keys),
+        ],
+    )
+    # The could-not-compute rule comes first, and the reruns behind the
+    # unanchored readings run only when it does not hold.
+    unverifiable = is_unverifiable(valid, failure_codes)
+    not_met = not unverifiable and pin_not_met(valid, key_trust, passes_unpinned)
     return VerifyExportResult(
         valid=valid,
         total_entries=len(sorted_entries),
@@ -1127,8 +1161,10 @@ def verify_export(
         receipts=receipt_counts,
         pin_not_met=not_met,
         pin_predates_successors=(
-            not valid and not not_met and pin_predates_successors(key_trust, passes_pinned_on)
+            not valid and not unverifiable and not not_met and pin_predates_successors(key_trust, passes_pinned_on)
         ),
+        uncomputable=uncomputable,
+        unverifiable=unverifiable,
     )
 
 
@@ -1497,6 +1533,127 @@ def _describe_runtime_refusal(key_id: str, key_alg: KeyAlgorithm) -> str:
         f"neither verified nor refuted. Re-run the verification on a host without "
         f"that restriction."
     )
+
+
+def _openssl_fips_active() -> bool:
+    """Best-effort FIPS detection, used only to explain a refusal, never to
+    gate one."""
+    try:
+        from cryptography.hazmat.backends.openssl.backend import backend
+
+        return bool(getattr(backend, "_fips_enabled", False))
+    except Exception:
+        return False
+
+
+def _runtime_refusal_cause(name: str) -> str:
+    """Why the host refused ``name``, as the clause that ends the refusal
+    sentence. Mirrors verify-core, with this package's runtime named: the
+    ``cryptography`` build and the OpenSSL it uses."""
+    # The FIPS clause names a missing EdDSA implementation, so it belongs only
+    # to EdDSA: a FIPS provider computes ECDSA P-256 and P-384.
+    if name == "Ed25519" and _openssl_fips_active():
+        return " because the OpenSSL FIPS provider is active, and it carries no EdDSA."
+    if name.startswith("ML-DSA-"):
+        return (
+            ", most likely because this cryptography build, or the OpenSSL it uses, predates ML-DSA "
+            "support (upgrade cryptography)."
+        )
+    return "."
+
+
+def uncomputable_algorithm(spki_base64: str) -> UncomputableAlgorithm | None:
+    """The :class:`~agledger.verify.types.UncomputableAlgorithm` of a key,
+    given its SPKI DER base64, or None when this build and this host can both
+    compute it, or when the bytes are not a public key at all (which is tamper
+    class, not a gap). Mirrors verify-core ``uncomputableAlgorithm``."""
+    key_alg = _resolve_key_algorithm(spki_base64)
+    if not isinstance(key_alg, KeyAlgorithm):
+        refused = _runtime_refused_key(spki_base64)
+        if refused is not None:
+            return UncomputableAlgorithm(refused.name, "host")
+        return UncomputableAlgorithm(None, "build") if key_alg == "unrecognized" else None
+    if not key_alg.verifiable:
+        return UncomputableAlgorithm(key_alg.name, "build")
+    return None if _runtime_can_compute(key_alg) else UncomputableAlgorithm(key_alg.name, "host")
+
+
+def uncomputable_algorithms(public_keys: Iterable[str]) -> list[UncomputableAlgorithm]:
+    """The algorithms among ``public_keys`` (SPKI DER base64) this host or
+    build cannot compute, each once, in the order first met. Mirrors
+    verify-core ``uncomputableAlgorithms``."""
+    seen: dict[tuple[str, str], UncomputableAlgorithm] = {}
+    for spki in public_keys:
+        found = uncomputable_algorithm(spki)
+        if found is not None:
+            seen.setdefault((found.cause, found.algorithm or ""), found)
+    return list(seen.values())
+
+
+def uncomputable_of(failure_codes: Sequence[str], public_keys: Iterable[str]) -> Uncomputable:
+    """A result's :class:`~agledger.verify.types.Uncomputable`: how many of its
+    failures are ``CHAIN_UNSUPPORTED_ALGORITHM``, and, when any are, the
+    algorithms of its keys behind them."""
+    count = sum(1 for c in failure_codes if c == "CHAIN_UNSUPPORTED_ALGORITHM")
+    return Uncomputable(count, uncomputable_algorithms(public_keys) if count else [])
+
+
+def _list_of(items: Sequence[str]) -> str:
+    if len(items) <= 1:
+        return "".join(items)
+    return f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+def unverifiable_detail(uncomputable: Uncomputable) -> str:
+    """What to tell the holder of a result whose verdict is ``unverifiable``:
+    how many signature checks could not be computed and under which
+    algorithms, that nothing was found wrong and nothing was verified, that it
+    is neither evidence of tampering nor a pass, and the remedy for each cause.
+    Built from the same claims as the ``CHAIN_UNSUPPORTED_ALGORITHM`` detail
+    lines. Mirrors verify-core ``unverifiableDetail``, with this package's
+    runtime named where verify-core names Node.js."""
+    count, algorithms = uncomputable.count, uncomputable.algorithms
+
+    def name(a: UncomputableAlgorithm) -> str:
+        return a.algorithm or "an algorithm this build does not recognize"
+
+    host = [a for a in algorithms if a.cause == "host"]
+    build = [a for a in algorithms if a.cause == "build"]
+    where = (
+        "on this host or by this verifier build"
+        if host and build
+        else "by this verifier build"
+        if build
+        else "on this host"
+        if host
+        else "on this host or by this verifier build"
+    )
+    under = f" under {_list_of([name(a) for a in algorithms])}" if algorithms else ""
+    parts = [f"{count} signature check{'' if count == 1 else 's'}{under} could not be computed {where}."]
+    parts.extend(
+        f"This verifier build supports {name(a)}, but this HOST RUNTIME refused to compute it"
+        f"{_runtime_refusal_cause(name(a))}"
+        for a in host
+    )
+    if build:
+        parts.append(f"This verifier build cannot compute {_list_of([name(a) for a in build])}.")
+    parts.append(
+        "Nothing was found wrong and nothing was verified: those signatures were never checked, so the chain is "
+        "neither verified nor refuted. This is NOT tamper evidence, and it is not a pass."
+    )
+    if host:
+        parts.append(
+            f"Re-run the verification on a host whose runtime computes {_list_of([name(a) for a in host])}; "
+            "the input is portable and the verification is offline."
+        )
+    if build:
+        parts.append("Upgrade the verifier to a build that computes it, and verify again.")
+    if not algorithms:
+        parts.append(
+            "Re-run the verification on a host whose runtime computes the algorithm, or upgrade the verifier or "
+            "cryptography."
+        )
+    return " ".join(parts)
 
 
 @dataclass(frozen=True)

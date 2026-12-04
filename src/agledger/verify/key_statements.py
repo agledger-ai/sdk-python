@@ -59,7 +59,7 @@ import binascii
 import hashlib
 import io
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import cmp_to_key
@@ -553,9 +553,54 @@ def settle_key_trust(report: KeyTrustReport, anchored_signatures: int) -> KeyTru
     )
 
 
-def sealed_verdict(
-    verdict: Literal["trusted", "unanchored", "failed"], unsealed: int
-) -> Literal["trusted", "unanchored", "failed"]:
+#: The overall verdict of a result, the word every AGLedger verifier prints.
+#:
+#: - ``trusted``: valid, and the ``trust_anchors`` anchored a signature.
+#: - ``unanchored``: valid but resting on nothing pinned, or not valid only
+#:   because the pin was not met or predates the move to ML-DSA (see
+#:   :func:`pin_not_met` and :func:`pin_predates_successors`).
+#: - ``unverifiable``: not valid, and every failure is a signature this host or
+#:   this build could not compute (``CHAIN_UNSUPPORTED_ALGORITHM``): nothing was
+#:   found wrong and nothing was verified (see :func:`unverifiable_verdict`).
+#: - ``failed``: anything else that is not valid.
+#:
+#: Read this rather than ``valid`` alone. Mirrors verify-core ``Verdict``.
+Verdict = Literal["trusted", "unanchored", "unverifiable", "failed"]
+
+
+def is_unverifiable(valid: bool, failure_codes: Iterable[str]) -> bool:
+    """Whether a result is ``unverifiable``: it is not valid, at least one
+    failure is ``CHAIN_UNSUPPORTED_ALGORITHM`` (a signature this host refused
+    to compute, or one under an algorithm this build cannot compute), and no
+    failure is anything else. ``failure_codes`` is every failure the result
+    reports, uncapped: its entries', its key-statement findings', and its
+    count, checkpoint, receipt and read-log findings'. An entry the verifier
+    never reached carries no failure of its own and adds nothing here.
+    Mirrors verify-core ``isUnverifiable``."""
+    if valid:
+        return False
+    could_not_compute = False
+    for code in failure_codes:
+        if code != "CHAIN_UNSUPPORTED_ALGORITHM":
+            return False
+        could_not_compute = True
+    return could_not_compute
+
+
+def unverifiable_verdict(valid: bool, failure_codes: Iterable[str], otherwise: Callable[[], Verdict]) -> Verdict:
+    """The :data:`Verdict` of a result, with the could-not-compute rule first:
+    ``unverifiable`` when :func:`is_unverifiable` holds, and otherwise whatever
+    ``otherwise`` gives, which is called only then, so its reruns cost nothing
+    on an unverifiable result. So a real failure anywhere is ``failed``, a
+    result that failed only to compute is ``unverifiable``, and the
+    ``unanchored`` readings of a pin that was not met or that predates the move
+    to ML-DSA apply only when nothing was left uncomputed. ``valid`` is
+    unchanged: an unverifiable result is not valid. Mirrors verify-core
+    ``unverifiableVerdict``."""
+    return "unverifiable" if is_unverifiable(valid, failure_codes) else otherwise()
+
+
+def sealed_verdict(verdict: Verdict, unsealed: int) -> Verdict:
     """A verdict, given how the entries classical keys signed stand against the
     history seals: ``trusted`` becomes ``unanchored`` when any such entry is
     unsealed (``unsealed`` counts them), since it then rests on a classical

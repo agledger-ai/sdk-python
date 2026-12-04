@@ -16,7 +16,11 @@ from typing import Any, Literal
 
 from agledger.verify.failures import FailureCode
 from agledger.verify.federation_wire import FederationWireCounts
-from agledger.verify.key_statements import KeyTrustReport, no_anchor_report
+from agledger.verify.key_statements import (
+    KeyTrustReport,
+    Verdict as _Verdict,
+    no_anchor_report,
+)
 
 #: One loaded dump row, keyed by DB column name (snake_case), as parsed from
 #: NDJSON. Aliased for readability at call sites.
@@ -379,23 +383,63 @@ class TenantAdminReadsReport:
         }
 
 
-#: The overall verdict of a dump.
+#: The overall verdict of a dump (see
+#: :data:`agledger.verify.key_statements.Verdict`).
 #:
 #: - ``trusted``: every check ran clean, and every signing key was anchored by
 #:   signed key statements to a ``trust_anchors`` pin.
 #: - ``unanchored``: nothing failed, but no ``trust_anchors`` were given, so
 #:   every key was taken from the dump's own ``vault_signing_keys``. The report
 #:   passes (``ok``) and is flagged: a key written into the database alone would
-#:   pass too, so it is not a trusted verdict until a pin is given.
-#: - ``failed``: at least one failure, or a finding on the key statements.
-Verdict = Literal["trusted", "unanchored", "failed"]
+#:   pass too, so it is not a trusted verdict until a pin is given. Also a
+#:   pinned dump that failed only because the pin was not met or predates the
+#:   move to ML-DSA (``ok`` false).
+#: - ``unverifiable``: every failure is a signature this host or this build
+#:   could not compute (``CHAIN_UNSUPPORTED_ALGORITHM``). ``ok`` is false and the
+#:   failures are listed: nothing was found wrong, and nothing was verified.
+#: - ``failed``: at least one other failure, or a finding on the key statements.
+Verdict = _Verdict
+
+
+@dataclass(frozen=True)
+class UncomputableAlgorithm:
+    """An algorithm a key commits to that could not be computed here, and why:
+    ``host`` when this verifier build supports it and the host runtime refused
+    to compute it (an active OpenSSL FIPS provider and Ed25519, or a
+    ``cryptography`` build without ML-DSA), ``build`` when this verifier build
+    cannot compute it. ``algorithm`` is None for a well-formed key of a type
+    this build does not recognize at all. Mirrors verify-core
+    ``UncomputableAlgorithm``."""
+
+    algorithm: str | None
+    cause: Literal["host", "build"]
+
+    def to_json(self) -> dict[str, Any]:
+        return {"algorithm": self.algorithm, "cause": self.cause}
+
+
+@dataclass(frozen=True)
+class Uncomputable:
+    """The signature checks of a result that could not be computed
+    (``CHAIN_UNSUPPORTED_ALGORITHM``, wherever it was reported), counted over
+    the whole artifact, and the algorithms of its keys this host or build
+    cannot compute. ``count`` 0 means every signature reached was computed.
+    :func:`~agledger.verify.unverifiable_detail` gives the sentence to show.
+    Mirrors verify-core ``Uncomputable``."""
+
+    count: int = 0
+    algorithms: list[UncomputableAlgorithm] = field(default_factory=list[UncomputableAlgorithm])
+
+    def to_json(self) -> dict[str, Any]:
+        return {"count": self.count, "algorithms": [a.to_json() for a in self.algorithms]}
 
 
 @dataclass
 class VerifyReport:
     ok: bool
-    """False for the ``failed`` verdict, and for an ``unanchored`` one whose
-    pin was not met or predates the move to ML-DSA. An ``unanchored`` report
+    """False for the ``failed`` and ``unverifiable`` verdicts, and for an
+    ``unanchored`` one whose pin was not met or predates the move to ML-DSA.
+    An ``unanchored`` report
     with ``ok`` passes and is flagged; read ``verdict`` (or
     ``key_trust.status``) before treating a pass as trusted."""
     vault: VaultChainsReport
@@ -411,11 +455,17 @@ class VerifyReport:
     ML-DSA: the dump passes with ``key_trust.successor_pins`` pinned as well.
     The verdict is then ``unanchored`` and ``ok`` stays false;
     :func:`~agledger.verify.pin_predates_detail` gives the sentence to show."""
+    uncomputable: Uncomputable = field(default_factory=lambda: Uncomputable())
+    """The signature checks that could not be computed on this host or by this
+    build, and the algorithms of the dump's keys behind them. With the verdict
+    ``unverifiable``, :func:`~agledger.verify.unverifiable_detail` gives the
+    sentence to show."""
 
     def to_json(self) -> dict[str, Any]:
         return {
             "ok": self.ok,
             "verdict": self.verdict,
+            "uncomputable": self.uncomputable.to_json(),
             "keyTrust": self.key_trust.to_json(),
             "vault": self.vault.to_json(),
             "orgAdminReads": self.org_admin_reads.to_json(),

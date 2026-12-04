@@ -20,7 +20,8 @@ pass too.
 Exit codes: 0 pass (trusted, or unanchored when no ``--trust-anchor`` was
 given or it anchored no signature), 1 verification failure, 2 usage / IO
 error, so a missing file or bad argument is never mistaken for a tamper
-finding. The flags, the refusals and their messages, the headlines and the
+finding, 3 not anchored to a ``--trust-anchor`` given, and 4 could not verify:
+every failure is a signature this host or build could not compute. The flags, the refusals and their messages, the headlines and the
 exit codes are ``@agledger/verify``'s; where a message quotes the JSON parser
 or the library's own ``TypeError``, that part is Python's. No network calls
 are made.
@@ -50,7 +51,12 @@ from agledger.verify.key_statements import (
     pin_predates_detail,
 )
 from agledger.verify.loader import DumpLoadError, load_dump
-from agledger.verify.types import AccountedEntry, UnsealedKey, VerifyReport
+from agledger.verify.types import (
+    AccountedEntry,
+    Uncomputable,
+    UnsealedKey,
+    VerifyReport,
+)
 from agledger.verify.verify_dump import verify_dump
 from agledger.verify.verify_export import (
     NOT_A_RECORD_EXPORT,
@@ -63,6 +69,7 @@ from agledger.verify.verify_export import (
     VerifyExportResult,
     audit_vault_export_kind,
     build_agent_key_registry,
+    unverifiable_detail,
     verify_export,
 )
 
@@ -74,6 +81,10 @@ _EXIT_USAGE = 2
 #: was given and the run did not anchor to it. Not tampering evidence, and not
 #: a pass: the pin the caller asked for was not met.
 _EXIT_NOT_ANCHORED = 3
+#: The input was read, and every failure is a signature this host or this
+#: build could not compute: nothing was refuted and nothing was verified. Not
+#: tampering evidence, and not a pass.
+_EXIT_UNVERIFIABLE = 4
 
 
 @dataclass
@@ -408,7 +419,7 @@ Exit codes:
   0  verified, no failures (read the verdict: trusted with a --trust-anchor,
      unanchored without one)
   1  verification FAILED (the chain, log, or key statements do not hold up)
-  2  could NOT verify (input missing, unreadable, or malformed; no verdict)
+  2  no verdict (input missing, unreadable, or malformed)
   3  NOT ANCHORED: a --trust-anchor was given and nothing anchored to it
      (nothing fails without the pin, but the pin was not met: an artifact
      from another Server, or a forged one carrying its own keys, ends here),
@@ -418,8 +429,17 @@ Exit codes:
      and none is evidence of tampering: confirm the current pin with the
      operator and run again with it), or entries rest on an Ed25519, ES256 or
      ES384 key no history seal covers
+  4  COULD NOT VERIFY: the input was read, and this host could not compute
+     some of its signatures; no entry was refuted (JSON verdict
+     "unverifiable"). Every failure is CHAIN_UNSUPPORTED_ALGORITHM: an
+     Ed25519 signature on a host whose OpenSSL FIPS provider is active, an
+     ML-DSA signature on a cryptography build without ML-DSA, or an algorithm
+     this verifier build cannot compute. Nothing was found wrong and nothing
+     was verified: re-run on a host whose runtime computes the algorithm, or
+     upgrade the verifier or cryptography. Anything else failing beside them
+     is 1.
 
-Codes 1 and 2 mean opposite things. Treat only 1 as evidence of tampering.
+Codes 1, 2 and 4 mean different things. Treat only 1 as evidence of tampering.
 """
 """The ``--help`` text: ``@agledger/verify``'s, less its line on streaming
 ``audit_vault.ndjson``, which this verifier reads whole."""
@@ -874,11 +894,23 @@ def headline(
     valid: bool = True,
     unsealed_key_count: int = 0,
     pin_predates: bool = False,
+    uncomputable: Uncomputable | None = None,
 ) -> list[str]:
     """The headline and the lines saying what it means, as ``@agledger/verify``
     prints them. ``unanchored`` gets its own words so that a run which found
     nothing wrong but anchored nothing can never be read, or grepped, as a
     trusted PASS; a pin that anchored no signature says so in its own."""
+    if verdict == "unverifiable":
+        where = (
+            "Each one is listed below as CHAIN_UNSUPPORTED_ALGORITHM."
+            if kind == "dump"
+            else 'The first is shown below under "broken at", as CHAIN_UNSUPPORTED_ALGORITHM, and the result '
+            "lists each one."
+        )
+        return [
+            f"[COULD NOT VERIFY] AGLedger offline verification ({kind})",
+            *_wrapped(f"{unverifiable_detail(uncomputable or Uncomputable())} {where}", "  "),
+        ]
     if verdict == "trusted":
         return [
             f"[PASS] AGLedger offline verification ({kind})",
@@ -1014,6 +1046,7 @@ def _format_dump_text(
             report.ok,
             len(report.vault.unsealed_keys),
             report.pin_predates_successors,
+            report.uncomputable,
         ),
         "",
     ]
@@ -1158,6 +1191,7 @@ def _export_to_json(result: VerifyExportResult) -> dict[str, Any]:
             "state": result.checkpoint_evidence.state,
         },
         "receipts": {"present": result.receipts.present, "verified": result.receipts.verified},
+        "uncomputable": result.uncomputable.to_json(),
     }
     if result.broken_at is not None:
         out["brokenAt"] = {
@@ -1197,6 +1231,7 @@ def _format_export_text(
             result.valid,
             len(result.history_seal.unsealed_keys),
             result.pin_predates_successors,
+            result.uncomputable,
         ),
         "",
     ]
@@ -1449,7 +1484,12 @@ def _usage(message: str) -> int:
     return _EXIT_USAGE
 
 
-_EXIT_BY_VERDICT = {"trusted": _EXIT_OK, "unanchored": _EXIT_OK, "failed": _EXIT_VERIFICATION_FAILED}
+_EXIT_BY_VERDICT = {
+    "trusted": _EXIT_OK,
+    "unanchored": _EXIT_OK,
+    "unverifiable": _EXIT_UNVERIFIABLE,
+    "failed": _EXIT_VERIFICATION_FAILED,
+}
 
 
 def _exit_code_for(verdict: str, trust_anchors_given: bool) -> int:

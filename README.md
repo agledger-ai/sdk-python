@@ -418,9 +418,23 @@ if result.verdict == "failed" and result.broken_at:
 print(result.verdict)  # "unanchored" here: pass trust_anchors for a trusted verdict
 ```
 
-Read `result.verdict` (`"trusted"`, `"unanchored"` or `"failed"`) rather than
-`result.valid` alone: a valid result with no `trust_anchors` is `"unanchored"`,
-which is not a trusted verdict.
+Read `result.verdict` rather than `result.valid` alone: a valid result with no
+`trust_anchors` is `"unanchored"`, which is not a trusted verdict. The four
+verdicts:
+
+- `"trusted"`: every check passed, and the walk from your `trust_anchors`
+  anchored the keys the signatures verified under.
+- `"unanchored"`: every check passed, but nothing you pinned backs it. Also a
+  pinned result that fails only because the pin was not met, or only because
+  the pin predates the move to ML-DSA.
+- `"unverifiable"`: `valid` is false, and every failure is a signature this
+  host or this build could not compute (`CHAIN_UNSUPPORTED_ALGORITHM`).
+  Nothing was found wrong and nothing was verified (see "FIPS-locked host"
+  below).
+- `"failed"`: anything else that failed. A real failure anywhere (a hash
+  mismatch, a signature that was checked and did not verify, a key-statement
+  finding, a count that does not hold) is `"failed"`, whatever else is
+  uncomputed beside it.
 
 The chain's length is held to the two counts the export states: fewer entries
 than `exportMetadata.expectedEntries` (the position of the record's latest
@@ -735,9 +749,37 @@ On a **FIPS-locked host** there is no EdDSA, so an Ed25519 chain cannot be
 verified there (ES256 and ES384 chains can). That is reported as
 `CHAIN_UNSUPPORTED_ALGORITHM`, never as a signature failure: "I could not check
 this" and "I checked this and it failed" lead to opposite conclusions, and only
-one is grounds for a tamper investigation. The result still fails closed. To
-verify an Ed25519 chain, re-run on a host without the restriction; verification
-is entirely offline, so the export and keys are portable.
+one is grounds for a tamper investigation.
+
+When every failure of a result is one of these, its `verdict` is
+`"unverifiable"`: nothing was found wrong and nothing was verified. `valid`
+(or a dump's `ok`) stays false, because an unverified chain is not a verified
+one, and every failure is still listed. Anything else failing beside them
+makes the verdict `"failed"`. `result.uncomputable` counts the signature
+checks that could not be computed and names the algorithms behind them, each
+with its cause (`"host"`: this build supports it and the runtime refused it;
+`"build"`: this build cannot compute it), and
+`unverifiable_detail(result.uncomputable)` gives the sentence to show:
+
+```python
+from agledger.verify import unverifiable_detail, verify_export
+
+result = verify_export(export_document)
+if result.verdict == "unverifiable":
+    # "3 signature checks under Ed25519 could not be computed on this host. ..."
+    print(unverifiable_detail(result.uncomputable))
+```
+
+The same holds under a pin. A Server that moved from Ed25519 to ES384 keeps
+its Ed25519 history, and a pin on the ES384 key reaches that history through
+the succession both keys signed. On a FIPS-locked host the Ed25519 half of it
+cannot be checked, so the Ed25519 key is undecided rather than anchored or
+unanchored, its entries are `CHAIN_UNSUPPORTED_ALGORITHM`, and the verdict is
+`"unverifiable"`. On a host that computes Ed25519 the same export and pin read
+`"trusted"`. `verify_dump` reads a dump the same way.
+
+To verify an Ed25519 chain, re-run on a host without the restriction;
+verification is entirely offline, so the export and keys are portable.
 
 A vault key can be a **post-quantum ML-DSA key** (NIST FIPS 204): ML-DSA-44,
 -65 or -87, published as SPKI, with COSE `alg` -48, -49 or -50. A chain signed
@@ -745,7 +787,11 @@ under it holds against a forger with a quantum computer, which Ed25519 and
 ES256 do not, and a chain can mix both kinds of history. The Python verifier
 checks ML-DSA through `cryptography`; a build that cannot compute it reports
 `CHAIN_UNSUPPORTED_ALGORITHM` (upgrade cryptography), never a signature
-failure.
+failure, and its verdict `"unverifiable"`, the same way an Ed25519 chain reads
+on a FIPS-locked host. `uncomputable_algorithm(spki_base64)` gives the same
+answer as data: `None` when this build and this host can both compute the
+key, and otherwise its algorithm and whether the `"host"` or the `"build"` is
+the cause.
 
 A vault key can also be an **ES384 key** (ECDSA P-384), the algorithm a Server
 on a FIPS host signs with: COSE `alg` -35, SHA-384, raw `r||s` signatures of
@@ -800,7 +846,7 @@ report = verify_dump(
     load_dump("./vault-dump-dir"),
     trust_anchors=["sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"],
 )
-print(report.verdict)  # "trusted", "unanchored" (no trust_anchors) or "failed"
+print(report.verdict)  # "trusted", "unanchored" (no trust_anchors), "unverifiable" or "failed"
 for finding in report.key_trust.findings:
     print(f"[{finding.code}] key {finding.key_id}: {finding.detail}")
 for f in report.vault.failures + report.org_admin_reads.failures:
@@ -1006,8 +1052,13 @@ the pin is an Ed25519, ES256 or ES384 key from before the Server moved to
 ML-DSA and everything verifies with the key it handed over to pinned as well:
 the headline says so, the key anchoring lines name the key under `handed to`,
 the findings are listed as following from the old pin, and the advice is to
-confirm the current pin with the Server's operator and run again with it); and
-`2` when no verdict was reached: the `[verify]` extra is not installed (the
+confirm the current pin with the Server's operator and run again with it); `4`
+for `[COULD NOT VERIFY]` (JSON verdict `unverifiable`): the input was read,
+and every failure is a signature this host or this build could not compute,
+so nothing was found wrong and nothing was verified, with the failures still
+listed and the remedy in the headline (re-run on a host whose runtime
+computes the algorithm, or upgrade the verifier or cryptography); and `2`
+when no verdict was reached: the `[verify]` extra is not installed (the
 command prints one line naming `pip install 'agledger[verify]'`), an unknown flag, a flag
 missing its value, a malformed pin or distrusted key, a key named twice,
 `--distrusted-key` without `--trust-anchor`, a key given to both with no instant, a key-policy flag on a dump

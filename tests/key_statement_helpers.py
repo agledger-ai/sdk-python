@@ -23,12 +23,25 @@ from cryptography.hazmat.primitives.asymmetric.mldsa import (
     MLDSA87PrivateKey,
 )
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
-from cryptography.hazmat.primitives.hashes import SHA256, SHA384
+from cryptography.hazmat.primitives.hashes import SHA256, SHA384, SHA512
 
 from agledger.verify.key_statements import KeyStatementInput, TrustKeyInput
 
-Alg = Literal["Ed25519", "ES256", "ES384", "ML-DSA-65", "ML-DSA-87"]
-_STATEMENT_ALG: dict[str, int] = {"Ed25519": -8, "ES256": -7, "ES384": -35, "ML-DSA-65": -49, "ML-DSA-87": -50}
+Alg = Literal["Ed25519", "ES256", "ES384", "ES512", "ML-DSA-65", "ML-DSA-87"]
+_STATEMENT_ALG: dict[str, int] = {
+    "Ed25519": -8,
+    "ES256": -7,
+    "ES384": -35,
+    "ES512": -36,
+    "ML-DSA-65": -49,
+    "ML-DSA-87": -50,
+}
+#: The COSE alg, digest and coordinate size of each ECDSA key a test signs entries under.
+_ECDSA: dict[str, tuple[int, Any, int]] = {
+    "ES256": (-7, SHA256(), 32),
+    "ES384": (-35, SHA384(), 48),
+    "ES512": (-36, SHA512(), 66),
+}
 CTY = "application/vnd.agledger.key-statement+cbor"
 
 
@@ -54,7 +67,9 @@ def make_key(alg: Alg = "Ed25519", name: str = "") -> TestKey:
         if alg == "ML-DSA-65"
         else MLDSA87PrivateKey.generate()
         if alg == "ML-DSA-87"
-        else ec.generate_private_key(ec.SECP384R1() if alg == "ES384" else ec.SECP256R1())
+        else ec.generate_private_key(
+            ec.SECP521R1() if alg == "ES512" else ec.SECP384R1() if alg == "ES384" else ec.SECP256R1()
+        )
     )
     der = private.public_key().public_bytes(
         serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
@@ -89,9 +104,9 @@ def encode_payload(p: dict[str, Any]) -> bytes:
 
 
 def raw_sign(k: TestKey, to_be_signed: bytes) -> bytes:
-    if k.alg not in ("ES256", "ES384"):
+    if k.alg not in _ECDSA:
         return k.private_key.sign(to_be_signed)
-    digest, half = (SHA384(), 48) if k.alg == "ES384" else (SHA256(), 32)
+    _alg, digest, half = _ECDSA[k.alg]
     r, s = decode_dss_signature(k.private_key.sign(to_be_signed, ec.ECDSA(digest)))
     return r.to_bytes(half, "big") + s.to_bytes(half, "big")
 
@@ -251,13 +266,15 @@ EXPORT_DIR = SERVER_3 / "export"
 
 
 def resigned_under(
-    x: TestKey, edit_statement: Callable[[int, dict[str, Any]], None] | None = None
+    key_of: TestKey | Callable[[int], TestKey], edit_statement: Callable[[int, dict[str, Any]], None] | None = None
 ) -> dict[str, Any]:
-    """valid.json with every entry re-signed under ``x``, chain links intact.
-    ``edit_statement`` edits each entry's signed statement first."""
+    """valid.json with every entry re-signed under ``key_of`` (or the key it
+    gives for each entry's index), chain links intact. ``edit_statement``
+    edits each entry's signed statement first."""
     exp: dict[str, Any] = json.loads((EXPORT_DIR / "valid.json").read_text())
     prev: bytes | None = None
     for i, e in enumerate(exp["entries"]):
+        x = key_of if isinstance(key_of, TestKey) else key_of(i)
         tagged: Any = cbor2.loads(base64.b64decode(e["integrity"]["coseSign1"]))
         protected, _unprotected, payload, _sig = tagged.value
         if edit_statement is not None:
@@ -266,6 +283,8 @@ def resigned_under(
             payload = cbor2.dumps(stmt, canonical=True)
         header: dict[int, Any] = cbor2.loads(protected)
         header[4] = bytes.fromhex(x.kid)
+        if x.alg in _ECDSA:
+            header[1] = _ECDSA[x.alg][0]
         header[-65537] = {**header[-65537], 2: prev}
         new_protected = cbor2.dumps(header, canonical=True)
         signature = raw_sign(x, cbor2.dumps(["Signature1", new_protected, b"", payload], canonical=True))
@@ -308,3 +327,28 @@ def under_admitted_key() -> tuple[dict[str, Any], str, TestKey]:
         k.kid: [pub(succ, "2026-09-02T00:00:00.000100Z")],
     }
     return exp, f"sha256:{g.digest}", k
+
+
+def ed25519_history_es384_successor() -> tuple[dict[str, Any], str, TestKey, TestKey]:
+    """The shape a Server that took the FIPS route writes: an Ed25519 vault key
+    with its genesis, handed over to an ES384 key in a succession both signed,
+    and the export's entries signed under the Ed25519 key. Pin the returned
+    anchor (the ES384 key): a host that computes Ed25519 reads it trusted.
+    Returns (export, pin, ed25519, es384)."""
+    ed25519, es384 = make_key("Ed25519"), make_key("ES384")
+    genesis = statement("genesis", ed25519, signers=[ed25519], activated_at=T0)
+    succ = statement("succession", es384, endorser=ed25519, signers=[ed25519, es384], activated_at=T1)
+    exp = resigned_under(ed25519)
+    m = exp["exportMetadata"]
+    m.pop("checkpointEvidence", None)
+    m["signingPublicKeys"] = {ed25519.kid: ed25519.public_key, es384.kid: es384.public_key}
+    m["signingKeyWindows"] = {
+        ed25519.kid: {"activatedAt": ms(T0), "retiredAt": None},
+        es384.kid: {"activatedAt": ms(T1), "retiredAt": None},
+    }
+    m["anchoredFrom"] = f"sha256:{es384.digest}"
+    m["signingKeyStatements"] = {
+        ed25519.kid: [pub(genesis, "2026-09-01T00:00:00.000100Z")],
+        es384.kid: [pub(succ, "2026-09-02T00:00:00.000100Z")],
+    }
+    return exp, f"sha256:{es384.digest}", ed25519, es384
