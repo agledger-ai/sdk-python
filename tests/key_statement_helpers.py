@@ -17,14 +17,17 @@ import cbor2
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA65PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import (
+    MLDSA65PrivateKey,
+    MLDSA87PrivateKey,
+)
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
-from cryptography.hazmat.primitives.hashes import SHA256
+from cryptography.hazmat.primitives.hashes import SHA256, SHA384
 
 from agledger.verify.key_statements import KeyStatementInput, TrustKeyInput
 
-Alg = Literal["Ed25519", "ES256", "ML-DSA-65"]
-_STATEMENT_ALG: dict[str, int] = {"Ed25519": -8, "ES256": -7, "ML-DSA-65": -49}
+Alg = Literal["Ed25519", "ES256", "ES384", "ML-DSA-65", "ML-DSA-87"]
+_STATEMENT_ALG: dict[str, int] = {"Ed25519": -8, "ES256": -7, "ES384": -35, "ML-DSA-65": -49, "ML-DSA-87": -50}
 CTY = "application/vnd.agledger.key-statement+cbor"
 
 
@@ -48,7 +51,9 @@ def make_key(alg: Alg = "Ed25519", name: str = "") -> TestKey:
         if alg == "Ed25519"
         else MLDSA65PrivateKey.generate()
         if alg == "ML-DSA-65"
-        else ec.generate_private_key(ec.SECP256R1())
+        else MLDSA87PrivateKey.generate()
+        if alg == "ML-DSA-87"
+        else ec.generate_private_key(ec.SECP384R1() if alg == "ES384" else ec.SECP256R1())
     )
     der = private.public_key().public_bytes(
         serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
@@ -83,10 +88,11 @@ def encode_payload(p: dict[str, Any]) -> bytes:
 
 
 def raw_sign(k: TestKey, to_be_signed: bytes) -> bytes:
-    if k.alg != "ES256":
+    if k.alg not in ("ES256", "ES384"):
         return k.private_key.sign(to_be_signed)
-    r, s = decode_dss_signature(k.private_key.sign(to_be_signed, ec.ECDSA(SHA256())))
-    return r.to_bytes(32, "big") + s.to_bytes(32, "big")
+    digest, half = (SHA384(), 48) if k.alg == "ES384" else (SHA256(), 32)
+    r, s = decode_dss_signature(k.private_key.sign(to_be_signed, ec.ECDSA(digest)))
+    return r.to_bytes(half, "big") + s.to_bytes(half, "big")
 
 
 def envelope(protected: bytes, payload: bytes, signature: bytes) -> bytes:

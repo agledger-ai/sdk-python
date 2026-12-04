@@ -618,7 +618,7 @@ pip install 'agledger[verify]'
 
 Decodes canonical COSE_Sign1 envelopes (RFC 9052), walks the hash chain, and
 verifies each signature under the algorithm the verification key commits to
-(Ed25519, ES256, or ML-DSA). Format 2.0. Pass `public_keys={...}` to supply keys yourself (these override the
+(Ed25519, ES256, ES384 or ML-DSA). Format 2.0. Pass `public_keys={...}` to supply keys yourself (these override the
 export's embedded keys), `require_key_id="key-id"` to reject exports signed by an
 unexpected key, or `require_supplied_keys=True` to refuse the export's own
 embedded keys. `result.key_provenance` reports how many signatures were checked
@@ -627,7 +627,7 @@ is trusted: a key fetched from the Server comes from its database too, and
 `trust_anchors` is what establishes trust.
 
 On a **FIPS-locked host** there is no EdDSA, so an Ed25519 chain cannot be
-verified there (ES256 chains can). That is reported as
+verified there (ES256 and ES384 chains can). That is reported as
 `CHAIN_UNSUPPORTED_ALGORITHM`, never as a signature failure: "I could not check
 this" and "I checked this and it failed" lead to opposite conclusions, and only
 one is grounds for a tamper investigation. The result still fails closed. To
@@ -641,6 +641,10 @@ ES256 do not, and a chain can mix both kinds of history. The Python verifier
 checks ML-DSA through `cryptography`; a build that cannot compute it reports
 `CHAIN_UNSUPPORTED_ALGORITHM` (upgrade cryptography), never a signature
 failure.
+
+A vault key can also be an **ES384 key** (ECDSA P-384), the algorithm a Server
+on a FIPS host signs with: COSE `alg` -35, SHA-384, raw `r||s` signatures of
+96 bytes.
 
 ## Offline Full-Vault Dump Verification
 

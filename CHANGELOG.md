@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Added
 
 - **ML-DSA vault keys (NIST FIPS 204) in the offline verifiers.** `verify_export` and `verify_dump` verify ML-DSA-44, -65 and -87 keys, published as SPKI, under COSE `alg` -48, -49 and -50: pure ML-DSA with an empty context over the `Sig_structure`. The algorithm is taken from the key, a header `alg` that differs is a signature failure, and the unsigned sentinel is all zeros at the parameter set's signature length. Key statements take ML-DSA signatures, so an Ed25519 key can hand over to an ML-DSA key. A `cryptography` build that cannot load or compute ML-DSA reports `CHAIN_UNSUPPORTED_ALGORITHM`, never a failed signature. Same behaviour and known-answer vectors as `@agledger/verify-core`.
+- **ES384 vault keys in the offline verifiers.** A P-384 key verifies under COSE `alg` -35: ECDSA over SHA-384 with raw `r||s` signatures of 96 bytes, and an unsigned sentinel of 96 zero bytes. -35 is the only label taken, on chain entries and on key statements. Before this release a P-384 key read as `CHAIN_UNSUPPORTED_ALGORITHM`.
 
 ## [3.3.0] - 2026-12-03
 

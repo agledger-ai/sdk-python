@@ -48,6 +48,17 @@ _ALGORITHM_KATS: dict[str, tuple[str, str]] = {
             "FOEAgmbVfoMDnR5x/Q=="
         ),
     ),
+    "ES384": (
+        (
+            "MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEnBY5YY4NaY21MROLzLa8e3jw6c5j1ebNFv29"
+            "jDnB+aNAGuxk1dGLJptcDTnsgpw45lR2hCjiKUseIf95Tao2LR9SrdhFajS4kU67c8kj"
+            "g/pes9LO69ot8cQIfu+yToni"
+        ),
+        (
+            "UevJXyi6EMz+GTK52SSfBb1A+Z8e4rojB/8AYjR9WaVvwU65cd8ih1hBWA3NuGsCPFry"
+            "TiHQ+o6GQT8hg7XbIBrK/24XJwR9QnPAlojJM2GdAIiTstx+xkKYOmA5TnVQ"
+        ),
+    ),
     # ML-DSA (FIPS 204), pure, empty context: the same bytes as verify-core's
     # ml-dsa-kats.ts.
     "ML-DSA-44": (
@@ -394,7 +405,7 @@ _ALGORITHM_KATS: dict[str, tuple[str, str]] = {
 
 _CACHE: dict[str, bool] = {}
 
-AlgorithmName = Literal["Ed25519", "ES256", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"]
+AlgorithmName = Literal["Ed25519", "ES256", "ES384", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"]
 
 # SPKI DER prefix for an Ed25519 public key: SEQUENCE(44) { SEQUENCE(5) {
 # OID 1.3.101.112 } BIT STRING(33) }. RFC 8410 fixes the whole structure, so an
@@ -448,13 +459,14 @@ def _run_kat(alg_name: str) -> bool:
     from cryptography.hazmat.primitives.asymmetric.ec import (
         ECDSA,
         SECP256R1,
+        SECP384R1,
         EllipticCurvePublicKey as _EC,
     )
     from cryptography.hazmat.primitives.asymmetric.ed25519 import (
         Ed25519PublicKey as _Ed,
     )
     from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
-    from cryptography.hazmat.primitives.hashes import SHA256
+    from cryptography.hazmat.primitives.hashes import SHA256, SHA384
     from cryptography.hazmat.primitives.serialization import load_der_public_key
 
     spki_base64, signature_base64 = _ALGORITHM_KATS[alg_name]
@@ -484,11 +496,12 @@ def _run_kat(alg_name: str) -> bool:
         key.verify(signature, _KAT_MESSAGE)
         return True
 
-    if not isinstance(key, _EC) or not isinstance(key.curve, SECP256R1):
+    curve, digest, half = (SECP384R1, SHA384(), 48) if alg_name == "ES384" else (SECP256R1, SHA256(), 32)
+    if not isinstance(key, _EC) or not isinstance(key.curve, curve) or len(signature) != 2 * half:
         return False
-    r = int.from_bytes(signature[:32], "big")
-    s = int.from_bytes(signature[32:], "big")
-    key.verify(encode_dss_signature(r, s), _KAT_MESSAGE, ECDSA(SHA256()))
+    r = int.from_bytes(signature[:half], "big")
+    s = int.from_bytes(signature[half:], "big")
+    key.verify(encode_dss_signature(r, s), _KAT_MESSAGE, ECDSA(digest))
     return True
 
 

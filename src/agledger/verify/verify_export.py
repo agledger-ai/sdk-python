@@ -101,6 +101,7 @@ try:
     from cryptography.hazmat.primitives.asymmetric.ec import (
         ECDSA as _ECDSA,
         SECP256R1 as _SECP256R1,
+        SECP384R1 as _SECP384R1,
         EllipticCurvePublicKey as _EllipticCurvePublicKey,
     )
     from cryptography.hazmat.primitives.asymmetric.ed25519 import (
@@ -114,7 +115,10 @@ try:
     from cryptography.hazmat.primitives.asymmetric.utils import (
         encode_dss_signature as _encode_dss_signature,
     )
-    from cryptography.hazmat.primitives.hashes import SHA256 as _SHA256
+    from cryptography.hazmat.primitives.hashes import (
+        SHA256 as _SHA256,
+        SHA384 as _SHA384,
+    )
     from cryptography.hazmat.primitives.serialization import (
         load_der_public_key as _load_der_public_key,
     )
@@ -1179,7 +1183,9 @@ class KeyAlgorithm:
 _ED25519_ALG = KeyAlgorithm("Ed25519", (-8, -19), 64, True)
 _EC_KEY_ALGORITHMS: dict[str, KeyAlgorithm] = {
     "secp256r1": KeyAlgorithm("ES256", (-7, -9), 64, True),
-    "secp384r1": KeyAlgorithm("ES384", (-35,), 96, False),
+    # ES384 keeps the one label the Server writes, -35: dispatch is bound to
+    # the key, so the RFC 9864 ESP384 label (-51) is not accepted.
+    "secp384r1": KeyAlgorithm("ES384", (-35,), 96, True),
     "secp521r1": KeyAlgorithm("ES512", (-36,), 132, False),
     "secp256k1": KeyAlgorithm("ES256K", (-47,), 64, False),
 }
@@ -3082,9 +3088,9 @@ def _verify_signature_bytes(
 ) -> Literal["ok", "invalid"]:
     """Verify raw signature bytes under the algorithm the key commits to.
 
-    ES256 mirrors the Server's ``verifyWithAlgorithm``: the wire carries raw
-    ``r||s`` (COSE / ieee-p1363, 64 bytes), which ``cryptography`` expects
-    DER-encoded, so the two 32-byte halves are re-encoded via
+    ES256 and ES384 mirror the Server's ``verifyWithAlgorithm``: the wire
+    carries raw ``r||s`` (COSE / ieee-p1363, 64 or 96 bytes), which
+    ``cryptography`` expects DER-encoded, so the two halves are re-encoded via
     ``encode_dss_signature``. The Server emits low-S but, like the Server's
     verifier, high-S is accepted: ECDSA malleability changes the envelope
     bytes, which the hash-link layer already pins. Any key/algorithm pairing
@@ -3107,6 +3113,19 @@ def _verify_signature_bytes(
             s = int.from_bytes(signature[32:], "big")
             public_key.verify(
                 _encode_dss_signature(r, s), to_be_signed, _ECDSA(_SHA256())
+            )
+            return "ok"
+        if (
+            isinstance(public_key, _EllipticCurvePublicKey)
+            and key_alg.name == "ES384"
+            and isinstance(public_key.curve, _SECP384R1)
+        ):
+            if len(signature) != 96:
+                return "invalid"
+            r = int.from_bytes(signature[:48], "big")
+            s = int.from_bytes(signature[48:], "big")
+            public_key.verify(
+                _encode_dss_signature(r, s), to_be_signed, _ECDSA(_SHA384())
             )
             return "ok"
         ml_dsa = _ml_dsa_algorithm_of(public_key)

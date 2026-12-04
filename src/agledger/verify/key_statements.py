@@ -81,6 +81,7 @@ try:
     from cryptography.hazmat.primitives.asymmetric.ec import (
         ECDSA as _ECDSA,
         SECP256R1 as _SECP256R1,
+        SECP384R1 as _SECP384R1,
         EllipticCurvePublicKey as _EllipticCurvePublicKey,
     )
     from cryptography.hazmat.primitives.asymmetric.ed25519 import (
@@ -94,7 +95,10 @@ try:
     from cryptography.hazmat.primitives.asymmetric.utils import (
         encode_dss_signature as _encode_dss_signature,
     )
-    from cryptography.hazmat.primitives.hashes import SHA256 as _SHA256
+    from cryptography.hazmat.primitives.hashes import (
+        SHA256 as _SHA256,
+        SHA384 as _SHA384,
+    )
 except ImportError as _err:  # pragma: no cover
     raise ImportError(
         "The 'cryptography' package is required for key-statement verification. "
@@ -126,6 +130,7 @@ KeyTrustState = Literal["anchored", "unanchored", "undecided"]
 _STATEMENT_COSE_ALG: dict[str, int] = {
     "Ed25519": -8,
     "ES256": -7,
+    "ES384": -35,
     "ML-DSA-44": -48,
     "ML-DSA-65": -49,
     "ML-DSA-87": -50,
@@ -998,7 +1003,7 @@ def _sig_structure(protected_bstr: bytes, payload_bstr: bytes) -> bytes:
 
 # --- Key material and signatures ---
 
-_Alg = Literal["Ed25519", "ES256", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"]
+_Alg = Literal["Ed25519", "ES256", "ES384", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"]
 _Material = tuple[str, "_Alg | Literal['unsupported', 'invalid']"]
 
 
@@ -1019,6 +1024,8 @@ def _statement_algorithm_of(spki_base64: str) -> _Alg | None:
         return "Ed25519"
     if isinstance(key, _EllipticCurvePublicKey) and isinstance(key.curve, _SECP256R1):
         return "ES256"
+    if isinstance(key, _EllipticCurvePublicKey) and isinstance(key.curve, _SECP384R1):
+        return "ES384"
     if isinstance(key, _MLDSA44PublicKey):
         return "ML-DSA-44"
     if isinstance(key, _MLDSA65PublicKey):
@@ -1058,6 +1065,13 @@ def _verify_bytes(spki: str, alg: _Alg, to_be_signed: bytes, signature: bytes) -
             r = int.from_bytes(signature[:32], "big")
             s = int.from_bytes(signature[32:], "big")
             key.verify(_encode_dss_signature(r, s), to_be_signed, _ECDSA(_SHA256()))
+            return True
+        if alg == "ES384" and isinstance(key, _EllipticCurvePublicKey) and isinstance(key.curve, _SECP384R1):
+            if len(signature) != 96:
+                return False
+            r = int.from_bytes(signature[:48], "big")
+            s = int.from_bytes(signature[48:], "big")
+            key.verify(_encode_dss_signature(r, s), to_be_signed, _ECDSA(_SHA384()))
             return True
         if _statement_algorithm_of(spki) == alg and isinstance(
             key, (_MLDSA44PublicKey, _MLDSA65PublicKey, _MLDSA87PublicKey)
