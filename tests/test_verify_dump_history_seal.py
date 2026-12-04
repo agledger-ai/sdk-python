@@ -476,6 +476,47 @@ def test_a_walk_pinned_to_the_classical_key_reaches_no_ml_dsa_key_so_it_is_held_
     assert "HISTORY_SEAL_EXCEEDED" not in codes(report)
 
 
+def test_a_pin_on_the_classical_key_from_before_the_move_to_ml_dsa_reads_unanchored_and_names_the_key_to_pin(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    b = sealed()
+    classical_pin = f"sha256:{b.classical.digest}"
+    both = verify_dump(b.dump, trust_anchors=[classical_pin, b.pin])
+    assert both.verdict == "trusted"
+    stale = verify_dump(b.dump, trust_anchors=[classical_pin])
+    assert stale.key_trust.successor_pins == [b.pin]
+    assert stale.ok is False
+    assert stale.pin_predates_successors
+    assert stale.verdict == "unanchored"
+    target = on_disk(tmp_path, b.dump)
+    code, out = _cli([target, "--trust-anchor", classical_pin], capsys)
+    assert code == 3
+    assert out.splitlines()[0] == "[NOT ANCHORED] AGLedger offline verification (dump)"
+    assert "[FAIL]" not in out
+    assert "KEY_CLOSURE_INVALID" in out  # still listed, as what the stale pin leads to
+    assert "follows from the old pin, as the headline says; not evidence of tampering" in out
+    assert f"handed to         : {b.pin} (ML-DSA" in out
+    code, out = _cli([target, "--trust-anchor", classical_pin, "-f", "json"], capsys)
+    assert code == 3
+    parsed = json.loads(out)
+    assert (parsed["verdict"], parsed["ok"]) == ("unanchored", False)
+    assert parsed["keyTrust"]["successorPins"] == [b.pin]
+    code, _ = _cli([target, "--trust-anchor", classical_pin, "--trust-anchor", b.pin], capsys)
+    assert code == 0
+
+
+def test_a_stale_pin_does_not_excuse_anything_else_on_a_dump(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    b = sealed()
+    b.dump.vault_entries[0]["payload_hash"] = "cc" * 32
+    classical_pin = f"sha256:{b.classical.digest}"
+    report = verify_dump(b.dump, trust_anchors=[classical_pin])
+    assert report.key_trust.successor_pins == [b.pin]
+    assert not report.pin_predates_successors
+    assert report.verdict == "failed"
+    code, _ = _cli([on_disk(tmp_path, b.dump), "--trust-anchor", classical_pin], capsys)
+    assert code == 1
+
+
 # --- a classical key no seal covers ---
 
 

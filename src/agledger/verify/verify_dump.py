@@ -66,6 +66,7 @@ from agledger.verify.key_statements import (
     key_statement_from_dump_row,
     parse_trust_anchors,
     pin_not_met,
+    pin_predates_successors,
     report_key_trust,
     sealed_verdict,
     settle_key_trust,
@@ -1819,10 +1820,24 @@ def verify_dump(
             dump, agent_keys=agent_keys, federation_keys=federation_keys, allow_after_retirement=allow_after_retirement
         ).ok
 
+    def passes_pinned_on(anchors: list[str]) -> bool:
+        return verify_dump(
+            dump,
+            agent_keys=agent_keys,
+            federation_keys=federation_keys,
+            allow_after_retirement=allow_after_retirement,
+            trust_anchors=anchors,
+            distrusted_keys=distrusted_keys,
+        ).ok
+
     # A pinned dump that fails only because the pin reaches none of its keys,
-    # and passes without it, is unanchored (see pin_not_met).
+    # and passes without it, is unanchored (see pin_not_met); so is one whose
+    # pin predates the move to ML-DSA and that passes with the keys it handed
+    # over to pinned as well (see pin_predates_successors). ``ok`` stays false.
+    not_met = failed and pin_not_met(not failed, key_trust, passes_unpinned)
+    predates = failed and not not_met and pin_predates_successors(key_trust, passes_pinned_on)
     verdict: Verdict = (
-        ("unanchored" if pin_not_met(not failed, key_trust, passes_unpinned) else "failed")
+        ("unanchored" if not_met or predates else "failed")
         if failed
         # Rows under a classical key no history seal covers rest on their
         # classical signatures alone: never trusted. A key lands in
@@ -1835,6 +1850,7 @@ def verify_dump(
         org_admin_reads=org_admin_reads,
         verdict=verdict,
         key_trust=key_trust,
+        pin_predates_successors=predates,
     )
 
 

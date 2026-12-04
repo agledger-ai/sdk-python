@@ -394,9 +394,10 @@ Verdict = Literal["trusted", "unanchored", "failed"]
 @dataclass
 class VerifyReport:
     ok: bool
-    """False only for the ``failed`` verdict. An ``unanchored`` report passes
-    and is flagged; read ``verdict`` (or ``key_trust.status``) before treating
-    a pass as trusted."""
+    """False for the ``failed`` verdict, and for an ``unanchored`` one whose
+    pin was not met or predates the move to ML-DSA. An ``unanchored`` report
+    with ``ok`` passes and is flagged; read ``verdict`` (or
+    ``key_trust.status``) before treating a pass as trusted."""
     vault: VaultChainsReport
     org_admin_reads: TenantAdminReadsReport
     verdict: Verdict = "unanchored"
@@ -405,6 +406,11 @@ class VerifyReport:
     finding about the statements themselves (``KEY_STATEMENT_INVALID``,
     ``KEY_CLOSURE_INVALID``, ``CHAIN_KEY_WINDOW_DRIFT``), each of which fails
     the dump. ``status`` is ``no_anchor`` when no anchors were given."""
+    pin_predates_successors: bool = False
+    """Set when the pinned run failed only because its pin predates the move to
+    ML-DSA: the dump passes with ``key_trust.successor_pins`` pinned as well.
+    The verdict is then ``unanchored`` and ``ok`` stays false;
+    :func:`~agledger.verify.pin_predates_detail` gives the sentence to show."""
 
     def to_json(self) -> dict[str, Any]:
         return {

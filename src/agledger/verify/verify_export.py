@@ -89,6 +89,7 @@ from agledger.verify.key_statements import (
     key_statements_from_export,
     no_anchor_report,
     pin_not_met,
+    pin_predates_successors,
     report_key_trust,
     rfc3339_ms,
     sealed_verdict,
@@ -608,6 +609,12 @@ class VerifyExportResult:
     #: Set when a pinned run failed only because the pin reaches none of the
     #: export's keys (see :func:`~agledger.verify.key_statements.pin_not_met`).
     pin_not_met: bool = False
+    #: Set when a pinned run failed only because its pin predates the move to
+    #: ML-DSA: the same export passes with ``key_trust.successor_pins`` pinned
+    #: as well (see
+    #: :func:`~agledger.verify.key_statements.pin_predates_successors`).
+    #: :func:`~agledger.verify.pin_predates_detail` gives the sentence to show.
+    pin_predates_successors: bool = False
 
     @property
     def verdict(self) -> Literal["trusted", "unanchored", "failed"]:
@@ -617,9 +624,10 @@ class VerifyExportResult:
         ``unanchored``, which is not a trusted verdict. So is a pinned result
         that failed only because the pin reaches none of the export's keys
         (``pin_not_met``; ``valid`` stays false), as with an export checked
-        against another Server's pin."""
+        against another Server's pin, and one whose pin predates the move to
+        ML-DSA (``pin_predates_successors``)."""
         if not self.valid:
-            return "unanchored" if self.pin_not_met else "failed"
+            return "unanchored" if self.pin_not_met or self.pin_predates_successors else "failed"
         return sealed_verdict(
             "trusted" if self.key_trust.status == "walked" else "unanchored", self.history_seal.unsealed
         )
@@ -1082,6 +1090,21 @@ def verify_export(
             expected_entry_count=expected_entry_count,
         ).valid
 
+    def passes_pinned_on(anchors: list[str]) -> bool:
+        return verify_export(
+            export_data,
+            public_keys=public_keys,
+            require_key_id=require_key_id,
+            require_supplied_keys=require_supplied_keys,
+            agent_keys=agent_keys,
+            federation_keys=federation_keys,
+            allow_after_retirement=allow_after_retirement,
+            trust_anchors=anchors,
+            distrusted_keys=distrusted_keys,
+            expected_entry_count=expected_entry_count,
+        ).valid
+
+    not_met = pin_not_met(valid, key_trust, passes_unpinned)
     return VerifyExportResult(
         valid=valid,
         total_entries=len(sorted_entries),
@@ -1102,7 +1125,10 @@ def verify_export(
         entry_count=entry_count,
         checkpoint_evidence=checkpoint_report,
         receipts=receipt_counts,
-        pin_not_met=pin_not_met(valid, key_trust, passes_unpinned),
+        pin_not_met=not_met,
+        pin_predates_successors=(
+            not valid and not not_met and pin_predates_successors(key_trust, passes_pinned_on)
+        ),
     )
 
 

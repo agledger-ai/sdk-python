@@ -21,7 +21,8 @@ from typing import Any
 import cbor2
 import pytest
 
-from agledger.verify import HISTORY_SEAL_CTY, verify_export
+from agledger.verify import HISTORY_SEAL_CTY, pin_predates_detail, verify_export
+from agledger.verify.cli import run_cli
 
 from .key_statement_helpers import (
     T0,
@@ -224,6 +225,62 @@ def test_a_walk_pinned_to_the_classical_key_reaches_no_ml_dsa_key_so_it_is_held_
     own = verify(b, b.classical)
     assert own.optional_checks["history_seal"] == "skipped_no_input"
     assert own.history_seal.sealed == 0
+
+
+def test_a_pin_on_the_classical_key_from_before_the_move_to_ml_dsa_reads_unanchored_and_names_the_key_to_pin(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    b = sealed()
+    both = verify_export(b.exp, trust_anchors=[f"sha256:{b.classical.digest}", f"sha256:{b.pq.digest}"])
+    assert both.broken_at is None
+    assert both.verdict == "trusted"
+    stale = verify(b, b.classical)
+    assert stale.key_trust.successor_pins == [f"sha256:{b.pq.digest}"]
+    assert stale.valid is False
+    assert stale.pin_predates_successors
+    assert stale.verdict == "unanchored"
+    assert stale.key_trust.to_json()["successorPins"] == [f"sha256:{b.pq.digest}"]
+
+    # The CLI: the not-anchored headline with the stale-pin sentence, exit 3;
+    # both pins, exit 0; the JSON report says unanchored and names the key.
+    target = tmp_path / "export.json"
+    target.write_text(json.dumps(b.exp))
+    assert run_cli([str(target), "--trust-anchor", f"sha256:{b.classical.digest}"]) == 3
+    out = capsys.readouterr().out
+    assert "FAIL" not in out.splitlines()[0]
+    assert out.splitlines()[0] == "[NOT ANCHORED] AGLedger offline verification (audit-export)"
+    assert pin_predates_detail([f"sha256:{b.pq.digest}"]) in " ".join(line.strip() for line in out.splitlines())
+    assert "That key is named by the artifact: confirm it is the Server's pin with its operator before pinning it." in out
+    assert f"handed to         : sha256:{b.pq.digest} (ML-DSA" in out
+    assert "(each follows from the old pin" in out or "(follows from the old pin, as the headline says" in out
+    assert "-> A key is retired" not in out  # no tamper remedy for what the old pin explains
+    assert run_cli([str(target), "--trust-anchor", f"sha256:{b.classical.digest}", "--report-format", "json"]) == 3
+    report = json.loads(capsys.readouterr().out)
+    assert report["verdict"] == "unanchored"
+    assert report["valid"] is False
+    assert report["keyTrust"]["successorPins"] == [f"sha256:{b.pq.digest}"]
+    assert (
+        run_cli([
+            str(target), "--trust-anchor", f"sha256:{b.classical.digest}", "--trust-anchor", f"sha256:{b.pq.digest}"
+        ])
+        == 0
+    )
+    capsys.readouterr()
+
+
+def test_a_stale_pin_does_not_excuse_anything_else_an_altered_entry_under_it_is_still_failed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    b = sealed()
+    b.exp["entries"][1]["integrity"]["payloadHash"] = "cc" * 32
+    result = verify(b, b.classical)
+    assert len(result.key_trust.successor_pins) == 1
+    assert not result.pin_predates_successors
+    assert result.verdict == "failed"
+    target = tmp_path / "export.json"
+    target.write_text(json.dumps(b.exp))
+    assert run_cli([str(target), "--trust-anchor", f"sha256:{b.classical.digest}"]) == 1
+    capsys.readouterr()
 
 
 def test_with_no_trust_anchors_nothing_is_held_to_a_seal() -> None:

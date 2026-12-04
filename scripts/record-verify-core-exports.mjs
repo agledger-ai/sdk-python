@@ -55,6 +55,7 @@ function project(r) {
       undecidedKeyIds: r.keyTrust.undecidedKeyIds,
       findings: r.keyTrust.findings.map((f) => ({ code: f.code, keyId: f.keyId, statementId: f.statementId, detail: f.detail })),
       notes: (r.keyTrust.notes ?? []).map((n) => ({ keyId: n.keyId, statementId: n.statementId, detail: n.detail })),
+      successorPins: r.keyTrust.successorPins ?? [],
       accounted: r.keyTrust.accounted.map((n) => ({ keyId: n.keyId, statementId: n.statementId, detail: n.detail })),
     },
   };

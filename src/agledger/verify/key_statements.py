@@ -380,6 +380,9 @@ class KeyTrust:
     statements: KeyStatementCounts
     notes: list[KeyTrustNote] = field(default_factory=list[KeyTrustNote])
     """Non-fatal: see :class:`KeyTrustNote`."""
+    successor_pins: list[str] = field(default_factory=list[str])
+    """ML-DSA keys (``sha256:<hex>``) a trusted classical key handed over to,
+    which the walk did not follow from it."""
     closures: dict[str, list[CountedClosure]] = field(default_factory=dict[str, list[CountedClosure]])
     """Each key's counting closures signed by a trusted key, by the key's SPKI
     digest: what a history seal is bound to."""
@@ -448,6 +451,13 @@ class KeyTrustReport:
     findings: list[KeyRegistryFinding] = field(default_factory=list[KeyRegistryFinding])
     notes: list[KeyTrustNote] = field(default_factory=list[KeyTrustNote])
     """Non-fatal notes from the walk (see :class:`KeyTrustNote`); they never fail a verdict."""
+    successor_pins: list[str] = field(default_factory=list[str])
+    """The ML-DSA keys (``sha256:<hex>``) an anchored classical key handed over
+    to in a succession the walk verified on the classical side and did not
+    follow, since a classical signature admits no ML-DSA key. Not empty means
+    the pin predates the move to ML-DSA: the keys after it, and what they
+    signed, are unanchored from that pin alone (see
+    :func:`pin_predates_successors`)."""
     accounted: list[KeyTrustNote] = field(default_factory=list[KeyTrustNote])
     """Non-fatal: the statements of a dump a ``distrusted_keys`` key signed that
     its entry and a trusted key's retirement of it account for (see
@@ -467,6 +477,7 @@ class KeyTrustReport:
             "undecidedKeyIds": list(self.undecided_key_ids),
             "findings": [f.to_json() for f in self.findings],
             "notes": [n.to_json() for n in self.notes],
+            "successorPins": list(self.successor_pins),
             "accounted": [n.to_json() for n in self.accounted],
         }
 
@@ -515,6 +526,7 @@ def report_key_trust(
         undecided_key_ids=ids("undecided"),
         findings=list(trust.findings),
         notes=list(trust.notes),
+        successor_pins=list(trust.successor_pins),
         accounted=list(trust.accounted),
     )
 
@@ -567,6 +579,43 @@ def pin_not_met(valid: bool, report: KeyTrustReport, passes_unpinned: Callable[[
         and report.status == "no_anchored_signature"
         and not report.anchored_key_ids
         and passes_unpinned()
+    )
+
+
+def pin_predates_successors(
+    report: KeyTrustReport, passes_pinned_on: Callable[[list[str]], bool] | None
+) -> bool:
+    """Whether a failed pinned run failed only because its pin predates the
+    move to ML-DSA: the walk names successor keys
+    (:attr:`KeyTrustReport.successor_pins`), and the same input passes with
+    them pinned beside the anchors given (``passes_pinned_on`` reruns it with
+    ``trust_anchors`` replaced by the list it is given). Such a run is
+    ``unanchored`` rather than ``failed``, and ``valid`` stays false: the
+    pinned key itself signed the handover, so this is not a key from elsewhere,
+    but nothing post-quantum links the pin to the keys after it, so it is not
+    trusted either. ``passes_pinned_on`` runs only when there are successors.
+    Mirrors verify-core ``pinPredatesSuccessors``."""
+    successors = report.successor_pins
+    if not successors or passes_pinned_on is None:
+        return False
+    return passes_pinned_on(list(dict.fromkeys([*report.anchors, *successors])))
+
+
+def pin_predates_detail(successor_pins: Sequence[str]) -> str:
+    """What to tell the holder of a pin that predates the move to ML-DSA (a
+    result whose verdict is ``unanchored``, ``valid`` false and
+    ``key_trust.successor_pins`` not empty): what happened, that it is not
+    evidence of tampering, and which key to confirm and pin. Same sentence as
+    verify-core ``pinPredatesDetail``."""
+    keys = ", ".join(successor_pins)
+    those = "that key" if len(successor_pins) == 1 else "those keys"
+    return (
+        f"The trust anchor given is a key from before this Server moved to ML-DSA. It signed the handover to "
+        f"{keys}, and a classical signature does not anchor an ML-DSA key, so the keys after it, and what they "
+        f"signed or retired, are not anchored from this pin. Nothing else failed: with {those} pinned as well, "
+        f"everything here verifies. This is not a trusted verdict and not evidence of tampering. Confirm the "
+        f"Server's current pin with its operator (it is the anchoredFrom an export states and the pin the "
+        f"installer prints) and verify again with it."
     )
 
 
@@ -1644,6 +1693,7 @@ def compute_key_trust(
         return cutoff is None or (order == "written" and s.stored_ms is not None and s.stored_ms >= cutoff[0])
 
     notes: list[KeyTrustNote] = []
+    successor_pins: set[str] = set()
     accounted: list[KeyTrustNote] = []
 
     # Pass 1, then the closures it lets count.
@@ -2010,6 +2060,7 @@ def compute_key_trust(
         if e is not None and e in trusted and s.subject not in trusted and not carries(e, s.subject):
             # Not a finding: the Server wrote an honest succession. The walk was
             # started from the wrong side of it.
+            successor_pins.add(f"sha256:{s.subject}")
             notes.append(
                 KeyTrustNote(
                     s.payload.subject.kid,
@@ -2299,6 +2350,7 @@ def compute_key_trust(
         undecided=undecided,
         findings=findings,
         notes=notes,
+        successor_pins=sorted(successor_pins),
         accounted=accounted,
         distrust_spans=distrust_spans,
         source="dump" if inputs and all(st.source == "dump" for st in inputs) else "document",

@@ -47,6 +47,7 @@ from agledger.verify.key_statements import (
     assert_not_pinned_and_distrusted,
     parse_distrusted_keys,
     parse_trust_anchors,
+    pin_predates_detail,
 )
 from agledger.verify.loader import DumpLoadError, load_dump
 from agledger.verify.types import AccountedEntry, UnsealedKey, VerifyReport
@@ -411,7 +412,12 @@ Exit codes:
   3  NOT ANCHORED: a --trust-anchor was given and nothing anchored to it
      (nothing fails without the pin, but the pin was not met: an artifact
      from another Server, or a forged one carrying its own keys, ends here),
-     or entries rest on an Ed25519, ES256 or ES384 key no history seal covers
+     or the pin is an Ed25519, ES256 or ES384 key from before the Server moved
+     to ML-DSA, and everything verifies once the ML-DSA key it handed over to
+     is pinned as well (the findings that follow from the old pin are listed,
+     and none is evidence of tampering: confirm the current pin with the
+     operator and run again with it), or entries rest on an Ed25519, ES256 or
+     ES384 key no history seal covers
 
 Codes 1 and 2 mean opposite things. Treat only 1 as evidence of tampering.
 """
@@ -825,12 +831,49 @@ def _agent_signature_summary(
     return f"{base} (NOT checked: pass --agent-keys with the agent cert keys to re-verify them)"
 
 
+#: What a stale-pin report says beside each finding that follows from the pin.
+_FROM_STALE_PIN = "follows from the old pin, as the headline says; not evidence of tampering"
+
+
+def _wrapped(text: str, indent: str, width: int = 96) -> list[str]:
+    """Prose wrapped to the report's width, each line indented. As
+    ``@agledger/verify`` wraps it."""
+    lines: list[str] = []
+    line = ""
+    for word in text.split():
+        if line and len(indent) + len(line) + 1 + len(word) > width:
+            lines.append(indent + line)
+            line = word
+        else:
+            line = f"{line} {word}" if line else word
+    if line:
+        lines.append(indent + line)
+    return lines
+
+
+_PIN_ADVICE = re.compile(r"\bPin sha256:[0-9a-f]{64}\b")
+
+
+def _confirm_before_pinning(detail: str) -> str:
+    """A note that tells the reader to pin a key names a key the artifact
+    itself carries, and an artifact re-signed under someone else's keys names
+    theirs. The report adds that the key is confirmed with the operator first.
+    As ``@agledger/verify`` says it."""
+    if _PIN_ADVICE.search(detail):
+        return (
+            f"{detail} That key is named by the artifact: confirm it is the Server's pin with its operator "
+            "before pinning it."
+        )
+    return detail
+
+
 def headline(
     verdict: str,
     kind: str,
     key_trust: KeyTrustReport | None = None,
     valid: bool = True,
     unsealed_key_count: int = 0,
+    pin_predates: bool = False,
 ) -> list[str]:
     """The headline and the lines saying what it means, as ``@agledger/verify``
     prints them. ``unanchored`` gets its own words so that a run which found
@@ -847,6 +890,15 @@ def headline(
             f"[FAIL] AGLedger offline verification ({kind})",
             "  Verification FAILED: the chain, the read log or the key statements do not hold up.",
             "  Each finding is listed below.",
+        ]
+    if not valid and pin_predates and key_trust is not None:
+        return [
+            f"[NOT ANCHORED] AGLedger offline verification ({kind})",
+            *_wrapped(
+                f"{pin_predates_detail(key_trust.successor_pins)} The findings below follow from the old pin "
+                "alone and are listed as such.",
+                "  ",
+            ),
         ]
     if not valid:
         return [
@@ -903,7 +955,7 @@ def _remedy(code: str, distrusted_from: str | None = None) -> str:
     return _flag_wording(text)
 
 
-def _key_trust_lines(key_trust: KeyTrustReport) -> list[str]:
+def _key_trust_lines(key_trust: KeyTrustReport, stale_pin: bool = False) -> list[str]:
     """What the key-statement walk concluded, in the text report. A report with
     no anchor says in plain words that its pass is not a trusted verdict."""
     if key_trust.status == "no_anchor":
@@ -919,10 +971,22 @@ def _key_trust_lines(key_trust: KeyTrustReport) -> list[str]:
     if key_trust.anchored_from is not None:
         pinned = "is" if key_trust.anchored_from_pinned else "is NOT"
         lines.append(f"  anchored from     : {key_trust.anchored_from} ({pinned} one of your anchors)")
+    if key_trust.successor_pins:
+        lines.append(
+            f"  handed to         : {', '.join(key_trust.successor_pins)} "
+            "(ML-DSA, from a pinned key; a classical pin does not reach it)"
+        )
     for f in key_trust.findings:
+        if stale_pin:
+            # A consequence of the old pin: the remedy for a tampered registry
+            # does not apply.
+            lines.append(f"    [{f.code}] key {f.key_id or '-'}: {f.detail} ({_FROM_STALE_PIN})")
+            continue
         lines.append(f"    [{f.code}] key {f.key_id or '-'}: {f.detail}")
         lines.append(f"      -> {_remedy(f.code, f.distrusted_from)}")
-    lines.extend(f"    note: key {n.key_id or '-'}: {n.detail}" for n in key_trust.notes)
+    lines.extend(
+        f"    note: key {n.key_id or '-'}: {_confirm_before_pinning(n.detail)}" for n in key_trust.notes
+    )
     lines.extend(f"    accounted for: key {n.key_id or '-'}: {n.detail}" for n in key_trust.accounted)
     return lines
 
@@ -943,10 +1007,22 @@ def _format_dump_text(
     report: VerifyReport, keys_given: bool = False, federation_keys_given: bool = False
 ) -> str:
     lines: list[str] = [
-        *headline(report.verdict, "dump", report.key_trust, report.ok, len(report.vault.unsealed_keys)),
+        *headline(
+            report.verdict,
+            "dump",
+            report.key_trust,
+            report.ok,
+            len(report.vault.unsealed_keys),
+            report.pin_predates_successors,
+        ),
         "",
     ]
-    lines.extend(_key_trust_lines(report.key_trust))
+    stale = report.pin_predates_successors
+
+    def from_stale_pin(count: int) -> str:
+        return f" (each {_FROM_STALE_PIN})" if stale and count > 0 else ""
+
+    lines.extend(_key_trust_lines(report.key_trust, stale))
     lines.append("")
     lines.append("audit_vault chain")
     lines.append(f"  records     : {report.vault.record_count}")
@@ -978,7 +1054,7 @@ def _format_dump_text(
     if seal_line is not None:
         lines.append(f"  history seal: {seal_line}")
     lines.extend(_unsealed_key_line(k, "    ", "dump") for k in v.unsealed_keys)
-    lines.append(f"  failures    : {len(report.vault.failures)}")
+    lines.append(f"  failures    : {len(report.vault.failures)}{from_stale_pin(len(report.vault.failures))}")
     for f in report.vault.failures:
         lines.append(f"    [{f.code}] {f.message}")
         lines.append(f"      -> {suggestion(f.code)}")
@@ -1014,7 +1090,10 @@ def _format_dump_text(
         f"(signature recorded, not verified)"
         for w in report.org_admin_reads.witness_cosigned_checkpoints
     )
-    lines.append(f"  failures         : {len(report.org_admin_reads.failures)}")
+    lines.append(
+        f"  failures         : {len(report.org_admin_reads.failures)}"
+        f"{from_stale_pin(len(report.org_admin_reads.failures))}"
+    )
     for f in report.org_admin_reads.failures:
         lines.append(f"    [{f.code}] {f.message}")
         lines.append(f"      -> {suggestion(f.code)}")
@@ -1112,7 +1191,12 @@ def _format_export_text(
 ) -> str:
     lines: list[str] = [
         *headline(
-            result.verdict, "audit-export", result.key_trust, result.valid, len(result.history_seal.unsealed_keys)
+            result.verdict,
+            "audit-export",
+            result.key_trust,
+            result.valid,
+            len(result.history_seal.unsealed_keys),
+            result.pin_predates_successors,
         ),
         "",
     ]
@@ -1130,7 +1214,8 @@ def _format_export_text(
     )
     prov = result.key_provenance
     lines.append(f"  key provenance    : supplied={prov.supplied} embedded={prov.embedded}")
-    lines.extend(_key_trust_lines(result.key_trust))
+    stale = result.pin_predates_successors
+    lines.extend(_key_trust_lines(result.key_trust, stale))
     lines.append(
         "  agent signatures  : "
         f"{_agent_signature_summary(result.agent_signatures, result.agent_signature_check, keys_given, run_failed=not result.valid)}"
@@ -1156,7 +1241,7 @@ def _format_export_text(
     if result.broken_at is not None:
         lines.append(
             f"  broken at pos {result.broken_at.position}: [{result.broken_at.code}] "
-            f"{result.broken_at.detail or ''}"
+            f"{result.broken_at.detail or ''}{f' ({_FROM_STALE_PIN})' if stale else ''}"
         )
         # A key-registry finding is reported at position 0; it keeps its own wording.
         from_listing = next(
@@ -1169,7 +1254,8 @@ def _format_export_text(
             ),
             None,
         )
-        lines.append(f"      -> {_remedy(result.broken_at.code, from_listing)}")
+        if not stale:
+            lines.append(f"      -> {_remedy(result.broken_at.code, from_listing)}")
     # A PASS must not be read as vouching for unsigned display projections
     # (e.g. actorDisplayName). The attribution the export's guide points at
     # instead, actorOwnerId/actorId, IS signature-covered, so say whether this
@@ -1539,9 +1625,57 @@ def run_cli(argv: Sequence[str]) -> int:
     return _exit_code_for(verdict, bool(trust_anchors))
 
 
+class _ClosedPipeTolerantStdout:
+    """``sys.stdout`` for the console script. Once the reader of a pipe has
+    gone (``agledger-verify ... | head``), the rest of the report has nowhere
+    to go: drop it, rather than raise mid-report, which printed a traceback
+    and lost the exit code the run earned."""
+
+    def __init__(self, stream: Any) -> None:
+        self._stream = stream
+        self.closed_by_reader = False
+
+    def write(self, text: str) -> int:
+        if not self.closed_by_reader:
+            try:
+                self._stream.write(text)
+            except BrokenPipeError:
+                self._reader_gone()
+        return len(text)
+
+    def flush(self) -> None:
+        if not self.closed_by_reader:
+            try:
+                self._stream.flush()
+            except BrokenPipeError:
+                self._reader_gone()
+
+    def _reader_gone(self) -> None:
+        self.closed_by_reader = True
+        # The interpreter flushes stdout again at exit; point the descriptor at
+        # the null device so that flush has somewhere to go and says nothing.
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        try:
+            os.dup2(devnull, self._stream.fileno())
+        finally:
+            os.close(devnull)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._stream, name)
+
+
 def main(argv: Sequence[str] | None = None) -> None:
-    """Console-script entry point (``agledger-verify``)."""
-    sys.exit(run_cli(sys.argv[1:] if argv is None else argv))
+    """Console-script entry point (``agledger-verify``). A reader that closes
+    the pipe early ends the output quietly; the exit code is still the one the
+    run earned."""
+    stdout = _ClosedPipeTolerantStdout(sys.stdout)
+    sys.stdout = stdout  # pyright: ignore[reportAttributeAccessIssue]
+    try:
+        code = run_cli(sys.argv[1:] if argv is None else argv)
+        stdout.flush()
+    finally:
+        sys.stdout = stdout._stream  # pyright: ignore[reportPrivateUsage]
+    sys.exit(code)
 
 
 if __name__ == "__main__":
