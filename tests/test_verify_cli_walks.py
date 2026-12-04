@@ -100,6 +100,17 @@ def test_page_files_are_ordered_by_what_they_hold_not_by_name(tmp_path: Path, ca
     assert json.loads(out)["files"][0] == str(d / "zz.json")
 
 
+def test_an_empty_held_back_page_sits_where_its_cursor_resumes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    d = copy_of(tmp_path, "bulk-json")
+    first = json.loads((d / "page-01.json").read_text())
+    # A held-back retry of page 1's cursor: empty, handing back the cursor it was sent.
+    held = {**first, "data": [], "hasMore": True, "heldBack": True, "retryAfterSeconds": 1}
+    (d / "aa-held.json").write_text(json.dumps(held))
+    _, out, _ = cli([str(d), "--trust-anchor", PIN, "-f", "json"], capsys)
+    files = json.loads(out)["files"]
+    assert files[:3] == [str(d / "page-01.json"), str(d / "aa-held.json"), str(d / "page-02.json")]
+
+
 def test_no_pin_reads_verified_not_anchored_and_exits_0(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     code, out, _ = cli([str(copy_of(tmp_path, "bulk-ndjson"))], capsys)
     assert code == 0

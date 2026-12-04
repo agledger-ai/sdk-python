@@ -44,11 +44,13 @@ if TYPE_CHECKING:
     from agledger.verify.walk_checkpoints import ChainHeldTo
 
 __all__ = [
+    "ChainReadTime",
     "ExportChainResult",
     "ExportReadTime",
     "ExportWalkFinding",
     "ExportWalkReport",
     "ExportWalkResult",
+    "ReadTimeSource",
     "UndatedEntry",
     "WalkBrokenAt",
 ]
@@ -107,17 +109,45 @@ class UndatedEntry:
         return {"chainKey": self.chain_key, "position": self.position}
 
 
+#: Where a page's read time came from. ``pages``: the page's own
+#: ``exportMetadata.exportDate``. ``option``: the caller's ``export_date``, for a
+#: page that states none. ``checkpoint_evidence``: on a schema-chain page that
+#: states neither, the latest ``chainMetadata.checkpointEvidence.evidenceReadAt``
+#: the pages state.
+ReadTimeSource = Literal["pages", "option", "checkpoint_evidence"]
+
+
+@dataclass(frozen=True)
+class ChainReadTime:
+    """One chain's read time, over the pages its rows were served on."""
+
+    chain_key: str
+    export_date: str | None
+    source: ReadTimeSource | Literal["mixed"] | None
+
+    def to_json(self) -> dict[str, Any]:
+        return {"chainKey": self.chain_key, "exportDate": self.export_date, "source": self.source}
+
+
 @dataclass
 class ExportReadTime:
-    """How batched entries with no inclusion proof were dated.
-    ``export_date``: the instant the walk's read was taken as, or None.
-    ``source``: ``option`` (the caller's ``export_date``) or ``pages`` (the
-    latest read time the pages state). ``undated``: batched entries with no
-    proof that failed BATCH_UNATTESTED because nothing dated the read;
-    ``detail`` says what resolves them."""
+    """How batched entries with no inclusion proof were dated. Each row is
+    judged against the read time of the page it was served on: the page's own
+    ``exportMetadata.exportDate``; for a page that states none (a Server
+    before 4.0.0), the caller's ``export_date``; on a schema-chain page that
+    states neither, the latest ``evidenceReadAt`` the pages state.
+
+    ``export_date``: the latest read time of any page, which anchors are
+    judged through; None when no page was dated. ``source``: where the pages'
+    read times came from, one :data:`ReadTimeSource`, ``mixed`` when pages
+    were dated from different ones, None when none was. ``chains``: the same,
+    for each chain, over the pages its rows were served on. ``undated``:
+    batched entries with no proof that failed BATCH_UNATTESTED because nothing
+    dated the page they were on; ``detail`` says what resolves them."""
 
     export_date: str | None
-    source: Literal["option", "pages"] | None
+    source: ReadTimeSource | Literal["mixed"] | None
+    chains: list[ChainReadTime] = field(default_factory=list[ChainReadTime])
     undated: list[UndatedEntry] = field(default_factory=list[UndatedEntry])
     detail: str | None = None
 
@@ -125,9 +155,84 @@ class ExportReadTime:
         return {
             "exportDate": self.export_date,
             "source": self.source,
+            "chains": [c.to_json() for c in self.chains],
             "undated": [u.to_json() for u in self.undated],
             "detail": self.detail,
         }
+
+
+@dataclass(frozen=True)
+class PageReadTime:
+    """One page's read time and where it came from; both None when nothing dates the page."""
+
+    export_date: str | None
+    source: ReadTimeSource | None
+
+
+_UNDATED_PAGE = PageReadTime(None, None)
+
+
+def page_read_times(
+    pages: Sequence[Mapping[str, Any]],
+    option: str | None,
+    notes: list[str],
+    fallback: PageReadTime | None = None,
+) -> list[PageReadTime]:
+    """Each page's read time: its own ``exportMetadata.exportDate``, else
+    ``option``, else ``fallback``. A page whose ``exportDate`` is present and
+    not an RFC 3339 instant states none, and ``notes`` says so."""
+    out: list[PageReadTime] = []
+    for i, page in enumerate(pages):
+        own: object = cast("Mapping[str, Any]", page["exportMetadata"]).get("exportDate")
+        if isinstance(own, str) and rfc3339_ms(own) is not None:
+            out.append(PageReadTime(own, "pages"))
+            continue
+        if own is not None:
+            notes.append(
+                f"Page {i + 1}'s exportMetadata.exportDate {js_json(own)} is not an RFC 3339 instant, so the page "
+                "was read as stating no read time."
+            )
+        if option is not None:
+            out.append(PageReadTime(option, "option"))
+        else:
+            out.append(fallback if fallback is not None else _UNDATED_PAGE)
+    return out
+
+
+@dataclass(frozen=True)
+class LatestReadTime:
+    export_date: str | None
+    source: ReadTimeSource | Literal["mixed"] | None
+    latest_source: ReadTimeSource | None
+
+
+def latest_read_time(times: Sequence[PageReadTime]) -> LatestReadTime:
+    """The latest of some page read times, and where the read times came from."""
+    latest: PageReadTime | None = None
+    sources: dict[ReadTimeSource, None] = {}
+    for t in times:
+        if t.export_date is None or t.source is None:
+            continue
+        sources[t.source] = None
+        if latest is None or (rfc3339_ms(t.export_date) or 0) > (rfc3339_ms(latest.export_date) or 0):
+            latest = t
+    source: ReadTimeSource | Literal["mixed"] | None = (
+        None if not sources else next(iter(sources)) if len(sources) == 1 else "mixed"
+    )
+    return LatestReadTime(
+        latest.export_date if latest is not None else None,
+        source,
+        latest.source if latest is not None else None,
+    )
+
+
+def read_times_note(option: str | None, times: Sequence[PageReadTime], notes: list[str]) -> None:
+    """Note an ``export_date`` the pages' own read times all took the place of."""
+    if option is not None and all(t.source == "pages" for t in times):
+        notes.append(
+            f"exportDate {option} was given, and every page states its own read time "
+            "(exportMetadata.exportDate): each page was read at its own."
+        )
 
 
 @dataclass
@@ -616,7 +721,8 @@ class WalkParts:
     findings: list[ExportWalkFinding]
     walk: ExportWalkReport
     export_date: str | None
-    read_source: Literal["option", "pages"] | None
+    read_source: ReadTimeSource | Literal["mixed"] | None
+    chain_read_times: list[ChainReadTime]
     anchors: WalkAnchorsReport
     unsigned_fields: list[str]
 
@@ -703,12 +809,13 @@ def walk_result(parts: WalkParts) -> ExportWalkResult:
         read_time=ExportReadTime(
             parts.export_date,
             parts.read_source,
+            parts.chain_read_times,
             undated,
             None
             if n == 0
-            else f"{n} batched {'entry carries' if n == 1 else 'entries carry'} no inclusion proof, and nothing "
-            "gave the time the pages were read, so each fails BATCH_UNATTESTED, as on an export that states no "
-            "read time. Give the time the last page was read as exportDate: an entry written within "
+            else f"{n} batched {'entry carries' if n == 1 else 'entries carry'} no inclusion proof on a page that "
+            "states no read time (exportMetadata.exportDate, which a Server from 4.0.0 writes on every page), and "
+            "none was given, so each fails BATCH_UNATTESTED, as on an export that states no read time. Give the time the last page was read as exportDate: an entry written within "
             f"{BATCH_PENDING_GRACE_SECONDS} seconds before it is read as waiting for its batch head, and one "
             "written earlier still fails.",
         ),

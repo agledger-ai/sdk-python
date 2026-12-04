@@ -444,7 +444,10 @@ class AnchorComparison:
     verdicts: list[AnchorVerdict] = field(default_factory=list[AnchorVerdict])
     counts: AnchorCounts = field(default_factory=AnchorCounts)
     #: The failures: each unaccounted disagreement (ANCHOR_CHAIN_CUT,
-    #: ANCHOR_CHAIN_REWRITTEN, ANCHOR_FORK), and CHAIN_UNSUPPORTED_ALGORITHM for
+    #: ANCHOR_CHAIN_REWRITTEN, ANCHOR_FORK), every ANCHOR_FORK before any cut or
+    #: rewrite (the failure order the conformance corpus states: an
+    #: acknowledgement that does not verify, which the caller reports first,
+    #: then a fork, then a cut or a rewrite), and CHAIN_UNSUPPORTED_ALGORITHM for
     #: each anchor or acknowledgement this host could not compute that the
     #: comparison needed.
     findings: list[AnchorFinding] = field(default_factory=list[AnchorFinding])
@@ -1078,6 +1081,11 @@ def compare_checkpoint_anchors(
         v.kind == "not_comparable" and v.reason == "unsupported_algorithm" for v in out.verdicts
     ):
         out.applicability = "applied"
+    # A fork is the first failure wherever it sits: whichever tip the chain
+    # holds, one of two signed documents disagrees with it, so a cut or a
+    # rewrite read from either document alone follows from the fork. The sort
+    # is stable, so each class keeps the order the documents were given in.
+    out.findings.sort(key=lambda f: 0 if f.code == "ANCHOR_FORK" else 1)
     return out
 
 

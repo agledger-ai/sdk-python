@@ -167,7 +167,12 @@ class ComplianceResource:
         (``batchId``, ``leafIndex``, ``treeSize``, ``auditPath``) when it was
         signed as a leaf of a batch rather than on its own.
         ``exportMetadata.batchHeads`` lists the signed batch heads those proofs
-        lead to.
+        lead to. ``exportMetadata.exportDate`` (Server 4.0.0) is when the
+        Server read the page (RFC 3339), taken after its entries and their
+        batch proofs: an entry served without ``batch`` had no signed head at
+        that instant, and :func:`agledger.verify.verify_bulk_export` judges it
+        against this time and the 300-second grace. With
+        ``format="ndjson"`` the metadata line carries it, and ``hasMore``.
         """
         return self._http.get("/v1/audit-vault/export", params=params)
 
@@ -189,7 +194,13 @@ class ComplianceResource:
         federation import the Server refused. ``serverWide=True`` exports the
         chain of registrations that have no owning org instead. Platform keys
         name ``orgId`` (or ``serverWide``); admin keys may omit it. Other params:
-        ``format`` (``json`` or ``ndjson``), ``cursor``, ``limit``."""
+        ``format`` (``json`` or ``ndjson``), ``cursor``, ``limit``.
+
+        ``exportMetadata.exportDate`` (Server 4.0.0) is when the Server read
+        the page (RFC 3339), as on :meth:`export_audit_vault`, and
+        ``exportMetadata.historySeals`` carries every history seal with this
+        chain's proof on a Server with classical key history. Verify a walk of
+        the pages with :func:`agledger.verify.verify_schema_chain_export`."""
         return self._http.get("/v1/audit-vault/schema-chain/export", params=params)
 
     def list_vault_checkpoints(
@@ -433,6 +444,7 @@ class AsyncComplianceResource:
         return self._http.paginate("/v1/audit-vault/export", params=params, max_pages=max_pages)
 
     async def export_schema_chain(self, **params: Any) -> dict[str, Any]:
+        """See the sync ``export_schema_chain`` docstring."""
         return await self._http.get("/v1/audit-vault/schema-chain/export", params=params)
 
     async def list_vault_checkpoints(

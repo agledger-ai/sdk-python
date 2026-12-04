@@ -213,7 +213,7 @@
        "evidence": {
         "source": "anchor_verify"
        },
-       "acknowledgedBy": "320606d2-76d9-45c2-9ced-8a760a628b0c",
+       "acknowledgedBy": "9e7a114d-4f19-48d4-af6e-96c8e4004fe3",
        "scittTreeSizes": [],
        "coveredFindings": [
         {
@@ -224,10 +224,10 @@
         }
        ]
       },
-      "payloadHash": "84a7962f9854208f88e78cf6bdf4859a3a2c6d943d01208a4ad9b58eddd86773",
+      "payloadHash": "1ab06e6fd9742aeaaa9038ec4d1d45e738e373accb114c318efa91c0080d92c5",
       "previousHash": null,
       "chainPosition": 1,
-      "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRJDU6AAEAAqMBUDIGBtJ22UXCnO2KdgpiiwwCaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQEC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMTozMy4wMDBabmFja25vd2xlZGdlZEJ5eCQzMjA2MDZkMi03NmQ5LTQ1YzItOWNlZC04YTc2MGE2MjhiMGNuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQDaJEpNnwDXFc+vMb3hRlpSdJjqv7QVBBJkTHlkBPKqH+VuS2IFMrTK4mP9NaZ6QQSklpG9tIBSQuUZlU6Ldews=",
+      "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRJDU6AAEAAqMBUJ56EU1PGUjUr26WyOQAT+MCaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQEC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMTozMy4wMDBabmFja25vd2xlZGdlZEJ5eCQ5ZTdhMTE0ZC00ZjE5LTQ4ZDQtYWY2ZS05NmM4ZTQwMDRmZTNuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQETHhtMiT1Oop3KgXR05r8+FIQuHV45Z3JarvIYy2peYTvP1ewrTWPBiWZRH7hza9Fq5srPWv5PjVfoFXPeb+gI=",
       "signingKeyId": "9caad36f3017de37",
       "coseSign1Decoded": true,
       "createdAt": "2026-12-03T08:11:33.120Z"
@@ -345,7 +345,7 @@
        "evidence": {
         "source": "anchor_verify"
        },
-       "acknowledgedBy": "a76591d6-5119-44ad-bfb5-b0293106d89b",
+       "acknowledgedBy": "a0ebe5f5-1814-4f63-9e7a-26fcc1228fdd",
        "scittTreeSizes": [],
        "coveredFindings": [
         {
@@ -356,10 +356,10 @@
         }
        ]
       },
-      "payloadHash": "d4d2d01e41892634fb41d614f7ebc8acb953333169639f01ddb89fe8d6df477c",
+      "payloadHash": "053b0f9fe200a4f31370854b2489565b789508ac5973416d36dc9bcb44a64838",
       "previousHash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
       "chainPosition": 2,
-      "coseSign1": "0oRY0qUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRJDU6AAEAAqMBUKdlkdZRGUStv7WwKTEG2JsCaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQICWCDNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3NzaBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMTozMy4wMDBabmFja25vd2xlZGdlZEJ5eCRhNzY1OTFkNi01MTE5LTQ0YWQtYmZiNS1iMDI5MzEwNmQ4OWJuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQPpPZ18zGl0PO9AtsOVM+04vILiAbTU6ZqQDhxxKiOMrRF1Ob+stgdN6wEg6y1RL5DUlbN3KEofyNgLXLDsfRQc=",
+      "coseSign1": "0oRY0qUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRJDU6AAEAAqMBUKDr5fUYFE9jnnom/MEij90CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQICWCDNzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3Nzc3NzaBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMTozMy4wMDBabmFja25vd2xlZGdlZEJ5eCRhMGViZTVmNS0xODE0LTRmNjMtOWU3YS0yNmZjYzEyMjhmZGRuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQPl35kIUTwxoR8uDyNmDdC1xiwhe2uJ6ygAU+vZ1jims/9bvYogyneGPnmA3CR5TgDo/pDZuUSkTK47b5iJ0awM=",
       "signingKeyId": "9caad36f3017de37",
       "coseSign1Decoded": true,
       "createdAt": "2026-12-03T08:11:33.120Z"
@@ -1156,6 +1156,509 @@
     "exportDate": "2026-12-04T18:00:00Z"
    }
   },
+  "bulk pending, pages read inside the grace": {
+   "kind": "bulk",
+   "walk": "bulk-json",
+   "form": "pages",
+   "edits": [
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      3,
+      "batch"
+     ]
+    },
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      4,
+      "batch"
+     ]
+    },
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      5,
+      "batch"
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      0,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      1,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      2,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      3,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      4,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      5,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      6,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      7,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    }
+   ],
+   "options": {
+    "trustAnchors": [
+     "sha256:ba8ba2698b35b095ba16be9d74fa6066544d107e0a1a58b4415feeff2ee73398"
+    ]
+   }
+  },
+  "bulk pending, pages read past the grace": {
+   "kind": "bulk",
+   "walk": "bulk-json",
+   "form": "pages",
+   "edits": [
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      3,
+      "batch"
+     ]
+    },
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      4,
+      "batch"
+     ]
+    },
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      5,
+      "batch"
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      0,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T18:00:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      1,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T18:00:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      2,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T18:00:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      3,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T18:00:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      4,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T18:00:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      5,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T18:00:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      6,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T18:00:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      7,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T18:00:00Z"
+    }
+   ],
+   "options": {
+    "trustAnchors": [
+     "sha256:ba8ba2698b35b095ba16be9d74fa6066544d107e0a1a58b4415feeff2ee73398"
+    ]
+   }
+  },
+  "bulk pending, pages and the option": {
+   "kind": "bulk",
+   "walk": "bulk-json",
+   "form": "pages",
+   "edits": [
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      3,
+      "batch"
+     ]
+    },
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      4,
+      "batch"
+     ]
+    },
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      5,
+      "batch"
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      0,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      1,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      2,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      3,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      4,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      5,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      6,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      7,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    }
+   ],
+   "options": {
+    "trustAnchors": [
+     "sha256:ba8ba2698b35b095ba16be9d74fa6066544d107e0a1a58b4415feeff2ee73398"
+    ],
+    "exportDate": "2026-12-04T18:00:00Z"
+   }
+  },
+  "bulk pending, some pages dated": {
+   "kind": "bulk",
+   "walk": "bulk-json",
+   "form": "pages",
+   "edits": [
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      3,
+      "batch"
+     ]
+    },
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      4,
+      "batch"
+     ]
+    },
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      5,
+      "batch"
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      0,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:00:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      1,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:00:00Z"
+    }
+   ],
+   "options": {
+    "trustAnchors": [
+     "sha256:ba8ba2698b35b095ba16be9d74fa6066544d107e0a1a58b4415feeff2ee73398"
+    ],
+    "exportDate": "2026-12-04T17:26:00Z"
+   }
+  },
+  "bulk pending, a page read time unreadable": {
+   "kind": "bulk",
+   "walk": "bulk-json",
+   "form": "pages",
+   "edits": [
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      3,
+      "batch"
+     ]
+    },
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      4,
+      "batch"
+     ]
+    },
+    {
+     "op": "delete",
+     "path": [
+      7,
+      "data",
+      5,
+      "batch"
+     ]
+    },
+    {
+     "op": "set",
+     "path": [
+      0,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      1,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      2,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      3,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      4,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      5,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      6,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:26:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      7,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "yesterday"
+    }
+   ],
+   "options": {
+    "trustAnchors": [
+     "sha256:ba8ba2698b35b095ba16be9d74fa6066544d107e0a1a58b4415feeff2ee73398"
+    ]
+   }
+  },
   "bulk empty": {
    "kind": "bulk",
    "walk": "bulk-json",
@@ -1880,6 +2383,158 @@
      "sha256:ba8ba2698b35b095ba16be9d74fa6066544d107e0a1a58b4415feeff2ee73398"
     ],
     "exportDate": "2026-12-04T17:30:00Z"
+   }
+  },
+  "schema pages dated": {
+   "kind": "schema-chain",
+   "walk": "schema-json",
+   "form": "pages",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      0,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:31:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      1,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:31:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      2,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:31:00Z"
+    }
+   ],
+   "options": {
+    "trustAnchors": [
+     "sha256:ba8ba2698b35b095ba16be9d74fa6066544d107e0a1a58b4415feeff2ee73398"
+    ]
+   }
+  },
+  "schema pages dated and the option": {
+   "kind": "schema-chain",
+   "walk": "schema-json",
+   "form": "pages",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      0,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:31:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      1,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:31:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      2,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:31:00Z"
+    }
+   ],
+   "options": {
+    "trustAnchors": [
+     "sha256:ba8ba2698b35b095ba16be9d74fa6066544d107e0a1a58b4415feeff2ee73398"
+    ],
+    "exportDate": "2026-12-04T17:30:00Z"
+   }
+  },
+  "schema one page dated": {
+   "kind": "schema-chain",
+   "walk": "schema-json",
+   "form": "pages",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      0,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:31:00Z"
+    }
+   ],
+   "options": {
+    "trustAnchors": [
+     "sha256:ba8ba2698b35b095ba16be9d74fa6066544d107e0a1a58b4415feeff2ee73398"
+    ]
+   }
+  },
+  "schema pages dated, anchors": {
+   "kind": "schema-chain",
+   "walk": "schema-json",
+   "form": "pages",
+   "edits": [
+    {
+     "op": "set",
+     "path": [
+      0,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:31:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      1,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:31:00Z"
+    },
+    {
+     "op": "set",
+     "path": [
+      2,
+      "exportMetadata",
+      "exportDate"
+     ],
+     "value": "2026-12-04T17:31:00Z"
+    }
+   ],
+   "options": {
+    "anchorDocuments": [
+     {
+      "source": "anchor-2.json",
+      "document": {
+       "version": 2,
+       "instanceId": "default",
+       "recordId": "611beb82-9c8f-4d75-9288-444f15ff73a3",
+       "chainPosition": 2,
+       "payloadHash": "132f5d622457955e95aba1ed2ff5ec8c5caef91d905f425f5ae62fe3f5e81836",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTMGGmsRI9s6AAEAAqMBUAAAAAAAAAAAAAAAAAAAAAACaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQIC9qBZATGkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggZoszj0givA5Ue9NLV83Gho51c8QLW7yQFEWvN2QAJz1pcHJlZGljYXRlo2Vjb3VudAJlcmFuZ2WiY2VuZAJlc3RhcnQBbmNoYWluX3RpcF9oYXNoeEdzaGEyNTY6MTMyZjVkNjIyNDU3OTU1ZTk1YWJhMWVkMmZmNWVjOGM1Y2FlZjkxZDkwNWY0MjVmNWFlNjJmZTNmNWU4MTgzNm1wcmVkaWNhdGVUeXBleDJodHRwczovL2FnbGVkZ2VyLmFpL3ByZWRpY2F0ZXMvdmF1bHQtY2hlY2twb2ludC92MVhAxcqRNyy8pD8Qn9+r8zuke2dFJTdYPtGlviRn8N7WJSZzf7XGCUZlJAJ7LQLZt1FTCbODXHtKpgMalFWcR7wVBA==",
+       "signingKeyId": "9caad36f3017de37",
+       "anchoredAt": "2026-12-03T08:10:05.000Z"
+      },
+      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/2.json"
+     }
+    ]
    }
   },
   "schema count held": {

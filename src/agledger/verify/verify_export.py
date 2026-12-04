@@ -837,6 +837,23 @@ class ChainReading:
     identity: Callable[[Sequence[Mapping[str, Any]]], tuple[str, BrokenAt | None]] | None = None
     anchors: ExportAnchorsWalkView | None = None
     listed_checkpoints: ListedCheckpointsReading | None = None
+    #: The read time of the page each entry was served on, by index into
+    #: ``entries`` (RFC 3339, or None where nothing dates that page). A batched
+    #: entry with no inclusion proof is judged against its own page's read
+    #: time, in place of ``exportMetadata.exportDate``.
+    entry_read_times: Sequence[str | None] | None = None
+
+
+def _batch_pending_since_of(read_at: object) -> str | None:
+    """The instant from which a batched entry with no proof, read at
+    ``read_at``, is still waiting for its head: ``read_at`` less
+    ``BATCH_PENDING_GRACE_SECONDS``. None when ``read_at`` is not an RFC 3339
+    instant, or when the grace would carry it before year 0000."""
+    cut_at = rfc3339_ms(read_at)
+    if cut_at is None:
+        return None
+    grace_start = cut_at - BATCH_PENDING_GRACE_SECONDS * 1000
+    return None if grace_start < _YEAR_ZERO_MS else _iso_of_ms(grace_start)
 
 
 _READINGS: dict[int, ChainReading] = {}
@@ -1261,10 +1278,17 @@ def _verify_export_run(
         else [],
         registry,
     )
-    cut_at = rfc3339_ms(meta.get("exportDate"))
-    # A date the grace would carry before year 0000 dates nothing.
-    grace_start = None if cut_at is None else cut_at - BATCH_PENDING_GRACE_SECONDS * 1000
-    batch_pending_since = None if grace_start is None or grace_start < _YEAR_ZERO_MS else _iso_of_ms(grace_start)
+    batch_pending_since = _batch_pending_since_of(meta.get("exportDate"))
+    # On a page walk each entry is judged against the read time of its own page.
+    entry_read_times = reading.entry_read_times if reading is not None else None
+    own_pending_since: dict[int, str | None] = (
+        {
+            id(e): _batch_pending_since_of(entry_read_times[i] if i < len(entry_read_times) else None)
+            for i, e in enumerate(entries)
+        }
+        if entry_read_times is not None
+        else {}
+    )
     batch_chain_key: object = meta["recordId"] if "recordId" in meta else _UNDEFINED
 
     # History seals: what an ML-DSA key signed over everything the classical
@@ -1338,7 +1362,9 @@ def _verify_export_run(
                 applied,
                 signed_before=signed_before,
                 batch_heads=batch_heads,
-                batch_pending_since=batch_pending_since,
+                batch_pending_since=own_pending_since.get(id(entry), batch_pending_since)
+                if entry_read_times is not None
+                else batch_pending_since,
                 batch_chain_key=batch_chain_key,
             )
         )

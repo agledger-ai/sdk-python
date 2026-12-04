@@ -243,6 +243,17 @@ def build() -> dict[str, Any]:
     case("bulk pending, no read time", "bulk-json", pinned, pending)
     case("bulk pending, read inside the grace", "bulk-json", {**pinned, "exportDate": "2026-12-04T17:26:00Z"}, pending)
     case("bulk pending, read past the grace", "bulk-json", {**pinned, "exportDate": "2026-12-04T18:00:00Z"}, pending)
+    def dated(at: str, pages: range = range(8)) -> list[dict[str, Any]]:
+        return [{"op": "set", "path": [i, "exportMetadata", "exportDate"], "value": at} for i in pages]
+
+    case("bulk pending, pages read inside the grace", "bulk-json", pinned, [*pending, *dated("2026-12-04T17:26:00Z")])
+    case("bulk pending, pages read past the grace", "bulk-json", pinned, [*pending, *dated("2026-12-04T18:00:00Z")])
+    case("bulk pending, pages and the option", "bulk-json", {**pinned, "exportDate": "2026-12-04T18:00:00Z"},
+         [*pending, *dated("2026-12-04T17:26:00Z")])
+    case("bulk pending, some pages dated", "bulk-json", {**pinned, "exportDate": "2026-12-04T17:26:00Z"},
+         [*pending, *dated("2026-12-04T17:00:00Z", range(2))])
+    case("bulk pending, a page read time unreadable", "bulk-json", pinned,
+         [*pending, *dated("2026-12-04T17:26:00Z", range(7)), *dated("yesterday", range(7, 8))])
     case("bulk empty", "bulk-json", pinned, [
         {"op": "slice", "start": 7, "end": 8},
         {"op": "set", "path": [0, "data"], "value": []},
@@ -290,6 +301,11 @@ def build() -> dict[str, Any]:
     s("schema whole, no pin")
     s("schema ndjson", pinned, walk="schema-ndjson", form="texts")
     s("schema read time given", {**pinned, "exportDate": "2026-12-04T17:30:00Z"})
+    schema_dated = [{"op": "set", "path": [i, "exportMetadata", "exportDate"], "value": "2026-12-04T17:31:00Z"} for i in range(3)]
+    s("schema pages dated", pinned, schema_dated)
+    s("schema pages dated and the option", {**pinned, "exportDate": "2026-12-04T17:30:00Z"}, schema_dated)
+    s("schema one page dated", pinned, schema_dated[:1])
+    s("schema pages dated, anchors", {"anchorDocuments": [doc(spec())]}, schema_dated)
     s("schema count held", {**pinned, "expectedEntryCount": 8})
     s("schema count short", {**pinned, "expectedEntryCount": 9})
     s("schema starts late", {**pinned, "expectedEntryCount": 8}, [{"op": "slice", "start": 1, "end": 3}])

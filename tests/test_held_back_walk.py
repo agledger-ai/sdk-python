@@ -184,3 +184,15 @@ async def test_async_twenty_one_held_back_pages_in_a_row_raise(monkeypatch: pyte
             async for _ in client.compliance.export_audit_vault_all():
                 pass
     assert raised.value.held_back_pages == 21
+
+
+@respx.mock
+def test_each_page_carries_the_instant_the_server_read_it() -> None:
+    """exportMetadata.exportDate (Server 4.0.0) comes back as served, on both exports."""
+    read_at = "2026-12-04T17:26:00.123Z"
+    page = {"data": [], "exportMetadata": {"exportDate": read_at}, "hasMore": False, "nextCursor": None}
+    respx.get(URL).mock(return_value=httpx.Response(200, json=page))
+    respx.get(f"{BASE}/v1/audit-vault/schema-chain/export").mock(return_value=httpx.Response(200, json=page))
+    client = AgledgerClient(api_key="k", base_url=BASE)
+    assert client.compliance.export_audit_vault()["exportMetadata"]["exportDate"] == read_at
+    assert client.compliance.export_schema_chain()["exportMetadata"]["exportDate"] == read_at

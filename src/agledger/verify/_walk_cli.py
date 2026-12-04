@@ -43,7 +43,7 @@ from agledger.verify.cli import (
     headline,
     load_supplied_keys,
 )
-from agledger.verify.export_pages import ExportChainResult
+from agledger.verify.export_pages import ExportChainResult, decode_cursor
 from agledger.verify.schema_chain_export import (
     VerifySchemaChainExportResult,
     verify_schema_chain_export,
@@ -68,6 +68,11 @@ class PageFile:
     text: str
     kind: WalkKind
     first: str | int | None
+    #: On a page with no entry, where its ``nextCursor`` resumes: the entry id
+    #: it resumes after (bulk) or the offset it resumes at (schema chain). A
+    #: held-back page can be empty and hand back the cursor it was sent, so it
+    #: sits right after the page that issued that cursor. None when it has none.
+    resume: str | int | float | None = None
 
 
 def _first_line(text: str) -> object:
@@ -128,7 +133,7 @@ def _read_page_file(path: str) -> PageFile | None:
             return None
         data = cast("dict[str, Any]", page).get("data")
         row = cast("list[Any]", data)[0] if isinstance(data, list) and data else None
-        return PageFile(path, text, kind, _first_of(kind, row))
+        return PageFile(path, text, kind, _first_of(kind, row), _resume_of(kind, cast("dict[str, Any]", page).get("nextCursor")))
     # NDJSON: a metadata line, then the entry lines.
     meta = whole if parsed else _first_line(text)
     if not isinstance(meta, dict):
@@ -146,7 +151,20 @@ def _read_page_file(path: str) -> PageFile | None:
             row = json.loads(entry_line)
         except ValueError:
             row = None
-    return PageFile(path, text, kind, _first_of(kind, row))
+    return PageFile(path, text, kind, _first_of(kind, row), _resume_of(kind, m.get("nextCursor")))
+
+
+def _resume_of(kind: WalkKind, cursor: object) -> str | int | float | None:
+    """Where a page's ``nextCursor`` resumes: the entry id after which (bulk)
+    or the offset at which (schema chain); None when it does not decode."""
+    value = decode_cursor(cursor)
+    if value is None:
+        return None
+    if kind == "bulk":
+        after: object = value.get("after_id")
+        return after.lower() if isinstance(after, str) else None
+    offset: object = value.get("offset")
+    return offset if isinstance(offset, (int, float)) and not isinstance(offset, bool) else None
 
 
 def _page_files_in(directory: str) -> list[str]:
@@ -200,15 +218,22 @@ def export_walk_files(targets: Sequence[str]) -> list[PageFile] | str | None:
 def _ordered(pages: list[PageFile]) -> list[PageFile] | str:
     """The pages in walk order, taken from what they hold, not from their
     names: the bulk export is served in entry-id order and the schema chain in
-    position order. A page with no entry sorts last."""
+    position order. A page with no entry sits where its ``nextCursor``
+    resumes, after the page that issued that cursor (a held-back page, empty,
+    hands back the cursor it was sent). A page with no entry and no cursor
+    sorts last."""
     if len({p.kind for p in pages}) > 1:
         return (
             "The files hold pages of both GET /v1/audit-vault/export and GET /v1/audit-vault/schema-chain/export. "
             "Verify each walk on its own."
         )
 
-    def key(p: PageFile) -> tuple[int, Any, str]:
-        return (1, 0, p.path) if p.first is None else (0, p.first, "")
+    def key(p: PageFile) -> tuple[int, Any, int, str]:
+        if p.first is not None:
+            return (0, p.first, 0, p.path)
+        if p.resume is not None:
+            return (0, p.resume, 1, p.path)
+        return (1, 0, 0, p.path)
 
     return sorted(pages, key=key)
 
@@ -249,7 +274,8 @@ def _load_checkpoint_pages(paths: Sequence[str]) -> list[Mapping[str, Any]] | st
 
 _EXPORT_DATE = (
     (re.compile(r"\bas exportDate\b"), "with --as-of"),
-    (re.compile(r"\bexportDate\b"), "--as-of"),
+    # The option is --as-of here; a page's own exportMetadata.exportDate keeps its name.
+    (re.compile(r"(?<![.\w])exportDate\b"), "--as-of"),
     (re.compile(r"\bexport_date\b"), "--as-of"),
 )
 
@@ -595,11 +621,12 @@ def _walk_anchor_lines(anchors: WalkAnchorsReport) -> list[str]:
     compared = c.agree + c.disagree + c.accounted
     nothing = "; none was compared with a chain, so this run holds nothing to the bucket" if compared == 0 else ""
     judged = (
-        "judged through: no read time given; an anchor at or below a chain's last entry held is judged, one "
-        "above it is listed (give --as-of to judge it)"
+        "judged through: no page states its read time and none was given; an anchor at or below a chain's "
+        "last entry held is judged, one above it is listed (give --as-of, the time the last page was read, to "
+        "judge it)"
         if anchors.judged_through_iat is None
         else f"judged through: iat {anchors.judged_through_iat} ({_iso_of_iat(anchors.judged_through_iat)}), from "
-        + ("--as-of" if anchors.judged_through_source == "exportDate" else "the checkpoint block")
+        + _judged_through_from(anchors.judged_through_source)
     )
     lines = [
         *_wrapped(
@@ -615,13 +642,27 @@ def _walk_anchor_lines(anchors: WalkAnchorsReport) -> list[str]:
     return lines
 
 
+def _judged_through_from(source: str | None) -> str:
+    if source == "pages":
+        return "the latest page's own read time (exportMetadata.exportDate), less one second"
+    if source == "exportDate":
+        return "--as-of, less one second"
+    return "the checkpoint block"
+
+
 def _read_time_summary(result: WalkResult) -> str:
     t = result.read_time
     if t.export_date is None:
-        return "none given (--as-of dates the read of the last page)"
-    if t.source == "option":
-        return f"{t.export_date}, given with --as-of"
-    return f"{t.export_date}, the latest checkpointEvidence.evidenceReadAt the pages state"
+        return "none: no page states its read time (exportMetadata.exportDate) and --as-of was not given"
+    if t.source == "pages":
+        source = "each page read at its own exportMetadata.exportDate"
+    elif t.source == "option":
+        source = "given with --as-of, for pages that state no read time"
+    elif t.source == "checkpoint_evidence":
+        source = "the latest checkpointEvidence.evidenceReadAt the pages state, for pages that state no read time"
+    else:
+        source = "pages that state their read time read at it, and the rest dated by --as-of or the checkpoint block"
+    return f"{t.export_date} (latest), {source}"
 
 
 def _server_statement(result: WalkResult) -> str:

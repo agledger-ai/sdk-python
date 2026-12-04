@@ -96,15 +96,20 @@ class WalkAnchorsReport:
     ``applicability``: ``skipped_no_input`` with no documents, ``applied``
     once one was compared, ``not_checked`` when none could be.
     ``judged_through_iat``: the latest signed iat judged on a chain read by
-    the walk's read time (``export_date`` less one second), or None when none
-    was given. A schema chain whose checkpoint block was applied is judged by
-    the block's own ``anchorsJudgedThroughIat``. ``verdicts``: every
+    the walk's read time (``read_time.export_date`` less one second), or None
+    when no page was dated. A schema chain whose checkpoint block was applied
+    is judged by the block's own ``anchorsJudgedThroughIat``.
+    ``judged_through_source``: where it came from: ``pages``, a page's own
+    ``exportMetadata.exportDate``; ``exportDate``, the caller's option;
+    ``checkpointEvidence``, the schema chain's checkpoint block (its
+    ``anchorsJudgedThroughIat``, or its ``evidenceReadAt`` on pages that state
+    no read time). ``verdicts``: every
     document's verdict, each with the chain it was compared with
     (``chain_key``, None for one no chain could be read from)."""
 
     applicability: CheckApplicability
     judged_through_iat: int | None
-    judged_through_source: Literal["exportDate", "checkpointEvidence"] | None
+    judged_through_source: Literal["pages", "exportDate", "checkpointEvidence"] | None
     acknowledgements: WalkAcknowledgements
     verdicts: list[AnchorVerdict] = field(default_factory=list[AnchorVerdict])
     counts: WalkAnchorCounts = field(default_factory=WalkAnchorCounts)
@@ -127,6 +132,17 @@ def judged_through_of(export_date: str | None) -> int | None:
         return None
     ms = rfc3339_ms(export_date)
     return None if ms is None else ms // 1000 - 1
+
+
+def judged_through_source_of(
+    source: Literal["pages", "option", "checkpoint_evidence"] | None,
+) -> Literal["pages", "exportDate", "checkpointEvidence"] | None:
+    """The ``judged_through_source`` a page read-time source gives."""
+    if source == "pages":
+        return "pages"
+    if source == "option":
+        return "exportDate"
+    return "checkpointEvidence" if source == "checkpoint_evidence" else None
 
 
 def read_walk_anchor_documents(fn: str, value: object) -> list[AnchorDocumentInput] | None:
@@ -272,7 +288,7 @@ def walk_anchors_report(
     *,
     given: bool,
     judged_through_iat: int | None,
-    judged_through_source: Literal["exportDate", "checkpointEvidence"] | None,
+    judged_through_source: Literal["pages", "exportDate", "checkpointEvidence"] | None,
     acknowledgements: WalkAcknowledgements,
     verdicts: list[AnchorVerdict],
 ) -> WalkAnchorsReport:

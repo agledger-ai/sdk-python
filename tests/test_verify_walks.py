@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import copy
 import hashlib
+from datetime import datetime
 from typing import Any
 
 import pytest
@@ -392,7 +393,12 @@ def test_every_batched_entry_that_carries_its_inclusion_proof_verifies() -> None
     assert sum(1 for row, _ in rows_of(pages) if "batch" in row) > 40
     r = verify_bulk_export(pages, **PINNED)
     assert r.verdict == "trusted"
-    assert r.read_time.to_json() == {"exportDate": None, "source": None, "undated": [], "detail": None}
+    t = r.read_time.to_json()
+    assert {k: t[k] for k in ("exportDate", "source", "undated", "detail")} == {
+        "exportDate": None, "source": None, "undated": [], "detail": None
+    }
+    assert sorted(c["chainKey"] for c in t["chains"]) == sorted(c.chain_key for c in r.chains)
+    assert {(c["exportDate"], c["source"]) for c in t["chains"]} == {(None, None)}
 
 
 def test_with_no_read_time_each_proofless_entry_fails_batch_unattested_and_says_what_resolves_it() -> None:
@@ -400,10 +406,10 @@ def test_with_no_read_time_each_proofless_entry_fails_batch_unattested_and_says_
     assert r.verdict == "failed"
     assert [(u.chain_key, u.position) for u in r.read_time.undated] == [(k, 1) for k in NEWEST]
     assert r.read_time.detail == (
-        "3 batched entries carry no inclusion proof, and nothing gave the time the pages were read, so each fails "
-        "BATCH_UNATTESTED, as on an export that states no read time. Give the time the last page was read as "
-        "exportDate: an entry written within 300 seconds before it is read as waiting for its batch head, and one "
-        "written earlier still fails."
+        "3 batched entries carry no inclusion proof on a page that states no read time (exportMetadata.exportDate, "
+        "which a Server from 4.0.0 writes on every page), and none was given, so each fails BATCH_UNATTESTED, as on "
+        "an export that states no read time. Give the time the last page was read as exportDate: an entry written "
+        "within 300 seconds before it is read as waiting for its batch head, and one written earlier still fails."
     )
     assert chain_of(r, NEWEST[0]).result.entries[0].code == "BATCH_UNATTESTED"
 
@@ -411,7 +417,8 @@ def test_with_no_read_time_each_proofless_entry_fails_batch_unattested_and_says_
 def test_with_a_read_time_inside_the_grace_they_wait_for_their_batch_head() -> None:
     r = verify_bulk_export(pending(), export_date="2026-12-04T17:26:00Z", **PINNED)
     assert r.valid is True
-    assert r.read_time.to_json() == {"exportDate": "2026-12-04T17:26:00Z", "source": "option", "undated": [], "detail": None}
+    assert (r.read_time.export_date, r.read_time.source, r.read_time.undated) == ("2026-12-04T17:26:00Z", "option", [])
+    assert {(c.export_date, c.source) for c in r.read_time.chains} == {("2026-12-04T17:26:00Z", "option")}
     for record_id in NEWEST:
         c = chain_of(r, record_id)
         assert [(e.position, e.valid, e.signature) for e in c.result.entries] == [(1, True, "pending")]
@@ -425,6 +432,54 @@ def test_with_a_read_time_past_the_grace_they_still_fail() -> None:
     assert r.verdict == "failed"
     assert r.broken_at is not None and r.broken_at.code == "BATCH_UNATTESTED"
     assert r.read_time.undated == []
+
+
+def dated(pages: list[dict[str, Any]], at: str) -> list[dict[str, Any]]:
+    """Every page stating the read time a Server from 4.0.0 writes on it."""
+    for page in pages:
+        page["exportMetadata"]["exportDate"] = at
+    return pages
+
+
+def test_each_page_s_own_read_time_judges_the_entries_on_it_with_no_option_given() -> None:
+    r = verify_bulk_export(dated(pending(), "2026-12-04T17:26:00Z"), **PINNED)
+    assert (r.valid, r.verdict) == (True, "unanchored")
+    assert (r.read_time.export_date, r.read_time.source, r.read_time.undated) == ("2026-12-04T17:26:00Z", "pages", [])
+    assert {(c.export_date, c.source) for c in r.read_time.chains} == {("2026-12-04T17:26:00Z", "pages")}
+    assert (r.anchors.judged_through_iat, r.anchors.judged_through_source) == (
+        int(datetime.fromisoformat("2026-12-04T17:26:00Z").timestamp()) - 1,
+        "pages",
+    )
+    assert r.walk.notes == []
+
+
+def test_a_page_read_past_the_grace_fails_its_proofless_entries_whatever_the_option_says() -> None:
+    pages = dated(pending(), "2026-12-04T18:00:00Z")
+    r = verify_bulk_export(pages, export_date="2026-12-04T17:26:00Z", **PINNED)
+    assert r.broken_at is not None and r.broken_at.code == "BATCH_UNATTESTED"
+    assert r.read_time.source == "pages"
+    assert r.walk.notes[-1] == (
+        "exportDate 2026-12-04T17:26:00Z was given, and every page states its own read time "
+        "(exportMetadata.exportDate): each page was read at its own."
+    )
+
+
+def test_the_option_dates_only_the_pages_that_state_no_read_time() -> None:
+    pages = pending()
+    pages[0]["exportMetadata"]["exportDate"] = "2026-12-04T17:00:00Z"
+    r = verify_bulk_export(pages, export_date="2026-12-04T17:26:00Z", **PINNED)
+    assert r.valid is True
+    assert (r.read_time.export_date, r.read_time.source) == ("2026-12-04T17:26:00Z", "mixed")
+
+
+def test_a_page_read_time_that_is_not_rfc_3339_is_read_as_stating_none() -> None:
+    pages = dated(pending(), "2026-12-04T17:26:00Z")
+    pages[-1]["exportMetadata"]["exportDate"] = "yesterday"
+    r = verify_bulk_export(pages, **PINNED)
+    assert (
+        f"Page {len(pages)}'s exportMetadata.exportDate \"yesterday\" is not an RFC 3339 instant, so the page was "
+        "read as stating no read time."
+    ) in r.walk.notes
 
 
 def test_a_read_time_that_is_not_rfc_3339_is_refused() -> None:
@@ -486,7 +541,7 @@ def test_a_whole_schema_walk_reads_trusted_held_to_the_first_page_s_count_and_ch
     assert (chain.result.checkpoint_evidence.position, chain.result.checkpoint_evidence.state) == (6, "verified")
     assert r.server_statement.to_json() == {"chainIntegrity": True, "chainIntegrityReason": None, "brokenAtPosition": None, "total": 8}
     assert r.read_time.export_date == schema_walk()[2]["chainMetadata"]["checkpointEvidence"]["evidenceReadAt"]
-    assert (r.read_time.source, r.read_time.undated) == ("pages", [])
+    assert (r.read_time.source, r.read_time.undated) == ("checkpoint_evidence", [])
 
 
 def test_a_schema_walk_reads_unanchored_with_no_pin_and_the_same_from_its_ndjson_page() -> None:

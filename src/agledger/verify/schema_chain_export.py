@@ -35,20 +35,25 @@ from agledger.verify.anchors import (
 )
 from agledger.verify.export_anchors import ExportAnchorsWalkView
 from agledger.verify.export_pages import (
+    ChainReadTime,
     ExportChainResult,
     ExportWalkFinding,
     ExportWalkInput,
     ExportWalkReport,
     ExportWalkResult,
+    PageReadTime,
     WalkParts,
     assert_export_date,
     cap_slice,
     decode_cursor,
     entry_of_row,
+    latest_read_time,
     merge_page_metadata,
+    page_read_times,
     position_of,
     position_range,
     read_pages,
+    read_times_note,
     walk_result,
 )
 from agledger.verify.key_statements import DistrustedKey, cbor_plain, rfc3339_ms
@@ -71,6 +76,7 @@ from agledger.verify.walk_anchors import (
     chain_not_held_verdict,
     group_anchor_documents,
     judged_through_of,
+    judged_through_source_of,
     read_checkpoint_pages,
     read_walk_anchor_documents,
     walk_anchors_report,
@@ -266,6 +272,7 @@ def verify_schema_chain_export(
 
     # The rows, each once, in walk order.
     rows: list[Mapping[str, Any]] = []
+    row_page: list[int] = []
     by_id: dict[str, tuple[Mapping[str, Any], int]] = {}
     by_position: dict[int, Mapping[str, Any]] = {}
     # The offset the walk's first page was read at: the position before its
@@ -315,6 +322,7 @@ def verify_schema_chain_export(
                     continue
                 by_position[pos] = row
             rows.append(row)
+            row_page.append(i)
 
         last = i == len(read) - 1
         next_cursor: object = page.get("nextCursor", _UNDEFINED)
@@ -388,7 +396,13 @@ def verify_schema_chain_export(
     for t in page_reads:
         if latest_read is None or cast("int", rfc3339_ms(t)) > cast("int", rfc3339_ms(latest_read)):
             latest_read = t
-    read_at = export_date if export_date is not None else latest_read
+    read_times = page_read_times(
+        read, export_date, notes, PageReadTime(latest_read, "checkpoint_evidence") if latest_read is not None else None
+    )
+    read_times_note(export_date, read_times, notes)
+    walk_read = latest_read_time(read_times)
+    read_at = walk_read.export_date
+    row_read_times = [read_times[n] for n in row_page]
 
     chain_options: dict[str, Any] = {
         "public_keys": public_keys,
@@ -406,8 +420,8 @@ def verify_schema_chain_export(
     walk_judged = judged_through_of(read_at)
     verdicts: list[AnchorVerdict] = [walk_verdict(v, None) for v in unreadable]
     judged_through_iat = walk_judged
-    judged_through_source: Literal["exportDate", "checkpointEvidence"] | None = (
-        None if walk_judged is None else "exportDate" if export_date is not None else "checkpointEvidence"
+    judged_through_source: Literal["pages", "exportDate", "checkpointEvidence"] | None = (
+        None if walk_judged is None else judged_through_source_of(walk_read.latest_source)
     )
     acknowledgements = WalkAcknowledgements(
         "none",
@@ -439,7 +453,6 @@ def verify_schema_chain_export(
         meta: dict[str, Any] = {
             **merged.meta,
             "recordId": checkpoint_key,
-            **({"exportDate": read_at} if read_at is not None else {}),
         }
         # The first page's block, taken whole: read before that page read the
         # whole chain, so the chain at the walk's start holds its position.
@@ -494,6 +507,7 @@ def verify_schema_chain_export(
         org_for_identity = stated_org_id
         reading = ChainReading(
             slice=ChainSlice(start, start_link if start > 1 else None, tip_open) if is_slice else None,
+            entry_read_times=[t.export_date for t in row_read_times],
             identity=lambda lst: _schema_chain_identity(checkpoint_key, org_for_identity, lst),
             anchors=ExportAnchorsWalkView(
                 judged_through_iat=walk_judged,
@@ -574,7 +588,12 @@ def verify_schema_chain_export(
             findings=findings,
             walk=ExportWalkReport(len(read), len(rows), complete, incomplete, notes),
             export_date=read_at,
-            read_source="option" if export_date is not None else "pages" if read_at is not None else None,
+            read_source=walk_read.source,
+            chain_read_times=[
+                ChainReadTime(c.chain_key, t.export_date, t.source)
+                for c in chains
+                for t in [latest_read_time(row_read_times)]
+            ],
             anchors=walk_anchors_report(
                 given=len(documents_given or []) > 0,
                 judged_through_iat=judged_through_iat,

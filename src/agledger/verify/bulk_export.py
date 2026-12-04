@@ -45,20 +45,25 @@ from agledger.verify.anchors import (
 )
 from agledger.verify.export_anchors import ExportAnchorsWalkView
 from agledger.verify.export_pages import (
+    ChainReadTime,
     ExportChainResult,
     ExportWalkFinding,
     ExportWalkInput,
     ExportWalkReport,
     ExportWalkResult,
+    PageReadTime,
     WalkParts,
     assert_export_date,
     cap_slice,
     decode_cursor,
     entry_of_row,
+    latest_read_time,
     merge_page_metadata,
+    page_read_times,
     position_of,
     position_range,
     read_pages,
+    read_times_note,
     walk_result,
 )
 from agledger.verify.history_seal import PLATFORM_OPS_CHAIN_KEY
@@ -80,6 +85,7 @@ from agledger.verify.walk_anchors import (
     chain_not_held_verdict,
     group_anchor_documents,
     judged_through_of,
+    judged_through_source_of,
     platform_ops_acknowledgements,
     read_checkpoint_pages,
     read_walk_anchor_documents,
@@ -268,6 +274,8 @@ def verify_bulk_export(
 
     # The rows, each once, by chain in the order the walk first reaches it.
     by_id: dict[str, tuple[Mapping[str, Any], int]] = {}
+    # The page each row kept was served on (0-based), for its read time.
+    row_page: dict[int, int] = {}
     groups: dict[str, dict[int | str, Mapping[str, Any]]] = {}
     last_id: str | None = None
     cursor_scope: tuple[int, str] | None = None
@@ -327,6 +335,7 @@ def verify_bulk_export(
                 )
                 continue
             group[at] = row
+            row_page[id(row)] = i
         if out_of_order:
             incomplete.append(
                 f"The entries through page {n} are not in the order the Server serves them (ascending entry id): "
@@ -388,6 +397,17 @@ def verify_bulk_export(
                     )
     complete = not incomplete
     entries = sum(len(g) for g in groups.values())
+    read_times = page_read_times(read, export_date, notes)
+    walk_read = latest_read_time(read_times)
+    read_times_note(export_date, read_times, notes)
+
+    def row_read_times(rows: Sequence[Mapping[str, Any]]) -> list[PageReadTime]:
+        out: list[PageReadTime] = []
+        for r in rows:
+            at = row_page.get(id(r))
+            out.append(read_times[at] if at is not None else PageReadTime(None, None))
+        return out
+
     query = _walk_query(read, groups)
     if query.filter is not None and query.filter.to is not None:
         up_to = query.filter.to
@@ -424,7 +444,6 @@ def verify_bulk_export(
         meta: dict[str, Any] = {
             **merged.meta,
             "recordId": first_record if first_record is not None else chain_key,
-            **({"exportDate": export_date} if export_date is not None else {}),
         }
         plans.append(
             _Plan(
@@ -450,7 +469,7 @@ def verify_bulk_export(
         )
 
     by_chain, unreadable = group_anchor_documents(documents_given)
-    judged_through_iat = judged_through_of(export_date)
+    judged_through_iat = judged_through_of(walk_read.export_date)
     chain_options: dict[str, Any] = {
         "public_keys": public_keys,
         "require_key_id": require_key_id,
@@ -468,6 +487,7 @@ def verify_bulk_export(
         held: list[ChainHeldTo] = [held_by_pages(plan.last)]
         reading = ChainReading(
             slice=plan.slice,
+            entry_read_times=[t.export_date for t in row_read_times(plan.rows)],
             identity=lambda lst: _record_chain_identity(plan.record_id, lst),
             anchors=ExportAnchorsWalkView(
                 judged_through_iat=judged_through_iat,
@@ -586,12 +606,19 @@ def verify_bulk_export(
             chains=chains,
             findings=findings,
             walk=ExportWalkReport(len(read), entries, complete, incomplete, notes),
-            export_date=export_date,
-            read_source="option" if export_date is not None else None,
+            export_date=walk_read.export_date,
+            read_source=walk_read.source,
+            chain_read_times=[
+                ChainReadTime(cast("str", plan.doc["exportMetadata"]["recordId"]), t.export_date, t.source)
+                for plan in plans
+                for t in [latest_read_time(row_read_times(plan.rows))]
+            ],
             anchors=walk_anchors_report(
                 given=len(documents_given or []) > 0,
                 judged_through_iat=judged_through_iat,
-                judged_through_source="exportDate" if judged_through_iat is not None else None,
+                judged_through_source=None
+                if judged_through_iat is None
+                else judged_through_source_of(walk_read.latest_source),
                 acknowledgements=ack_source,
                 verdicts=verdicts,
             ),
