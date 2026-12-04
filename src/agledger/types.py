@@ -2872,8 +2872,9 @@ class ConformanceResponse(BaseModel):
     ``recordLifecycle``, ``twoPhaseGate``, ``euAiActCompliance``,
     ``agentDrift``, ``oidcWorkloadIdentity``). Open-ended; read defensively.
 
-    Values are NOT all booleans. ``signingAlgorithms`` is a list of the COSE
-    algorithms this build can sign with, e.g. ``["Ed25519"]``. This was typed
+    Values are NOT all booleans. ``signingAlgorithms`` is a list of the
+    algorithms this Server signs with, e.g. ``["ML-DSA-87"]``, and
+    ``vaultSigningCadence`` is ``"per-entry"`` or ``"batched"``. This was typed
     ``dict[str, bool]``, which rejects every real response, and nothing caught it
     because no method returned this model."""
     contract_types: int | None = Field(None, alias="contractTypes")
