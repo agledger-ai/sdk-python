@@ -31,6 +31,7 @@ from typing import Any, cast
 
 import cbor2
 
+from agledger.verify._host_refusal import host_refused
 from agledger.verify.batch import (
     BATCH_HEAD_CTY,
     BATCH_LEAF_FORMAT,
@@ -53,6 +54,7 @@ from agledger.verify.verify_export import (
     KeyCache,
     _resolve_key_algorithm,  # pyright: ignore[reportPrivateUsage]
     _runtime_can_compute,  # pyright: ignore[reportPrivateUsage]
+    _runtime_refused_key,  # pyright: ignore[reportPrivateUsage]
     _unsupported_algorithm_clause,  # pyright: ignore[reportPrivateUsage]
     _verify_signature_bytes,  # pyright: ignore[reportPrivateUsage]
     distrust_accounts,
@@ -224,7 +226,11 @@ def judge_batch_head(head: BatchHeadInput | Mapping[str, Any], keys: KeyCache) -
             f"signed under an algorithm this host cannot compute, and "
             f"{_unsupported_algorithm_clause(signing_key_id, key.spki_base64)}",
         )
+    # A key whose bytes declare Ed25519 or ML-DSA and that this host refused to
+    # load is a host refusal, as it is for an entry's key, not a malformed key.
     algorithm = _resolve_key_algorithm(key.spki_base64)
+    if algorithm == "unparseable":
+        algorithm = _runtime_refused_key(key.spki_base64) or algorithm
     if not isinstance(algorithm, KeyAlgorithm):
         return with_key(
             "unsupported" if algorithm == "unrecognized" else "invalid",
@@ -240,7 +246,10 @@ def judge_batch_head(head: BatchHeadInput | Mapping[str, Any], keys: KeyCache) -
         )
     # Before the alg label: a key this build or host cannot compute is not
     # verified, and that is not tamper evidence, whatever label its head carries.
-    if not algorithm.verifiable or not _runtime_can_compute(algorithm):
+    # Inside the counterfactual rerun a check this host refused counts as
+    # verified (see agledger.verify._host_refusal); everything else still runs.
+    assumed = algorithm.verifiable and not _runtime_can_compute(algorithm) and host_refused(algorithm.name)
+    if not algorithm.verifiable or (not _runtime_can_compute(algorithm) and not assumed):
         return with_key(
             "unsupported",
             f"Batch head {head_id}'s key {signing_key_id} "
@@ -273,15 +282,20 @@ def judge_batch_head(head: BatchHeadInput | Mapping[str, Any], keys: KeyCache) -
                 if placed.detail is not None
                 else f"Batch head {head_id} was written outside key {signing_key_id}'s window.",
             )
-    public_key = keys.public_key(signing_key_id)
+    public_key = None if assumed else keys.public_key(signing_key_id)
     if (
         len(sign1.signature) == 0
         or all(b == 0 for b in sign1.signature)
-        or public_key is None
-        or _verify_signature_bytes(
-            public_key, algorithm, _sig_structure(sign1.protected_bstr, sign1.payload_bstr), sign1.signature
+        or (
+            not assumed
+            and (
+                public_key is None
+                or _verify_signature_bytes(
+                    public_key, algorithm, _sig_structure(sign1.protected_bstr, sign1.payload_bstr), sign1.signature
+                )
+                != "ok"
+            )
         )
-        != "ok"
     ):
         return with_key("invalid", f"Batch head {head_id}'s signature does not verify under key {signing_key_id}.")
     if accounted:

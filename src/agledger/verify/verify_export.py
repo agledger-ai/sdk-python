@@ -57,6 +57,12 @@ from typing import Any, Literal, cast
 from pydantic import BaseModel
 
 from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
+from agledger.verify._host_refusal import (
+    assuming,
+    holds_with_host_refusals_verified,
+    host_refused,
+    recording_host_refusals,
+)
 from agledger.verify.batch import (
     BATCH_PENDING_GRACE_SECONDS,
     BatchHeadRegistry,
@@ -538,6 +544,9 @@ class VerifyExportResult:
     verified_entries: int
     record_id: str
     entries: list[EntryVerificationResult] = field(default_factory=list[EntryVerificationResult])
+    #: The first failure. On a ``failed`` result, the first that is not a
+    #: signature check this host or build could not compute (those are summed
+    #: up in ``uncomputable``); where nothing else failed, the first of them.
     broken_at: BrokenAt | None = None
     signature_coverage: SignatureCoverage = field(default_factory=SignatureCoverage)
     key_provenance: KeyProvenance = field(default_factory=KeyProvenance)
@@ -620,15 +629,18 @@ class VerifyExportResult:
     #: :func:`~agledger.verify.pin_predates_detail` gives the sentence to show.
     pin_predates_successors: bool = False
     #: The signature checks that could not be computed on this host or by this
-    #: build (``CHAIN_UNSUPPORTED_ALGORITHM``, wherever it was reported), and
-    #: the algorithms of the export's keys behind them, each with its cause, on
-    #: any verdict; a ``build`` cause leaves the verdict ``failed``. Where the
-    #: verdict is ``unverifiable``,
-    #: :func:`~agledger.verify.unverifiable_detail` gives the sentence to show.
+    #: build (``CHAIN_UNSUPPORTED_ALGORITHM``, wherever it was reported, and
+    #: the key statements the walk could not check), and the algorithms of the
+    #: export's keys behind them, each with its cause, on any verdict. Where
+    #: the verdict is ``unverifiable``,
+    #: :func:`~agledger.verify.unverifiable_detail` gives the sentence to show;
+    #: where it is ``failed``, :func:`~agledger.verify.uncomputable_note` gives
+    #: the line to show beside ``broken_at``.
     #: Mirrors ``uncomputable`` in ``@agledger/verify-core``.
     uncomputable: Uncomputable = field(default_factory=lambda: Uncomputable())
-    #: Set when every failure is a signature this host refused to compute
-    #: (see :func:`~agledger.verify.key_statements.is_unverifiable`):
+    #: Set when the export would be valid had the signature checks this host
+    #: refused verified (see
+    #: :func:`~agledger.verify.key_statements.is_unverifiable`):
     #: the verdict is ``unverifiable`` and ``valid`` stays false.
     unverifiable: bool = False
 
@@ -641,8 +653,8 @@ class VerifyExportResult:
         that failed only because the pin reaches none of the export's keys
         (``pin_not_met``; ``valid`` stays false), as with an export checked
         against another Server's pin, and one whose pin predates the move to
-        ML-DSA (``pin_predates_successors``). A result whose only failures are
-        signatures this host refused to compute is ``unverifiable``
+        ML-DSA (``pin_predates_successors``). A result that would be valid had
+        the signature checks this host refused verified is ``unverifiable``
         (``valid`` false): nothing was found wrong, and nothing was verified."""
         if not self.valid and self.unverifiable:
             return "unverifiable"
@@ -792,6 +804,37 @@ def verify_export(
         signature-coverage discriminator, a key-provenance tally, the agent
         signatures present and verified, and the key-trust report.
     """
+    # The host refusals this run meets are recorded for it alone; the verdict
+    # reads them (see agledger.verify._host_refusal).
+    with recording_host_refusals():
+        return _verify_export_run(
+            export_data,
+            public_keys=public_keys,
+            require_key_id=require_key_id,
+            require_supplied_keys=require_supplied_keys,
+            agent_keys=agent_keys,
+            federation_keys=federation_keys,
+            trust_anchors=trust_anchors,
+            distrusted_keys=distrusted_keys,
+            allow_after_retirement=allow_after_retirement,
+            expected_entry_count=expected_entry_count,
+        )
+
+
+def _verify_export_run(
+    export_data: Mapping[str, Any] | BaseModel,
+    *,
+    public_keys: Mapping[str, str] | Sequence[Any] | None = None,
+    require_key_id: str | None = None,
+    require_supplied_keys: bool = False,
+    agent_keys: Sequence[Mapping[str, Any]] | None = None,
+    federation_keys: Mapping[str, str] | Sequence[Mapping[str, Any]] | None = None,
+    trust_anchors: str | Sequence[str] | None = None,
+    distrusted_keys: str | Sequence[str | DistrustedKey] | None = None,
+    allow_after_retirement: bool = False,
+    expected_entry_count: int | None = None,
+) -> VerifyExportResult:
+    """:func:`verify_export`, inside the scope that records its host refusals."""
     if isinstance(export_data, BaseModel):
         export_data = export_data.model_dump(by_alias=True)
 
@@ -1133,14 +1176,54 @@ def verify_export(
         failure_codes,
         [
             *(k.spki_base64 for _, k in registry.items()),
+            *(k.public_key for k in _trust_keys_of(meta, supplied)),
             *(agent_registry or {}).values(),
             *(k.public_key for keys in (federation_registry or {}).values() for k in keys),
         ],
+        trust.statements.unverifiable if trust is not None else 0,
     )
-    # The could-not-compute rule comes first, and the reruns behind the
-    # unanchored readings run only when it does not hold.
-    unverifiable = is_unverifiable(valid, failure_codes, uncomputable.algorithms)
-    not_met = not unverifiable and pin_not_met(valid, key_trust, passes_unpinned)
+
+    def passes_as_if_host_computed() -> bool:
+        return verify_export(
+            export_data,
+            public_keys=public_keys,
+            require_key_id=require_key_id,
+            require_supplied_keys=require_supplied_keys,
+            agent_keys=agent_keys,
+            federation_keys=federation_keys,
+            allow_after_retirement=allow_after_retirement,
+            trust_anchors=trust_anchors,
+            distrusted_keys=distrusted_keys,
+            expected_entry_count=expected_entry_count,
+        ).valid
+
+    # The could-not-compute rule comes first: unverifiable when the same input
+    # and options would be valid had exactly the checks this host refused
+    # verified (see agledger.verify._host_refusal). The reruns behind the
+    # unanchored readings run only when it does not hold, and never inside
+    # that rerun, which reads only ``valid``.
+    unverifiable = is_unverifiable(
+        valid, uncomputable, lambda: holds_with_host_refusals_verified(passes_as_if_host_computed)
+    )
+    not_met = not unverifiable and not assuming() and pin_not_met(valid, key_trust, passes_unpinned)
+    predates = (
+        not valid
+        and not unverifiable
+        and not not_met
+        and not assuming()
+        and pin_predates_successors(key_trust, passes_pinned_on)
+    )
+    if unverifiable:
+        uncomputable = _with_consequences(uncomputable, failure_codes)
+    # On a failed result the break named is the first one that is not a check
+    # this host or build could not compute; those are summed up in
+    # ``uncomputable``. Where nothing else failed, the first of them stands.
+    if not valid and not unverifiable and not not_met and not predates and broken_at is not None and (
+        broken_at.code == "CHAIN_UNSUPPORTED_ALGORITHM"
+    ):
+        broken_at = _first_refutation(
+            entry_results, key_trust, (id_finding, checkpoint_finding, count_finding, receipts_finding)
+        ) or broken_at
     return VerifyExportResult(
         valid=valid,
         total_entries=len(sorted_entries),
@@ -1162,12 +1245,32 @@ def verify_export(
         checkpoint_evidence=checkpoint_report,
         receipts=receipt_counts,
         pin_not_met=not_met,
-        pin_predates_successors=(
-            not valid and not unverifiable and not not_met and pin_predates_successors(key_trust, passes_pinned_on)
-        ),
+        pin_predates_successors=predates,
         uncomputable=uncomputable,
         unverifiable=unverifiable,
     )
+
+
+def _first_refutation(
+    entries: Sequence[EntryVerificationResult],
+    key_trust: KeyTrustReport,
+    others: Sequence[BrokenAt | None],
+) -> BrokenAt | None:
+    """The first failure that is not a signature check this host or build
+    could not compute: the first such entry, else the first such key-statement
+    finding (at position 0), else the first such export-level finding. None
+    when every failure is one of those. Mirrors verify-core
+    ``firstRefutation``."""
+    unsupported = "CHAIN_UNSUPPORTED_ALGORITHM"
+    entry = next((e for e in entries if not e.valid and e.code is not None and e.code != unsupported), None)
+    if entry is not None and entry.code is not None:
+        return BrokenAt(position=entry.position, code=entry.code, detail=entry.detail)
+    # A key-statement finding is never a could-not-compute: the walk leaves a
+    # statement it could not check undecided instead.
+    finding = next(iter(key_trust.findings), None)
+    if finding is not None:
+        return BrokenAt(position=0, code=finding.code, detail=finding.detail)
+    return next((f for f in others if f is not None and f.code != unsupported), None)
 
 
 def _binding_required_detail(
@@ -1433,7 +1536,22 @@ def _resolve_key_algorithm(
     ``"unrecognized"`` is a well-formed key of a type outside the table (RSA,
     X25519, an unregistered curve): surfaces as CHAIN_UNSUPPORTED_ALGORITHM,
     never as a forgery. ``"unparseable"`` means the bytes are not a public key.
+
+    Inside the counterfactual rerun (see agledger.verify._host_refusal), a key
+    this host refused to load resolves to the algorithm its bytes declare
+    (Ed25519 or ML-DSA, by OID). Never cached: the cache holds only what the
+    host itself answered. Mirrors verify-core ``resolveKeyAlgorithm``.
     """
+    resolved = _resolve_on_host(spki_base64)
+    if resolved == "unparseable" and assuming():
+        return _runtime_refused_key(spki_base64) or resolved
+    return resolved
+
+
+def _resolve_on_host(
+    spki_base64: str,
+) -> KeyAlgorithm | Literal["unparseable", "unrecognized"]:
+    """:func:`_resolve_key_algorithm` as this host answers it, cached."""
     cached = _KEY_ALG_CACHE.get(spki_base64)
     if cached is not None:
         return cached
@@ -1592,18 +1710,51 @@ def uncomputable_algorithms(public_keys: Iterable[str]) -> list[UncomputableAlgo
     return list(seen.values())
 
 
-def uncomputable_of(failure_codes: Sequence[str], public_keys: Iterable[str]) -> Uncomputable:
-    """A result's :class:`~agledger.verify.types.Uncomputable`: how many of its
-    failures are ``CHAIN_UNSUPPORTED_ALGORITHM``, and, when any are, the
-    algorithms of its keys behind them."""
-    count = sum(1 for c in failure_codes if c == "CHAIN_UNSUPPORTED_ALGORITHM")
+def uncomputable_of(
+    failure_codes: Sequence[str], public_keys: Iterable[str], unverifiable_statements: int = 0
+) -> Uncomputable:
+    """A result's :class:`~agledger.verify.types.Uncomputable`: how many
+    signature checks could not be computed (its ``CHAIN_UNSUPPORTED_ALGORITHM``
+    failures, and the key statements the walk could not check, which are not
+    failures of their own), and, when any were, the algorithms of its keys
+    behind them."""
+    count = sum(1 for c in failure_codes if c == "CHAIN_UNSUPPORTED_ALGORITHM") + unverifiable_statements
     return Uncomputable(count, uncomputable_algorithms(public_keys) if count else [])
+
+
+def _with_consequences(uncomputable: Uncomputable, failure_codes: Sequence[str]) -> Uncomputable:
+    """``uncomputable`` on an unverifiable result: the distinct other codes
+    are consequences of the checks this host refused."""
+    codes = list(dict.fromkeys(c for c in failure_codes if c != "CHAIN_UNSUPPORTED_ALGORITHM"))
+    return replace(uncomputable, consequences=codes)
 
 
 def _list_of(items: Sequence[str]) -> str:
     if len(items) <= 1:
         return "".join(items)
     return f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+def uncomputable_note(uncomputable: Uncomputable) -> str:
+    """The line a ``failed`` result shows for the signature checks it could
+    not compute, beside the failure it names: how many, under which
+    algorithms, and that they were not checked here. Empty when there were
+    none. A ``failed`` result has a real failure, so this line never says
+    nothing was found wrong. Mirrors verify-core ``uncomputableNote``."""
+    count, algorithms = uncomputable.count, uncomputable.algorithms
+    if count == 0:
+        return ""
+    names = [a.algorithm or "an algorithm this build does not recognize" for a in algorithms]
+    under = f" under {_list_of(names)}" if algorithms else ""
+    host = any(a.cause == "host" for a in algorithms)
+    build = any(a.cause == "build" for a in algorithms)
+    where = (
+        "on this host or by this verifier build" if host and build else "by this verifier build" if build else "on this host"
+    )
+    return (
+        f"Beside that, {count} signature check{'' if count == 1 else 's'}{under} could not be computed {where} "
+        "(CHAIN_UNSUPPORTED_ALGORITHM): not checked here, so neither verified nor refuted."
+    )
 
 
 def unverifiable_detail(uncomputable: Uncomputable) -> str:
@@ -1641,6 +1792,11 @@ def unverifiable_detail(uncomputable: Uncomputable) -> str:
     )
     if build:
         parts.append(f"This verifier build cannot compute {_list_of([name(a) for a in build])}.")
+    if uncomputable.consequences:
+        parts.append(
+            f"The other findings listed ({_list_of(uncomputable.consequences)}) follow from those checks: with "
+            "them verified, nothing fails. They are listed, and they are not evidence of tampering."
+        )
     parts.append(
         "Nothing was found wrong and nothing was verified: those signatures were never checked, so the chain is "
         "neither verified nor refuted. This is NOT tamper evidence, and it is not a pass."
@@ -2664,7 +2820,11 @@ def _judge_batched_entry(
             EntryVerificationResult(position=position, valid=False, code=code, detail=detail, signature=signature),
         )
 
+    # Nothing is computed under the entry's own key here (its head is), so a
+    # key this host refused to load is read as the algorithm its bytes declare.
     key_alg = _resolve_key_algorithm(key.spki_base64)
+    if key_alg == "unparseable":
+        key_alg = _runtime_refused_key(key.spki_base64) or key_alg
     if not isinstance(key_alg, KeyAlgorithm):
         if key_alg == "unrecognized":
             return failed(
@@ -3067,7 +3227,7 @@ def verify_agent_signature(
     if len(signature_bytes) != key_alg.signature_length:
         return "malformed"
     if not _runtime_can_compute(key_alg):
-        return "unsupported"
+        return "ok" if host_refused(key_alg.name) else "unsupported"
     message = f"{AGENT_SIGNATURE_CONTEXT}{match.group(1)}".encode()
     return "ok" if verify_spki_signature(spki_base64, message, signature_bytes) else "invalid"
 
@@ -3649,6 +3809,20 @@ def _extract_kid(protected_bstr: bytes) -> str | None:
     return bytes(kid).hex()
 
 
+def _assumed_verified(
+    key_alg: KeyAlgorithm, protected_bstr: bytes, signature: bytes
+) -> Literal["ok", "unsigned", "alg-mismatch"]:
+    """A host-refused COSE signature inside the counterfactual rerun: the
+    label and the unsigned sentinel are still read, and the signature itself
+    counts as verified."""
+    header_alg = _extract_header_alg(protected_bstr)
+    if header_alg is None or header_alg not in key_alg.cose_algs:
+        return "alg-mismatch"
+    if len(signature) == key_alg.signature_length and all(b == 0 for b in signature):
+        return "unsigned"
+    return "ok"
+
+
 CoseVerifyOutcome = Literal[
     "ok", "invalid", "unsigned", "decode-fail", "alg-mismatch", "unsupported-key-algorithm"
 ]
@@ -3685,9 +3859,14 @@ def _verify_cose_signature(
     # tampered key material still reads as tamper on every host, and both
     # verifiers agree on garbage bytes.
     if key_alg == "unparseable":
-        if _runtime_refused_key(key.spki_base64) is not None:
+        refused = _runtime_refused_key(key.spki_base64)
+        if refused is None:
+            return "invalid"
+        # Inside the counterfactual rerun a refused check counts as verified;
+        # the checks that need no computation still run.
+        if not host_refused(refused.name):
             return "unsupported-key-algorithm"
-        return "invalid"
+        return _assumed_verified(refused, protected_bstr, signature)
     if key_alg == "unrecognized":
         return "unsupported-key-algorithm"
 
@@ -3697,8 +3876,12 @@ def _verify_cose_signature(
     # Two independent reasons the signature cannot be checked: this build does
     # not implement the algorithm, or the host runtime refuses to compute it.
     # Both must read as "not verified", never "did not verify".
-    if not key_alg.verifiable or not _runtime_can_compute(key_alg):
+    if not key_alg.verifiable:
         return "unsupported-key-algorithm"
+    if not _runtime_can_compute(key_alg):
+        if not host_refused(key_alg.name):
+            return "unsupported-key-algorithm"
+        return _assumed_verified(key_alg, protected_bstr, signature)
 
     if len(signature) == key_alg.signature_length and all(b == 0 for b in signature):
         return "unsigned"

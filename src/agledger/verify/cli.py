@@ -21,7 +21,8 @@ Exit codes: 0 pass (trusted, or unanchored when no ``--trust-anchor`` was
 given or it anchored no signature), 1 verification failure, 2 usage / IO
 error, so a missing file or bad argument is never mistaken for a tamper
 finding, 3 not anchored to a ``--trust-anchor`` given, and 4 could not verify:
-every failure is a signature this host refused to compute. The flags, the refusals and their messages, the headlines and the
+nothing fails once the signatures this host refused to compute are set
+aside. The flags, the refusals and their messages, the headlines and the
 exit codes are ``@agledger/verify``'s; where a message quotes the JSON parser
 or the library's own ``TypeError``, that part is Python's. No network calls
 are made.
@@ -53,6 +54,7 @@ from agledger.verify.key_statements import (
 from agledger.verify.loader import DumpLoadError, load_dump
 from agledger.verify.types import (
     AccountedEntry,
+    Failure,
     Uncomputable,
     UnsealedKey,
     VerifyReport,
@@ -69,6 +71,7 @@ from agledger.verify.verify_export import (
     VerifyExportResult,
     audit_vault_export_kind,
     build_agent_key_registry,
+    uncomputable_note,
     unverifiable_detail,
     verify_export,
 )
@@ -81,9 +84,9 @@ _EXIT_USAGE = 2
 #: was given and the run did not anchor to it. Not tampering evidence, and not
 #: a pass: the pin the caller asked for was not met.
 _EXIT_NOT_ANCHORED = 3
-#: The input was read, and every failure is a signature under an algorithm
-#: this build supports and this host refused to compute: nothing was refuted
-#: and nothing was verified. Not tampering evidence, and not a pass.
+#: The input was read, and it would be valid had the signature checks this
+#: host refused, under algorithms this build supports, verified: nothing was
+#: refuted and nothing was verified. Not tampering evidence, and not a pass.
 _EXIT_UNVERIFIABLE = 4
 
 
@@ -429,16 +432,17 @@ Exit codes:
      and none is evidence of tampering: confirm the current pin with the
      operator and run again with it), or entries rest on an Ed25519, ES256 or
      ES384 key no history seal covers
-  4  COULD NOT VERIFY: the input was read, and this host refused to compute
-     some of its signatures; no entry was refuted (JSON verdict
-     "unverifiable"). Every failure is CHAIN_UNSUPPORTED_ALGORITHM under an
-     algorithm this verifier supports and this host refused, as this
-     verifier's own test of the host establishes: an Ed25519 signature on a
-     host whose OpenSSL FIPS provider is active, or an ML-DSA signature on a
-     cryptography build without ML-DSA. Nothing was found wrong and nothing
-     was verified: re-run on a host whose runtime computes the algorithm.
-     Anything else failing beside them is 1, and so is a key of a type this
-     verifier cannot compute, which the input alone asserts.
+  4  COULD NOT VERIFY: the input was read, this host refused to compute
+     some of its signatures, and it would be valid if the checks this host
+     refused had verified; no entry was refuted (JSON verdict
+     "unverifiable"). "Refused" is this verifier's own test of the host: an
+     Ed25519 signature on a host whose OpenSSL FIPS provider is active, or an
+     ML-DSA signature on a cryptography build without ML-DSA. Findings that follow
+     from those checks (a closure or an entry the walk could not reach past
+     them) are listed and marked so. Nothing was found wrong and nothing was
+     verified: re-run on a host whose runtime computes the algorithm. Anything
+     else failing is 1, and so is a check under a key of a type this verifier
+     cannot compute, which the input alone asserts.
 
 Codes 1, 2 and 4 mean different things. Treat only 1 as evidence of tampering.
 """
@@ -855,6 +859,27 @@ def _agent_signature_summary(
 #: What a stale-pin report says beside each finding that follows from the pin.
 _FROM_STALE_PIN = "follows from the old pin, as the headline says; not evidence of tampering"
 
+#: What an unverifiable report says beside the findings that follow from the
+#: checks this host refused.
+_FROM_REFUSED = "follows from the checks this host could not compute, as the headline says; not evidence of tampering"
+
+_UNSUPPORTED = "CHAIN_UNSUPPORTED_ALGORITHM"
+
+
+def _consequence_mark(verdict: str, stale_pin: bool) -> str | None:
+    """The mark a report puts beside a finding that is not one on its own, or
+    None: one that follows from a stale pin, or, on an ``unverifiable``
+    report, from the checks this host refused. As ``@agledger/verify`` marks
+    it."""
+    if stale_pin:
+        return _FROM_STALE_PIN
+    return _FROM_REFUSED if verdict == "unverifiable" else None
+
+
+def _marked(code: str, mark: str | None) -> str:
+    """`` (mark)`` beside a finding that is not a could-not-compute."""
+    return f" ({mark})" if mark is not None and code != _UNSUPPORTED else ""
+
 
 def _wrapped(text: str, indent: str, width: int = 96) -> list[str]:
     """Prose wrapped to the report's width, each line indented. As
@@ -902,15 +927,14 @@ def headline(
     nothing wrong but anchored nothing can never be read, or grepped, as a
     trusted PASS; a pin that anchored no signature says so in its own."""
     if verdict == "unverifiable":
-        where = (
-            "Each one is listed below as CHAIN_UNSUPPORTED_ALGORITHM."
-            if kind == "dump"
-            else 'The first is shown below under "broken at", as CHAIN_UNSUPPORTED_ALGORITHM, and the result '
-            "lists each one."
-        )
         return [
             f"[COULD NOT VERIFY] AGLedger offline verification ({kind})",
-            *_wrapped(f"{unverifiable_detail(uncomputable or Uncomputable())} {where}", "  "),
+            *_wrapped(
+                f"{unverifiable_detail(uncomputable or Uncomputable())} Each failure is listed below; the "
+                "could-not-compute ones read CHAIN_UNSUPPORTED_ALGORITHM, and any other is marked as following "
+                "from them.",
+                "  ",
+            ),
         ]
     if verdict == "trusted":
         return [
@@ -919,10 +943,13 @@ def headline(
             "  link to a --trust-anchor you gave.",
         ]
     if verdict == "failed":
+        note = uncomputable_note(uncomputable or Uncomputable())
         return [
             f"[FAIL] AGLedger offline verification ({kind})",
             "  Verification FAILED: the chain, the read log or the key statements do not hold up.",
-            "  Each finding is listed below.",
+            '  Each finding is listed below, and "broken at" names the first that is not a check this',
+            "  host could not compute.",
+            *(_wrapped(note, "  ") if note else []),
         ]
     if not valid and pin_predates and key_trust is not None:
         return [
@@ -988,7 +1015,7 @@ def _remedy(code: str, distrusted_from: str | None = None) -> str:
     return _flag_wording(text)
 
 
-def _key_trust_lines(key_trust: KeyTrustReport, stale_pin: bool = False) -> list[str]:
+def _key_trust_lines(key_trust: KeyTrustReport, mark: str | None = None) -> list[str]:
     """What the key-statement walk concluded, in the text report. A report with
     no anchor says in plain words that its pass is not a trusted verdict."""
     if key_trust.status == "no_anchor":
@@ -1010,10 +1037,10 @@ def _key_trust_lines(key_trust: KeyTrustReport, stale_pin: bool = False) -> list
             "(ML-DSA, from a pinned key; a classical pin does not reach it)"
         )
     for f in key_trust.findings:
-        if stale_pin:
-            # A consequence of the old pin: the remedy for a tampered registry
-            # does not apply.
-            lines.append(f"    [{f.code}] key {f.key_id or '-'}: {f.detail} ({_FROM_STALE_PIN})")
+        if mark is not None:
+            # A consequence of the old pin, or of a check this host refused:
+            # the remedy for a tampered registry does not apply.
+            lines.append(f"    [{f.code}] key {f.key_id or '-'}: {f.detail} ({mark})")
             continue
         lines.append(f"    [{f.code}] key {f.key_id or '-'}: {f.detail}")
         lines.append(f"      -> {_remedy(f.code, f.distrusted_from)}")
@@ -1036,6 +1063,32 @@ def _chain_name(a: AccountedEntry) -> str:
     return f"Chain schema:{a.org_id or '__platform__'}"
 
 
+def _failure_lines(failures: Sequence[Failure], mark: str | None) -> list[str]:
+    """A section's failures as the text report lists them: a finding that
+    follows from a stale pin or a refused check is marked so, without the
+    remedy for a tampered chain."""
+    lines: list[str] = []
+    for f in failures:
+        marked = _marked(f.code, mark)
+        lines.append(f"    [{f.code}] {f.message}{marked}")
+        if not marked:
+            lines.append(f"      -> {suggestion(f.code)}")
+    return lines
+
+
+def _dump_broken_at_line(broken: Failure, mark: str | None) -> str:
+    where = " ".join(
+        x
+        for x in (
+            broken.scope_id,
+            None if broken.position is None else f"pos {broken.position}",
+            None if broken.leaf_index is None else f"leaf {broken.leaf_index}",
+        )
+        if x is not None
+    )
+    return f"  broken at: [{broken.code}] {f'{where}: ' if where else ''}{broken.message}{_marked(broken.code, mark)}"
+
+
 def _format_dump_text(
     report: VerifyReport, keys_given: bool = False, federation_keys_given: bool = False
 ) -> str:
@@ -1049,14 +1102,19 @@ def _format_dump_text(
             report.pin_predates_successors,
             report.uncomputable,
         ),
-        "",
     ]
     stale = report.pin_predates_successors
+    mark = _consequence_mark(report.verdict, stale)
+    # Counts already say each follows from a stale pin; then the lines do not.
+    list_mark = None if stale else mark
+    if report.broken_at is not None:
+        lines.append(_dump_broken_at_line(report.broken_at, mark))
+    lines.append("")
 
     def from_stale_pin(count: int) -> str:
         return f" (each {_FROM_STALE_PIN})" if stale and count > 0 else ""
 
-    lines.extend(_key_trust_lines(report.key_trust, stale))
+    lines.extend(_key_trust_lines(report.key_trust, mark))
     lines.append("")
     lines.append("audit_vault chain")
     lines.append(f"  records     : {report.vault.record_count}")
@@ -1089,9 +1147,7 @@ def _format_dump_text(
         lines.append(f"  history seal: {seal_line}")
     lines.extend(_unsealed_key_line(k, "    ", "dump") for k in v.unsealed_keys)
     lines.append(f"  failures    : {len(report.vault.failures)}{from_stale_pin(len(report.vault.failures))}")
-    for f in report.vault.failures:
-        lines.append(f"    [{f.code}] {f.message}")
-        lines.append(f"      -> {suggestion(f.code)}")
+    lines.extend(_failure_lines(report.vault.failures, list_mark))
     if report.vault.accounted:
         # Signed by a key the operator distrusts, before a key the walk trusts
         # retired it: the distrust entry accounts for them. Not verified, and
@@ -1128,9 +1184,7 @@ def _format_dump_text(
         f"  failures         : {len(report.org_admin_reads.failures)}"
         f"{from_stale_pin(len(report.org_admin_reads.failures))}"
     )
-    for f in report.org_admin_reads.failures:
-        lines.append(f"    [{f.code}] {f.message}")
-        lines.append(f"      -> {suggestion(f.code)}")
+    lines.extend(_failure_lines(report.org_admin_reads.failures, list_mark))
     if report.org_admin_reads.accounted:
         lines.append(
             f"  accounted for    : {len(report.org_admin_reads.accounted)} (signed by a distrusted key before its "
@@ -1251,7 +1305,8 @@ def _format_export_text(
     prov = result.key_provenance
     lines.append(f"  key provenance    : supplied={prov.supplied} embedded={prov.embedded}")
     stale = result.pin_predates_successors
-    lines.extend(_key_trust_lines(result.key_trust, stale))
+    mark = _consequence_mark(result.verdict, stale)
+    lines.extend(_key_trust_lines(result.key_trust, mark))
     lines.append(
         "  agent signatures  : "
         f"{_agent_signature_summary(result.agent_signatures, result.agent_signature_check, keys_given, run_failed=not result.valid)}"
@@ -1277,7 +1332,7 @@ def _format_export_text(
     if result.broken_at is not None:
         lines.append(
             f"  broken at pos {result.broken_at.position}: [{result.broken_at.code}] "
-            f"{result.broken_at.detail or ''}{f' ({_FROM_STALE_PIN})' if stale else ''}"
+            f"{result.broken_at.detail or ''}{_marked(result.broken_at.code, mark)}"
         )
         # A key-registry finding is reported at position 0; it keeps its own wording.
         from_listing = next(
@@ -1290,7 +1345,7 @@ def _format_export_text(
             ),
             None,
         )
-        if not stale:
+        if not _marked(result.broken_at.code, mark):
             lines.append(f"      -> {_remedy(result.broken_at.code, from_listing)}")
     # A PASS must not be read as vouching for unsigned display projections
     # (e.g. actorDisplayName). The attribution the export's guide points at

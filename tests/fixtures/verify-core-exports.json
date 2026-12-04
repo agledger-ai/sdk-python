@@ -1,5 +1,5 @@
 {
- "verifyCore": "3.0.0 @ 72ca57ff",
+ "verifyCore": "3.0.0 @ d58d6bb0",
  "runs": {
   "export/valid.json|keysFile": {
    "file": "export/valid.json",
@@ -91,7 +91,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -203,7 +204,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -319,7 +321,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -433,7 +436,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -549,7 +553,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -663,7 +668,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -779,7 +785,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -893,7 +900,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -1009,7 +1017,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -1123,7 +1132,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -1239,7 +1249,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -1353,7 +1364,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -1469,7 +1481,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -1583,7 +1596,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -1699,7 +1713,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -1813,7 +1828,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -1929,7 +1945,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -2043,7 +2060,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -2161,7 +2179,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -2277,7 +2296,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -2393,7 +2413,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -2507,7 +2528,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -2605,7 +2627,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -2701,7 +2724,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -2795,7 +2819,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -2891,7 +2916,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -2981,7 +3007,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -3073,7 +3100,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -3192,7 +3220,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -3309,7 +3338,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -3421,7 +3451,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -3535,7 +3566,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -3656,7 +3688,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -3773,7 +3806,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -3891,7 +3925,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -4005,7 +4040,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -4125,7 +4161,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -4241,7 +4278,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -4359,7 +4397,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -4475,7 +4514,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -4582,7 +4622,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -4687,7 +4728,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -4801,7 +4843,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -4913,7 +4956,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -5031,7 +5075,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -5147,7 +5192,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -5265,7 +5311,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -5381,7 +5428,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -5482,7 +5530,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -5581,7 +5630,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -5686,7 +5736,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -5789,7 +5840,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -5893,7 +5945,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -5995,7 +6048,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -6095,7 +6149,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -6193,7 +6248,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -6298,7 +6354,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -6401,7 +6458,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -6502,7 +6560,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -6601,7 +6660,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -6706,7 +6766,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -6809,7 +6870,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -6910,7 +6972,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -7009,7 +7072,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -7114,7 +7178,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -7217,7 +7282,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -7317,7 +7383,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -7415,7 +7482,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -7519,7 +7587,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -7621,7 +7690,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -7735,7 +7805,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -7845,7 +7916,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -7957,7 +8029,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -8075,7 +8148,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -8191,7 +8265,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -8300,7 +8375,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -8407,7 +8483,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -8548,7 +8625,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -8694,7 +8772,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -8859,7 +8938,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -8968,7 +9048,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -9085,7 +9166,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -9200,7 +9282,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -9316,7 +9399,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -9440,7 +9524,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -9553,7 +9638,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -9706,7 +9792,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -9859,7 +9946,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -10012,7 +10100,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -10165,7 +10254,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -10329,7 +10419,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -10464,7 +10555,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -10589,7 +10681,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -10718,7 +10811,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -10847,7 +10941,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -10976,7 +11071,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -11105,7 +11201,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -11234,7 +11331,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -11354,7 +11452,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -11476,7 +11575,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -11598,7 +11698,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -11716,7 +11817,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -11838,7 +11940,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -11960,7 +12063,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -12065,7 +12169,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -12174,7 +12279,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -12280,7 +12386,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -12389,7 +12496,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -12582,7 +12690,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -12775,7 +12884,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -12968,7 +13078,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -13161,7 +13272,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -13354,7 +13466,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -13545,7 +13658,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -13666,7 +13780,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -13779,7 +13894,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -13888,7 +14004,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -13999,7 +14116,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -14108,7 +14226,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -14212,7 +14331,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -14314,7 +14434,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -14425,7 +14546,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -14534,7 +14656,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -14645,7 +14768,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -14754,7 +14878,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -14865,7 +14990,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -14974,7 +15100,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -15085,7 +15212,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -15194,7 +15322,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -15305,7 +15434,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -15414,7 +15544,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -15525,7 +15656,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -15634,7 +15766,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -15741,7 +15874,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -15846,7 +15980,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "trusted",
     "keyTrust": {
@@ -15961,7 +16096,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -16072,7 +16208,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -16179,7 +16316,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {
@@ -16290,7 +16428,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -16401,7 +16540,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -16512,7 +16652,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "failed",
     "keyTrust": {
@@ -16619,7 +16760,8 @@
     },
     "uncomputable": {
      "count": 0,
-     "algorithms": []
+     "algorithms": [],
+     "consequences": []
     },
     "verdict": "unanchored",
     "keyTrust": {

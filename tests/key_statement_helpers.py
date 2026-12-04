@@ -329,26 +329,46 @@ def under_admitted_key() -> tuple[dict[str, Any], str, TestKey]:
     return exp, f"sha256:{g.digest}", k
 
 
-def ed25519_history_es384_successor() -> tuple[dict[str, Any], str, TestKey, TestKey]:
+def ed25519_history_es384_successor(
+    *, retired_at: str | None = None, entries_under: Literal["Ed25519", "ES384"] = "Ed25519"
+) -> tuple[dict[str, Any], str, TestKey, TestKey]:
     """The shape a Server that took the FIPS route writes: an Ed25519 vault key
     with its genesis, handed over to an ES384 key in a succession both signed,
-    and the export's entries signed under the Ed25519 key. Pin the returned
-    anchor (the ES384 key): a host that computes Ed25519 reads it trusted.
-    Returns (export, pin, ed25519, es384)."""
+    and the export's entries signed under the Ed25519 key (or under the ES384
+    key, with ``entries_under``). With ``retired_at`` the ES384 key retires the
+    Ed25519 key in a closure it signs. Pin the returned anchor (the ES384 key):
+    a host that computes Ed25519 reads it trusted. Returns (export, pin,
+    ed25519, es384)."""
     ed25519, es384 = make_key("Ed25519"), make_key("ES384")
     genesis = statement("genesis", ed25519, signers=[ed25519], activated_at=T0)
     succ = statement("succession", es384, endorser=ed25519, signers=[ed25519, es384], activated_at=T1)
-    exp = resigned_under(ed25519)
+    closure = (
+        None
+        if retired_at is None
+        else statement(
+            "closure",
+            ed25519,
+            endorser=es384,
+            signers=[es384],
+            activated_at=T0,
+            retired_at=retired_at,
+            created_at=retired_at,
+        )
+    )
+    exp = resigned_under(es384 if entries_under == "ES384" else ed25519)
     m = exp["exportMetadata"]
     m.pop("checkpointEvidence", None)
     m["signingPublicKeys"] = {ed25519.kid: ed25519.public_key, es384.kid: es384.public_key}
     m["signingKeyWindows"] = {
-        ed25519.kid: {"activatedAt": ms(T0), "retiredAt": None},
+        ed25519.kid: {"activatedAt": ms(T0), "retiredAt": None if retired_at is None else ms(retired_at)},
         es384.kid: {"activatedAt": ms(T1), "retiredAt": None},
     }
     m["anchoredFrom"] = f"sha256:{es384.digest}"
     m["signingKeyStatements"] = {
-        ed25519.kid: [pub(genesis, "2026-09-01T00:00:00.000100Z")],
+        ed25519.kid: [
+            pub(genesis, "2026-09-01T00:00:00.000100Z"),
+            *([] if closure is None or retired_at is None else [pub(closure, f"{retired_at[:23]}100Z")]),
+        ],
         es384.kid: [pub(succ, "2026-09-02T00:00:00.000100Z")],
     }
     return exp, f"sha256:{es384.digest}", ed25519, es384

@@ -46,6 +46,11 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
+from agledger.verify._host_refusal import (
+    assuming,
+    holds_with_host_refusals_verified,
+    recording_host_refusals,
+)
 from agledger.verify.dump_batches import DumpBatches, batch_chain_key
 from agledger.verify.dump_history_seals import DumpHistorySeals, seal_standing
 from agledger.verify.failures import FailureCode
@@ -102,6 +107,7 @@ from agledger.verify.verify_export import (
     EntryVerificationResult,
     KeyCache,
     RegisteredKey,
+    _with_consequences,  # pyright: ignore[reportPrivateUsage]
     agent_jwk_thumbprint,
     agent_jwk_to_spki,
     apply_key_trust,
@@ -1795,6 +1801,29 @@ def verify_dump(
     stored from the instant on (with none, from the retirement a trusted key
     signed for it) counts for nothing in the walk. Requires ``trust_anchors``.
     """
+    # The host refusals this run meets are recorded for it alone; the verdict
+    # reads them (see agledger.verify._host_refusal).
+    with recording_host_refusals():
+        return _verify_dump_run(
+            dump,
+            agent_keys=agent_keys,
+            federation_keys=federation_keys,
+            allow_after_retirement=allow_after_retirement,
+            trust_anchors=trust_anchors,
+            distrusted_keys=distrusted_keys,
+        )
+
+
+def _verify_dump_run(
+    dump: Dump,
+    *,
+    agent_keys: Sequence[Mapping[str, Any]] | None = None,
+    federation_keys: Mapping[str, str] | Sequence[Mapping[str, Any]] | None = None,
+    trust_anchors: str | Sequence[str] | None = None,
+    distrusted_keys: str | Sequence[str | DistrustedKey] | None = None,
+    allow_after_retirement: bool = False,
+) -> VerifyReport:
+    """:func:`verify_dump`, inside the scope that records its host refusals."""
     # Build the signing-key registry once and share it across both passes; they
     # draw from the same keys and the same walk, so this also shares the lazy
     # key-DER cache.
@@ -1841,9 +1870,9 @@ def verify_dump(
     # pin predates the move to ML-DSA and that passes with the keys it handed
     # over to pinned as well (see pin_predates_successors). ``ok`` stays false.
     #
-    # Before both, a dump whose every failure is a signature this host refused
-    # to compute is unverifiable (see is_unverifiable), and the reruns behind
-    # the unanchored readings do not run.
+    # Before both, a dump that would pass had exactly the checks this host
+    # refused verified is unverifiable (see agledger.verify._host_refusal), and
+    # the reruns behind the unanchored readings do not run.
     failure_codes = [
         *(f.code for f in key_trust.findings),
         *(f.code for f in vault.failures),
@@ -1852,12 +1881,32 @@ def verify_dump(
     # The vault's keys first, then the agent and federation keys signatures
     # were held to, the cert keys taken from the chain among them.
     uncomputable = uncomputable_of(
-        failure_codes, [*(k.spki_base64 for _, k in keys.items()), *vault.agent_and_federation_keys]
+        failure_codes,
+        [*(k.spki_base64 for _, k in keys.items()), *vault.agent_and_federation_keys],
+        trust.statements.unverifiable if trust is not None else 0,
     )
-    unverifiable = is_unverifiable(not failed, failure_codes, uncomputable.algorithms)
-    not_met = failed and not unverifiable and pin_not_met(not failed, key_trust, passes_unpinned)
+    def passes_as_if_host_computed() -> bool:
+        return verify_dump(
+            dump,
+            agent_keys=agent_keys,
+            federation_keys=federation_keys,
+            allow_after_retirement=allow_after_retirement,
+            trust_anchors=trust_anchors,
+            distrusted_keys=distrusted_keys,
+        ).ok
+
+    unverifiable = is_unverifiable(
+        not failed, uncomputable, lambda: holds_with_host_refusals_verified(passes_as_if_host_computed)
+    )
+    if unverifiable:
+        uncomputable = _with_consequences(uncomputable, failure_codes)
+    not_met = failed and not unverifiable and not assuming() and pin_not_met(not failed, key_trust, passes_unpinned)
     predates = (
-        failed and not unverifiable and not not_met and pin_predates_successors(key_trust, passes_pinned_on)
+        failed
+        and not unverifiable
+        and not not_met
+        and not assuming()
+        and pin_predates_successors(key_trust, passes_pinned_on)
     )
     verdict: Verdict = (
         ("unverifiable" if unverifiable else "unanchored" if not_met or predates else "failed")
@@ -1867,6 +1916,30 @@ def verify_dump(
         # unsealed_keys through an entry or a checkpoint it signed.
         else sealed_verdict("trusted" if key_trust.status == "walked" else "unanchored", len(vault.unsealed_keys))
     )
+    # Key-statement findings are never could-not-compute: a statement this host
+    # refused is unverifiable, not a finding.
+    first_finding = (
+        None
+        if not key_trust.findings
+        else Failure(
+            code=key_trust.findings[0].code,
+            message=key_trust.findings[0].detail,
+            signing_key_id=key_trust.findings[0].key_id,
+        )
+    )
+    broken_at = (
+        None
+        if not failed
+        else (
+            vault.first_refutation
+            or org_admin_reads.first_refutation
+            or first_finding
+            or vault.first_failure
+            or org_admin_reads.first_failure
+        )
+        if verdict == "failed"
+        else vault.first_failure or org_admin_reads.first_failure or first_finding
+    )
     return VerifyReport(
         ok=not failed,
         vault=vault,
@@ -1875,6 +1948,7 @@ def verify_dump(
         key_trust=key_trust,
         pin_predates_successors=predates,
         uncomputable=uncomputable,
+        broken_at=broken_at,
     )
 
 

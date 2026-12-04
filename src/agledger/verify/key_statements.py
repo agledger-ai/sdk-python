@@ -59,13 +59,14 @@ import binascii
 import hashlib
 import io
 import re
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from functools import cmp_to_key
 from typing import Any, Literal, Protocol, cast
 
-from agledger._runtime_crypto import runtime_can_compute
+from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
+from agledger.verify._host_refusal import host_refused
 from agledger.verify.cbor_strict import check_strict
 
 try:
@@ -559,10 +560,10 @@ def settle_key_trust(report: KeyTrustReport, anchored_signatures: int) -> KeyTru
 #: - ``unanchored``: valid but resting on nothing pinned, or not valid only
 #:   because the pin was not met or predates the move to ML-DSA (see
 #:   :func:`pin_not_met` and :func:`pin_predates_successors`).
-#: - ``unverifiable``: not valid, and every failure is a signature this host
-#:   refused to compute (``CHAIN_UNSUPPORTED_ALGORITHM`` under an algorithm this
-#:   build supports): nothing was found wrong and nothing was verified (see
-#:   :func:`unverifiable_verdict`).
+#: - ``unverifiable``: not valid, and would be valid if the signature checks
+#:   this host refused, under algorithms this build supports, had verified:
+#:   nothing was found wrong and nothing was verified (see
+#:   :func:`is_unverifiable`).
 #: - ``failed``: anything else that is not valid, including a signature under
 #:   an algorithm this build cannot compute.
 #:
@@ -571,56 +572,67 @@ Verdict = Literal["trusted", "unanchored", "unverifiable", "failed"]
 
 
 class _UncomputableCause(Protocol):
-    """What :func:`is_unverifiable` reads of an uncomputable algorithm."""
-
     @property
     def cause(self) -> str: ...
 
 
+class _UncomputableSummary(Protocol):
+    """What :func:`is_unverifiable` reads of a result's ``uncomputable``."""
+
+    @property
+    def count(self) -> int: ...
+
+    @property
+    def algorithms(self) -> Sequence[_UncomputableCause]: ...
+
+
 def is_unverifiable(
-    valid: bool, failure_codes: Iterable[str], algorithms: Iterable[_UncomputableCause]
+    valid: bool, uncomputable: _UncomputableSummary, passes_if_computed: Callable[[], bool]
 ) -> bool:
     """Whether a result is ``unverifiable``: it is not valid, at least one
-    failure is ``CHAIN_UNSUPPORTED_ALGORITHM``, no failure is anything else,
-    and every algorithm behind them is one this verifier build supports and
-    this host refused to compute: ``algorithms`` (the result's
-    ``uncomputable.algorithms``) names at least one, and each has cause
-    ``host``. The host's refusal is judged by this library's own probe on
-    vectors it carries, never by anything in the artifact. A key of a type
-    this build cannot compute (cause ``build``, or no algorithm named) is
-    material anyone holding the artifact can put there, so it leaves the
-    result ``failed``. ``failure_codes`` is every failure the result reports,
-    uncapped: its entries', its key-statement findings', and its count,
-    checkpoint, receipt and read-log findings'. An entry the verifier never
-    reached carries no failure of its own and adds nothing here. Mirrors
-    verify-core ``isUnverifiable``."""
-    if valid:
+    signature check could not be computed (``uncomputable.count``), this host
+    refused an algorithm this build supports (an ``uncomputable.algorithms``
+    entry with cause ``host``), and the same input with the same options would
+    be valid if the checks this host refused had verified
+    (``passes_if_computed``, a rerun that sets aside exactly those checks,
+    called only when the rest holds).
+
+    Nothing else is assumed in that rerun: a check under a key of a type this
+    build cannot compute still fails, a signature that was checked and did not
+    verify still fails, and hash, link and count checks run as they are. So a
+    finding that follows only from a refused check (a key closure the refused
+    key signed, an entry under a key the walk could not reach past it) leaves
+    the result ``unverifiable``, and any other failure makes it ``failed``.
+
+    The verdict is reserved for a refusal the verifier establishes on this host
+    itself: cause ``host`` rests on this library's own known-answer test of the
+    algorithm, which nothing in an artifact can change. On a host that computes
+    every algorithm this build supports there is no such cause, the rerun never
+    runs, and no artifact reads ``unverifiable``. Mirrors verify-core
+    ``isUnverifiable``."""
+    if valid or uncomputable.count == 0:
         return False
-    could_not_compute = False
-    for code in failure_codes:
-        if code != "CHAIN_UNSUPPORTED_ALGORITHM":
-            return False
-        could_not_compute = True
-    causes = [a.cause for a in algorithms]
-    return could_not_compute and bool(causes) and all(c == "host" for c in causes)
+    if not any(a.cause == "host" for a in uncomputable.algorithms):
+        return False
+    return passes_if_computed()
 
 
 def unverifiable_verdict(
     valid: bool,
-    failure_codes: Iterable[str],
-    algorithms: Iterable[_UncomputableCause],
+    uncomputable: _UncomputableSummary,
+    passes_if_computed: Callable[[], bool],
     otherwise: Callable[[], Verdict],
 ) -> Verdict:
     """The :data:`Verdict` of a result, with the could-not-compute rule first:
     ``unverifiable`` when :func:`is_unverifiable` holds, and otherwise whatever
     ``otherwise`` gives, which is called only then, so its reruns cost nothing
     on an unverifiable result. So a real failure anywhere is ``failed``, a
-    result that failed only because this host refused to compute is
-    ``unverifiable``, and the ``unanchored`` readings of a pin that was not met
-    or that predates the move to ML-DSA apply only when nothing was left
-    uncomputed. ``valid`` is unchanged: an unverifiable result is not valid.
+    result that would be valid had this host computed the algorithms it
+    refused is ``unverifiable``, and the ``unanchored`` readings of a pin that
+    was not met or that predates the move to ML-DSA apply only to a result
+    that is not. ``valid`` is unchanged: an unverifiable result is not valid.
     Mirrors verify-core ``unverifiableVerdict``."""
-    return "unverifiable" if is_unverifiable(valid, failure_codes, algorithms) else otherwise()
+    return "unverifiable" if is_unverifiable(valid, uncomputable, passes_if_computed) else otherwise()
 
 
 def sealed_verdict(verdict: Verdict, unsealed: int) -> Verdict:
@@ -1276,7 +1288,17 @@ def _verify_bytes(spki: str, alg: _Alg, to_be_signed: bytes, signature: bytes) -
 def _check_signature(sign1: _Sign1, key: _Material, expect_kid: str) -> Literal["ok", "bad", "unsupported"]:
     spki, alg = key
     if alg == "unsupported":
-        return "unsupported"
+        # Inside the counterfactual rerun a check this host refused counts as
+        # verified (see agledger.verify._host_refusal); the header and the
+        # unsigned sentinel are still read.
+        refused = _statement_algorithm_of(spki) or declared_key_algorithm(_b64decode(spki))
+        if not host_refused(refused or "unknown"):
+            return "unsupported"
+        if sign1.cty != KEY_STATEMENT_CTY or sign1.kid != expect_kid:
+            return "bad"
+        if refused in _STATEMENT_COSE_ALG and sign1.alg != _STATEMENT_COSE_ALG[refused]:
+            return "bad"
+        return "bad" if all(b == 0 for b in sign1.signature) else "ok"
     if alg == "invalid":
         return "bad"
     if sign1.cty != KEY_STATEMENT_CTY or sign1.kid != expect_kid or sign1.alg != _STATEMENT_COSE_ALG[alg]:

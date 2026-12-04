@@ -427,10 +427,10 @@ verdicts:
 - `"unanchored"`: every check passed, but nothing you pinned backs it. Also a
   pinned result that fails only because the pin was not met, or only because
   the pin predates the move to ML-DSA.
-- `"unverifiable"`: `valid` is false, and every failure is a signature under
-  an algorithm this verifier supports and this host refused to compute
-  (`CHAIN_UNSUPPORTED_ALGORITHM`). Nothing was found wrong and nothing was
-  verified (see "FIPS-locked host" below).
+- `"unverifiable"`: `valid` is false, this host refused to compute signatures
+  under an algorithm this verifier supports, and the result would be valid if
+  the checks this host refused had verified. Nothing was found wrong and
+  nothing was verified (see "FIPS-locked host" below).
 - `"failed"`: anything else that failed. A real failure anywhere (a hash
   mismatch, a signature that was checked and did not verify, a key-statement
   finding, a count that does not hold) is `"failed"`, whatever else is
@@ -752,17 +752,37 @@ verified there (ES256 and ES384 chains can). That is reported as
 this" and "I checked this and it failed" lead to opposite conclusions, and only
 one is grounds for a tamper investigation.
 
-When every failure of a result is one of these, and every algorithm behind
-them is one this verifier supports and this host refused, its `verdict` is
-`"unverifiable"`: nothing was found wrong and nothing was verified. `valid`
-(or a dump's `ok`) stays false, because an unverified chain is not a verified
-one, and every failure is still listed. Anything else failing beside them
-makes the verdict `"failed"`. `result.uncomputable` counts the signature
-checks that could not be computed and names the algorithms behind them, each
-with its cause (`"host"`: this build supports it and the runtime refused it,
+When this host refused signature checks under an algorithm this verifier
+supports, the verifier runs the same input again with the same options, as
+though exactly those checks had verified. If that run is valid, the `verdict`
+is `"unverifiable"`: nothing was found wrong and nothing was verified. Nothing
+else is assumed in that run: a key of a type this verifier cannot compute
+still cannot be computed, a signature that was checked and did not verify
+still fails, and hash, link and count checks run as they are, so any of those
+makes the verdict `"failed"`. `valid` (or a dump's `ok`) stays false, because
+an unverified chain is not a verified one, and every failure is still listed.
+On a host that computes every algorithm this verifier supports, the second run
+never starts.
+
+A finding that follows only from a refused check is listed too: pinned on an
+Ed25519 key on a FIPS-locked host, the key statements that key signed cannot
+be checked, so the walk does not reach the keys after it, and their closures
+and entries read `KEY_CLOSURE_INVALID` or `CHAIN_SIGNING_KEY_UNANCHORED`.
+`result.uncomputable.consequences` names those codes on an `"unverifiable"`
+result, and the sentence says they follow from the checks this host could not
+compute.
+
+`result.uncomputable` counts the signature checks that could not be computed
+(entries, batch heads, checkpoints, receipts, agent signatures, peer
+messages, and key statements) and names the algorithms behind them, each with
+its cause (`"host"`: this build supports it and the runtime refused it,
 judged by the verifier's own probe on vectors it carries; `"build"`: this
-build cannot compute it), and `unverifiable_detail(result.uncomputable)`
-gives the sentence to show:
+build cannot compute it), on any verdict. On a `"failed"` result,
+`broken_at` is the first failure that is not one of these, and
+`uncomputable_note(result.uncomputable)` gives the line to show beside it.
+Where the verdict is `"unverifiable"`, `broken_at` is the first check that
+could not be computed, and `unverifiable_detail(result.uncomputable)` gives
+the sentence to show:
 
 ```python
 from agledger.verify import unverifiable_detail, verify_export
@@ -778,8 +798,13 @@ its Ed25519 history, and a pin on the ES384 key reaches that history through
 the succession both keys signed. On a FIPS-locked host the Ed25519 half of it
 cannot be checked, so the Ed25519 key is undecided rather than anchored or
 unanchored, its entries are `CHAIN_UNSUPPORTED_ALGORITHM`, and the verdict is
-`"unverifiable"`. On a host that computes Ed25519 the same export and pin read
-`"trusted"`. `verify_dump` reads a dump the same way.
+`"unverifiable"`. A pin on the Ed25519 key alone, the one an installer before
+the move printed, reads `"unverifiable"` too, with the findings above listed
+as its consequences. On a host that computes Ed25519 the same export reads
+`"trusted"` under each of those pins. `verify_dump` reads a dump the same way;
+its report's `broken_at` is the failure to name first (on a `"failed"` report,
+the first that is not a check this host or build could not compute), and its
+`vault` and `org_admin_reads` carry `first_failure` and `first_refutation`.
 
 To verify an Ed25519 chain, re-run on a host without the restriction;
 verification is entirely offline, so the export and keys are portable.
@@ -794,10 +819,10 @@ failure, and its verdict `"unverifiable"`, the same way an Ed25519 chain reads
 on a FIPS-locked host.
 
 A key of a type this verifier cannot compute at all (P-521, secp256k1, RSA,
-X25519, Ed448) also reports `CHAIN_UNSUPPORTED_ALGORITHM`, and its verdict is
-`"failed"`: a key in an export is material anyone holding the file can
-replace, so a key of a type no AGLedger Server signs with is no reason to
-read a result as anything but failed. `uncomputable_algorithm(spki_base64)` gives the same
+X25519, Ed448) also reports `CHAIN_UNSUPPORTED_ALGORITHM`, and a result whose
+checks under one fail reads `"failed"`: a key in an export is material anyone
+holding the file can replace, so a key of a type no AGLedger Server signs
+with is no reason to read a result as anything but failed. `uncomputable_algorithm(spki_base64)` gives the same
 answer as data: `None` when this build and this host can both compute the
 key, and otherwise its algorithm and whether the `"host"` or the `"build"` is
 the cause.
@@ -1063,11 +1088,14 @@ the headline says so, the key anchoring lines name the key under `handed to`,
 the findings are listed as following from the old pin, and the advice is to
 confirm the current pin with the Server's operator and run again with it); `4`
 for `[COULD NOT VERIFY]` (JSON verdict `unverifiable`): the input was read,
-and every failure is a signature under an algorithm this verifier supports
-and this host refused to compute, so nothing was found wrong and nothing was
-verified, with the failures still listed and the remedy in the headline
-(re-run on a host whose runtime computes the algorithm); a key of a type this
-verifier cannot compute exits `1`; and `2`
+this host refused to compute signatures under an algorithm this verifier
+supports, and with those checks verified nothing fails, so nothing was found
+wrong and nothing was verified, with the failures still listed (a finding that
+follows from a refused check is marked as such) and the remedy in the headline
+(re-run on a host whose runtime computes the algorithm); a check under a key
+of a type this verifier cannot compute exits `1`, and so does any other
+failure, where "broken at" names the first that is not a check this host could
+not compute and the headline sums those up on a line of its own; and `2`
 when no verdict was reached: the `[verify]` extra is not installed (the
 command prints one line naming `pip install 'agledger[verify]'`), an unknown flag, a flag
 missing its value, a malformed pin or distrusted key, a key named twice,

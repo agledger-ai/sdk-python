@@ -317,6 +317,17 @@ class VaultChainsReport:
         shape ``verify_export`` reports them."""
         return AgentSignatureCounts(present=self.agent_signatures_present, verified=self.agent_signatures_verified)
 
+    @property
+    def first_failure(self) -> Failure | None:
+        """The first failure found, listed in the JSON or not; None when none."""
+        return self.failures[0] if self.failures else None
+
+    @property
+    def first_refutation(self) -> Failure | None:
+        """The first failure found that is not ``CHAIN_UNSUPPORTED_ALGORITHM``,
+        listed in the JSON or not; None when none."""
+        return next((f for f in self.failures if f.code != "CHAIN_UNSUPPORTED_ALGORITHM"), None)
+
     def to_json(self) -> dict[str, Any]:
         return {
             "recordCount": self.record_count,
@@ -325,6 +336,8 @@ class VaultChainsReport:
             "checkpointedChainCount": self.checkpointed_chain_count,
             "failures": [f.to_json() for f in self.failures[:MAX_REPORTED_FAILURES]],
             "failureCount": len(self.failures),
+            "firstFailure": None if self.first_failure is None else self.first_failure.to_json(),
+            "firstRefutation": None if self.first_refutation is None else self.first_refutation.to_json(),
             "accounted": [a.to_json() for a in self.accounted[:MAX_REPORTED_FAILURES]],
             "accountedCount": len(self.accounted),
             "accountedCheckpoints": [a.to_json() for a in self.accounted_checkpoints[:MAX_REPORTED_FAILURES]],
@@ -373,6 +386,17 @@ class TenantAdminReadsReport:
     They fail nothing, and a report should list them. The JSON caps them as it
     caps ``failures``; ``accountedCount`` carries the true total."""
 
+    @property
+    def first_failure(self) -> Failure | None:
+        """The first failure found, listed in the JSON or not; None when none."""
+        return self.failures[0] if self.failures else None
+
+    @property
+    def first_refutation(self) -> Failure | None:
+        """The first failure found that is not ``CHAIN_UNSUPPORTED_ALGORITHM``,
+        listed in the JSON or not; None when none."""
+        return next((f for f in self.failures if f.code != "CHAIN_UNSUPPORTED_ALGORITHM"), None)
+
     def to_json(self) -> dict[str, Any]:
         return {
             "orgCount": self.org_count,
@@ -383,6 +407,8 @@ class TenantAdminReadsReport:
             ],
             "failures": [f.to_json() for f in self.failures[:MAX_REPORTED_FAILURES]],
             "failureCount": len(self.failures),
+            "firstFailure": None if self.first_failure is None else self.first_failure.to_json(),
+            "firstRefutation": None if self.first_refutation is None else self.first_refutation.to_json(),
             "accounted": [a.to_json() for a in self.accounted[:MAX_REPORTED_FAILURES]],
             "accountedCount": len(self.accounted),
         }
@@ -399,12 +425,13 @@ class TenantAdminReadsReport:
 #:   pass too, so it is not a trusted verdict until a pin is given. Also a
 #:   pinned dump that failed only because the pin was not met or predates the
 #:   move to ML-DSA (``ok`` false).
-#: - ``unverifiable``: every failure is a signature this host refused to
-#:   compute (``CHAIN_UNSUPPORTED_ALGORITHM`` under an algorithm this build
-#:   supports). ``ok`` is false and the failures are listed: nothing was found
-#:   wrong, and nothing was verified.
-#: - ``failed``: at least one other failure, a finding on the key statements,
-#:   or a signature under an algorithm this build cannot compute.
+#: - ``unverifiable``: this host refused signature checks under an algorithm
+#:   this build supports, and the dump would pass had exactly those checks
+#:   verified. ``ok`` is false and the failures are listed, those that follow
+#:   from the refused checks named in ``uncomputable.consequences``: nothing
+#:   was found wrong, and nothing was verified.
+#: - ``failed``: any other failure, including a signature under an algorithm
+#:   this build cannot compute.
 Verdict = _Verdict
 
 
@@ -428,17 +455,27 @@ class UncomputableAlgorithm:
 @dataclass(frozen=True)
 class Uncomputable:
     """The signature checks of a result that could not be computed
-    (``CHAIN_UNSUPPORTED_ALGORITHM``, wherever it was reported), counted over
-    the whole artifact, and the algorithms of its keys this host or build
-    cannot compute. ``count`` 0 means every signature reached was computed.
+    (``CHAIN_UNSUPPORTED_ALGORITHM``, wherever it was reported, and the key
+    statements the walk could not check), counted over the whole artifact,
+    and the algorithms of its keys this host or build cannot compute. ``count`` 0 means every signature reached was computed.
     :func:`~agledger.verify.unverifiable_detail` gives the sentence to show.
     Mirrors verify-core ``Uncomputable``."""
 
     count: int = 0
     algorithms: list[UncomputableAlgorithm] = field(default_factory=list[UncomputableAlgorithm])
+    consequences: list[str] = field(default_factory=list[str])
+    """On an ``unverifiable`` result, the distinct failure codes other than
+    ``CHAIN_UNSUPPORTED_ALGORITHM`` that follow from the checks this host
+    refused (``KEY_CLOSURE_INVALID`` from a closure the walk could not reach,
+    for one). None of them is evidence of tampering. Empty on any other
+    verdict."""
 
     def to_json(self) -> dict[str, Any]:
-        return {"count": self.count, "algorithms": [a.to_json() for a in self.algorithms]}
+        return {
+            "count": self.count,
+            "algorithms": [a.to_json() for a in self.algorithms],
+            "consequences": list(self.consequences),
+        }
 
 
 @dataclass
@@ -469,10 +506,18 @@ class VerifyReport:
     ``unverifiable``, :func:`~agledger.verify.unverifiable_detail` gives the
     sentence to show."""
 
+    broken_at: Failure | None = None
+    """The failure to name first, None when nothing failed. On a ``failed``
+    report, the first failure that is not a check this host or build could not
+    compute (vault, then org_admin_reads, then the key statements), so a host
+    that refuses an algorithm cannot hide the real break behind its own
+    refusals. Otherwise the first failure found."""
+
     def to_json(self) -> dict[str, Any]:
         return {
             "ok": self.ok,
             "verdict": self.verdict,
+            "brokenAt": None if self.broken_at is None else self.broken_at.to_json(),
             "uncomputable": self.uncomputable.to_json(),
             "keyTrust": self.key_trust.to_json(),
             "vault": self.vault.to_json(),

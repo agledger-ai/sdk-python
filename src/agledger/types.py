@@ -2631,6 +2631,10 @@ class VaultScanJob(TypedDict):
     """Non-null while the scan has not started (``created`` or ``retry``) and
     the attached background processors will not take it. None once one takes
     it, while one is consuming, or when their state cannot be read."""
+    failure: NotRequired[str | None]
+    """When ``state == "failed"``: why, as the queue recorded it. A scan whose
+    background processor died on every attempt says so here. None in every
+    other state."""
     nextSteps: NotRequired[list[dict[str, Any]]]
 
 

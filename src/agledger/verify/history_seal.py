@@ -54,6 +54,7 @@ from typing import Any, Literal, cast
 
 import cbor2
 
+from agledger.verify._host_refusal import host_refused
 from agledger.verify.batch import (
     BATCH_LEAF_FORMAT,
     _json_shown,  # pyright: ignore[reportPrivateUsage]
@@ -81,6 +82,7 @@ from agledger.verify.verify_export import (
     KeyCache,
     _resolve_key_algorithm,  # pyright: ignore[reportPrivateUsage]
     _runtime_can_compute,  # pyright: ignore[reportPrivateUsage]
+    _runtime_refused_key,  # pyright: ignore[reportPrivateUsage]
     _unsupported_algorithm_clause,  # pyright: ignore[reportPrivateUsage]
     chain_row,
     js_text,
@@ -419,13 +421,20 @@ def judge_history_seal(seal: HistorySealInput | Mapping[str, Any], keys: KeyCach
     key = keys.entry(signing_key_id)
     if key is None:
         return bad(f"No public key is available for history seal {seal_id}'s signing key {signing_key_id}.")
+    # An ML-DSA key this host refused to load is a host refusal, as it is for
+    # an entry's key, not a key of another type.
     algorithm = _resolve_key_algorithm(key.spki_base64)
-    if not isinstance(algorithm, KeyAlgorithm) or not is_post_quantum_key(key.spki_base64):
+    if algorithm == "unparseable":
+        algorithm = _runtime_refused_key(key.spki_base64) or algorithm
+    if not isinstance(algorithm, KeyAlgorithm) or not algorithm.name.startswith("ML-DSA"):
         return bad(
             f"History seal {seal_id} is signed by {signing_key_id}, which is not an ML-DSA key; only an ML-DSA "
             f"signature seals what classical keys signed."
         )
-    if key.trust == "undecided" or not algorithm.verifiable or not _runtime_can_compute(algorithm):
+    # Inside the counterfactual rerun a check this host refused counts as
+    # verified (see agledger.verify._host_refusal); everything else still runs.
+    assumed = algorithm.verifiable and not _runtime_can_compute(algorithm) and host_refused(algorithm.name)
+    if key.trust == "undecided" or not algorithm.verifiable or (not _runtime_can_compute(algorithm) and not assumed):
         return verdict(
             "unsupported",
             f"History seal {seal_id}'s key {signing_key_id} "
@@ -453,8 +462,11 @@ def judge_history_seal(seal: HistorySealInput | Mapping[str, Any], keys: KeyCach
     if (
         len(sign1.signature) == 0
         or all(b == 0 for b in sign1.signature)
-        or not verify_spki_signature(
-            key.spki_base64, _sig_structure(sign1.protected_bstr, sign1.payload_bstr), sign1.signature
+        or (
+            not assumed
+            and not verify_spki_signature(
+                key.spki_base64, _sig_structure(sign1.protected_bstr, sign1.payload_bstr), sign1.signature
+            )
         )
     ):
         return bad(f"History seal {seal_id}'s signature does not verify under key {signing_key_id}.")

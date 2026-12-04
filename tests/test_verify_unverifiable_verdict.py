@@ -98,23 +98,29 @@ def _mixed_export(intact: bool) -> dict[str, Any]:
 # --- is_unverifiable and unverifiable_verdict ---
 
 
-HOST = [UncomputableAlgorithm("Ed25519", "host")]
-UNSUPPORTED = ["CHAIN_UNSUPPORTED_ALGORITHM", "CHAIN_UNSUPPORTED_ALGORITHM"]
+HOST = Uncomputable(2, [UncomputableAlgorithm("Ed25519", "host")])
 
 
-def test_holds_only_for_an_invalid_result_whose_every_failure_this_host_refused_to_compute() -> None:
-    assert is_unverifiable(False, UNSUPPORTED, HOST)
-    assert not is_unverifiable(False, ["CHAIN_UNSUPPORTED_ALGORITHM", "CHAIN_HASH_MISMATCH"], HOST)
-    assert not is_unverifiable(False, ["CHAIN_UNSUPPORTED_ALGORITHM", "KEY_STATEMENT_INVALID"], HOST)
-    assert not is_unverifiable(False, [], HOST)
-    assert not is_unverifiable(True, ["CHAIN_UNSUPPORTED_ALGORITHM"], HOST)
+def _never() -> bool:
+    raise AssertionError("the rerun ran")
 
 
-def test_a_build_cause_or_no_algorithm_named_is_never_unverifiable() -> None:
-    assert not is_unverifiable(False, UNSUPPORTED, [UncomputableAlgorithm("ES512", "build")])
-    assert not is_unverifiable(False, UNSUPPORTED, [UncomputableAlgorithm(None, "build")])
-    assert not is_unverifiable(False, UNSUPPORTED, [*HOST, UncomputableAlgorithm(None, "build")])
-    assert not is_unverifiable(False, UNSUPPORTED, [])
+def test_holds_only_for_an_invalid_result_with_a_host_refused_check_that_would_be_valid_had_it_verified() -> None:
+    assert is_unverifiable(False, HOST, lambda: True)
+    assert not is_unverifiable(False, HOST, lambda: False)
+    assert not is_unverifiable(True, HOST, _never)
+
+
+def test_never_runs_the_rerun_without_a_check_this_host_refused_under_an_algorithm_this_build_supports() -> None:
+    assert not is_unverifiable(False, Uncomputable(0, []), _never)
+    assert not is_unverifiable(False, Uncomputable(2, [UncomputableAlgorithm("ES512", "build")]), _never)
+    assert not is_unverifiable(False, Uncomputable(2, [UncomputableAlgorithm(None, "build")]), _never)
+    assert not is_unverifiable(False, Uncomputable(2, []), _never)
+    # A host cause beside a build cause still asks the rerun, where the
+    # build-cause check still fails.
+    assert not is_unverifiable(
+        False, Uncomputable(2, [*HOST.algorithms, UncomputableAlgorithm(None, "build")]), lambda: False
+    )
 
 
 def test_takes_precedence_over_the_unanchored_readings_and_does_not_run_them_when_it_holds() -> None:
@@ -124,9 +130,9 @@ def test_takes_precedence_over_the_unanchored_readings_and_does_not_run_them_whe
         calls.append(1)
         return "unanchored"
 
-    assert unverifiable_verdict(False, ["CHAIN_UNSUPPORTED_ALGORITHM"], HOST, otherwise) == "unverifiable"
+    assert unverifiable_verdict(False, HOST, lambda: True, otherwise) == "unverifiable"
     assert calls == []
-    assert unverifiable_verdict(False, ["CHAIN_SIGNING_KEY_UNANCHORED"], HOST, otherwise) == "unanchored"
+    assert unverifiable_verdict(False, HOST, lambda: False, otherwise) == "unanchored"
 
 
 # --- verify_export on a host whose runtime refuses Ed25519 ---
@@ -164,7 +170,8 @@ def test_ed25519_history_under_an_es384_pin_is_unverifiable_where_the_pinned_rul
     assert r.key_trust.findings == []
     assert r.key_trust.successor_pins == []
     assert all(e.code == "CHAIN_UNSUPPORTED_ALGORITHM" for e in r.entries)
-    assert r.uncomputable == Uncomputable(r.total_entries, [UncomputableAlgorithm("Ed25519", "host")])
+    # Every entry, and the two key statements the Ed25519 key signed.
+    assert r.uncomputable == Uncomputable(r.total_entries + 2, [UncomputableAlgorithm("Ed25519", "host")])
     # Without the could-not-compute rule: no anchored signature, the pin is
     # met (the ES384 key is anchored), no successor pins, so failed.
     assert r.key_trust.status == "no_anchored_signature"
@@ -316,9 +323,15 @@ def test_ed25519_entries_this_host_refused_beside_one_under_an_unrecognized_key_
     assert r.verdict == "failed"
 
 
-def test_a_fips_host_with_ed25519_keys_and_one_key_of_an_unknown_type_is_failed(fips_host: Any) -> None:
-    exp = _load("valid.json")
-    exp["exportMetadata"]["signingPublicKeys"]["ffffffffffffffff"] = _foreign_spki("x25519")
+def test_ed25519_entries_this_host_refused_beside_one_entry_under_an_unrecognized_key_type_are_failed(
+    fips_host: Any,
+) -> None:
+    ed25519, other = make_key("Ed25519"), make_key("ES384")
+    exp = resigned_under(lambda i: other if i == 2 else ed25519)
+    m = exp["exportMetadata"]
+    for k in ("checkpointEvidence", "signingKeyWindows", "signingKeyStatements"):
+        m.pop(k, None)
+    m["signingPublicKeys"] = {ed25519.kid: ed25519.public_key, other.kid: _foreign_spki("x25519")}
     r = verify_export(exp)
     assert {e.code for e in r.entries} == {"CHAIN_UNSUPPORTED_ALGORITHM"}
     assert r.uncomputable.algorithms == [UncomputableAlgorithm("Ed25519", "host"), UncomputableAlgorithm(None, "build")]
@@ -404,21 +417,33 @@ def test_a_tampered_dump_with_its_key_swapped_for_one_of_a_type_no_build_compute
     assert "Nothing was found wrong" not in out
 
 
-def test_a_fips_host_dump_with_a_key_of_an_unknown_type_among_its_keys_is_failed(fips_host: Any) -> None:
+def test_a_fips_host_dump_with_one_entry_under_a_key_of_an_unknown_type_is_failed(fips_host: Any) -> None:
     dump = load_dump(str(LIVE_DUMP))
     dump.signing_keys.append(
         {**dump.signing_keys[0], "key_id": "ab" * 8, "public_key": _foreign_spki("x25519"), "algorithm": "X25519"}
     )
+    dump.vault_entries[0]["signing_key_id"] = "ab" * 8
     report = verify_dump(dump)
-    assert {f.code for f in report.vault.failures} == {"CHAIN_UNSUPPORTED_ALGORITHM"}
-    assert report.uncomputable.algorithms == [UncomputableAlgorithm("Ed25519", "host"), UncomputableAlgorithm(None, "build")]
+    assert "CHAIN_UNSUPPORTED_ALGORITHM" in {f.code for f in report.vault.failures}
+    assert UncomputableAlgorithm(None, "build") in report.uncomputable.algorithms
     assert report.verdict == "failed"
+
+
+def test_a_fips_host_dump_with_a_key_of_an_unknown_type_that_checks_nothing_is_unverifiable(fips_host: Any) -> None:
+    """That key changes no outcome, so the counterfactual holds."""
+    dump = load_dump(str(LIVE_DUMP))
+    dump.signing_keys.append(
+        {**dump.signing_keys[0], "key_id": "ab" * 8, "public_key": _foreign_spki("x25519"), "algorithm": "X25519"}
+    )
+    assert verify_dump(dump).verdict == "unverifiable"
 
 
 def test_help_says_exit_4_is_a_host_refusal_and_an_unknown_key_type_is_1(capsys: pytest.CaptureFixture[str]) -> None:
     _, out = _cli(["--help"], capsys)
-    assert re.search(r" 4 {2}COULD NOT VERIFY: the input was read, and this host refused to compute", out)
-    assert "a key of a type this verifier cannot compute, which the input alone asserts" in " ".join(out.split())
+    assert re.search(r" 4 {2}COULD NOT VERIFY: the input was read, this host refused to compute", out)
+    assert "a check under a key of a type this verifier cannot compute, which the input alone asserts" in " ".join(
+        out.split()
+    )
 
 
 def test_the_same_dump_on_a_host_that_computes_ed25519_is_not_unverifiable() -> None:
@@ -428,6 +453,12 @@ def test_the_same_dump_on_a_host_that_computes_ed25519_is_not_unverifiable() -> 
 
 
 # --- the CLI ---
+
+
+_LISTED = (
+    "Each failure is listed below; the could-not-compute ones read CHAIN_UNSUPPORTED_ALGORITHM, and any other "
+    "is marked as following from them."
+)
 
 
 def _cli(argv: list[str], capsys: pytest.CaptureFixture[str]) -> tuple[int, str]:
@@ -445,14 +476,18 @@ def test_the_cli_reads_could_not_verify_and_exits_4_on_an_export(
     assert out.splitlines()[0] == "[COULD NOT VERIFY] AGLedger offline verification (audit-export)"
     flat = " ".join(line.strip() for line in out.splitlines())
     assert unverifiable_detail(Uncomputable(3, [UncomputableAlgorithm("Ed25519", "host")])) in flat
-    assert 'The first is shown below under "broken at", as CHAIN_UNSUPPORTED_ALGORITHM' in flat
+    assert _LISTED in flat
     assert re.search(r"broken at pos \d+: \[CHAIN_UNSUPPORTED_ALGORITHM\]", out)
     assert "[FAIL]" not in out
     code, out = _cli([str(target), "--report-format", "json"], capsys)
     assert code == 4
     parsed = json.loads(out)
     assert (parsed["verdict"], parsed["valid"]) == ("unverifiable", False)
-    assert parsed["uncomputable"] == {"count": 3, "algorithms": [{"algorithm": "Ed25519", "cause": "host"}]}
+    assert parsed["uncomputable"] == {
+        "count": 3,
+        "algorithms": [{"algorithm": "Ed25519", "cause": "host"}],
+        "consequences": [],
+    }
 
 
 def test_the_cli_reads_could_not_verify_and_exits_4_on_a_dump(
@@ -461,9 +496,7 @@ def test_the_cli_reads_could_not_verify_and_exits_4_on_a_dump(
     code, out = _cli([str(LIVE_DUMP)], capsys)
     assert code == 4
     assert out.splitlines()[0] == "[COULD NOT VERIFY] AGLedger offline verification (dump)"
-    assert "Each one is listed below as CHAIN_UNSUPPORTED_ALGORITHM." in " ".join(
-        line.strip() for line in out.splitlines()
-    )
+    assert _LISTED in " ".join(line.strip() for line in out.splitlines())
     assert "[CHAIN_UNSUPPORTED_ALGORITHM]" in out
     code, out = _cli([str(LIVE_DUMP), "-f", "json"], capsys)
     assert code == 4

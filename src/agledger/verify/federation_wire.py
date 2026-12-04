@@ -40,6 +40,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
+from agledger.verify._host_refusal import host_refused
 from agledger.verify.key_statements import rfc3339_ms
 
 if TYPE_CHECKING:
@@ -817,7 +818,8 @@ def check_federation_wire(
             "invalid",
             f"The federation key supplied for {wire['senderHubId']} is not an ML-DSA-87, ES384 or Ed25519 key.",
         )
-    if not runtime_can_compute(alg.name):
+    assumed = not runtime_can_compute(alg.name) and host_refused(alg.name)
+    if not runtime_can_compute(alg.name) and not assumed:
         return FederationWireOutcome(
             "unsupported",
             f"Sealed message from {wire['senderHubId']} could not be checked: {_cannot_compute(alg)}. Not "
@@ -830,7 +832,7 @@ def check_federation_wire(
             f"Sealed signature from {wire['senderHubId']} is not {_signature_spelling(alg)}, the form a signature "
             f"under its {alg.name} federation key takes.",
         )
-    verified = _verify_signature(key.public_key, federation_sign_input(wire).encode("utf-8"), signature)
+    verified = assumed or _verify_signature(key.public_key, federation_sign_input(wire).encode("utf-8"), signature)
     if not verified:
         return FederationWireOutcome(
             "invalid",
