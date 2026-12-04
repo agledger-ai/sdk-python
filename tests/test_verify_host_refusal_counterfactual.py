@@ -264,7 +264,10 @@ def test_the_cli_names_a_failed_dump_s_first_real_break_and_sums_up_the_could_no
     target = str(write_dump_dir(dump, tmp_path))
     code, out = _cli([target, "--trust-anchor", _pin(ed25519)], capsys)
     assert code == 1
-    assert re.search(r"^  broken at: \[CHAIN_HASH_MISMATCH\] \S+ pos 2: ", out, re.MULTILINE)
+    assert re.search(r"^  broken at: \[CHAIN_HASH_MISMATCH\] Record \S+ pos 2: ", out, re.MULTILINE)
+    # The message already says where; the line does not say it twice.
+    broken_line = next(line for line in out.splitlines() if line.startswith("  broken at: "))
+    assert len(re.findall(r" pos \d+: ", broken_line)) == 1
     head = " ".join(out.split("\n\n")[0].split())
     assert '"broken at" names the first that is not a check this host could not compute.' in head
     assert re.search(r"Beside that, \d+ signature checks under Ed25519 could not be computed on this host", head)

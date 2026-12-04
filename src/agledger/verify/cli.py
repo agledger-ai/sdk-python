@@ -1086,7 +1086,7 @@ def _dump_broken_at_line(broken: Failure, mark: str | None) -> str:
         )
         if x is not None
     )
-    return f"  broken at: [{broken.code}] {f'{where}: ' if where else ''}{broken.message}{_marked(broken.code, mark)}"
+    return f"  broken at: [{broken.code}] {f'{where}: ' if where and f'{where}: ' not in broken.message else ''}{broken.message}{_marked(broken.code, mark)}"
 
 
 def _format_dump_text(
