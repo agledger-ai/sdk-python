@@ -3097,6 +3097,8 @@ class ConformanceResponse(BaseModel):
     Values are NOT all booleans. ``signingAlgorithms`` is a list of the
     algorithms this Server signs with, e.g. ``["ML-DSA-87"]``, and
     ``vaultSigningCadence`` is ``"per-entry"`` or ``"batched"``.
+    ``fipsMode`` is true when the Server process runs with the OpenSSL FIPS
+    provider active; ``signingAlgorithms`` alone does not say that.
     Under the batched cadence it also carries ``vaultBatchMaxWaitMs`` (the
     longest an entry waits for its batch head, so a Record reading
     ``pending_batch`` reads ``signed`` about that long after it was written),
