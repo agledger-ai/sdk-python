@@ -7,9 +7,9 @@ short-lived cert the Server signs, bound to a key pair the agent generated. The
 cert is then the agent's bearer token, and the private key signs the agent's
 request bodies. No long-lived AGLedger credential exists at rest anywhere.
 
-The key pair lives in memory for the life of the credential object and is never
-written, logged or exported. Needs ``cryptography``:
-``pip install 'agledger[oidc]'``.
+The key pair (ECDSA P-384 by default, or ML-DSA-87 or ML-DSA-65 on request)
+lives in memory for the life of the credential object and is never written,
+logged or exported. Needs ``cryptography``: ``pip install 'agledger[oidc]'``.
 """
 
 from __future__ import annotations
@@ -25,16 +25,13 @@ from collections.abc import Awaitable, Callable, Mapping
 from concurrent.futures import Future
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, cast
+from typing import Any, Literal, cast, get_args
 
 import httpx
 
 from agledger._credentials import AsyncCredentialContext, CredentialContext
 from agledger._errors import APIError, ConfigurationError
 from agledger._http import SDK_VERSION, build_error, encode_json
-
-if TYPE_CHECKING:
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 EXCHANGE_PATH = "/v1/auth/oidc/cert"
 _POP_CONTEXT = "agledger.oidc.cert.v1\n"
@@ -63,15 +60,70 @@ def _monotonic() -> float:
     return time.monotonic()
 
 
-def _load_ed25519() -> type[Ed25519PrivateKey]:
-    try:
-        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-    except ImportError as err:  # pragma: no cover - exercised without the extra
-        raise ImportError(
-            "The OIDC cert credential needs the 'cryptography' package to hold its "
-            "Ed25519 key. Install via: pip install 'agledger[oidc]'"
-        ) from err
-    return Ed25519PrivateKey
+AgentKeyAlgorithm = Literal["ES384", "ML-DSA-87", "ML-DSA-65"]
+"""The algorithms a cert's key pair can be."""
+
+_AGENT_KEY_ALGORITHMS: tuple[str, ...] = get_args(AgentKeyAlgorithm)
+
+
+class _AgentKey:
+    """The credential's key pair: its public JWK, exactly the members the
+    Server binds, and the raw signature the Server reads (ML-DSA as it is,
+    ES384 as the 96-byte ``r||s``, not DER)."""
+
+    def __init__(self, algorithm: str) -> None:
+        if algorithm not in _AGENT_KEY_ALGORITHMS:
+            raise ConfigurationError(
+                f"key_algorithm must be one of {', '.join(_AGENT_KEY_ALGORITHMS)}; got {algorithm!s}."
+            )
+        try:
+            from cryptography.hazmat.primitives.asymmetric import ec
+        except ImportError as err:  # pragma: no cover - exercised without the extra
+            raise ImportError(
+                "The OIDC cert credential needs the 'cryptography' package to hold its "
+                "key. Install via: pip install 'agledger[oidc]'"
+            ) from err
+        self.algorithm = algorithm
+        self._private: Any
+        if algorithm == "ES384":
+            self._private = ec.generate_private_key(ec.SECP384R1())
+            numbers = self._private.public_key().public_numbers()
+            self.public_jwk: dict[str, str] = {
+                "kty": "EC",
+                "crv": "P-384",
+                "x": _b64url(numbers.x.to_bytes(48, "big")),
+                "y": _b64url(numbers.y.to_bytes(48, "big")),
+            }
+            return
+        try:
+            from cryptography.hazmat.primitives.asymmetric.mldsa import (
+                MLDSA65PrivateKey,
+                MLDSA87PrivateKey,
+            )
+
+            self._private = (MLDSA87PrivateKey if algorithm == "ML-DSA-87" else MLDSA65PrivateKey).generate()
+        except Exception as err:
+            raise ConfigurationError(
+                f"This runtime cannot generate an {algorithm} key ({err or type(err).__name__}). Use "
+                "key_algorithm='ES384', which every runtime and every Server supports."
+            ) from err
+        self.public_jwk = {"kty": "AKP", "alg": algorithm, "pub": _b64url(self._private.public_key().public_bytes_raw())}
+
+    def sign(self, text: str) -> str:
+        """The key's raw signature over the UTF-8 bytes of ``text``, in padded standard base64."""
+        data = text.encode()
+        if self.algorithm != "ES384":
+            return base64.b64encode(self._private.sign(data)).decode("ascii")
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+        from cryptography.hazmat.primitives.hashes import SHA384
+
+        r, s = decode_dss_signature(self._private.sign(data, ec.ECDSA(SHA384())))
+        return base64.b64encode(r.to_bytes(48, "big") + s.to_bytes(48, "big")).decode("ascii")
+
+
+def _b64url(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
 
 
 def _b64url_decode(segment: str) -> bytes:
@@ -153,7 +205,13 @@ class _CertState:
     """What the sync and async credentials share: the key, the exchange body,
     and the refresh arithmetic. Everything that waits lives on the subclasses."""
 
-    def __init__(self, agent_id: str | None, refresh_fraction: float | None, get_oidc_token: object) -> None:
+    def __init__(
+        self,
+        agent_id: str | None,
+        refresh_fraction: float | None,
+        get_oidc_token: object,
+        key_algorithm: AgentKeyAlgorithm | None = None,
+    ) -> None:
         # As @agledger/sdk: None takes the default, a callable is required up
         # front, and an empty agent id is no assertion.
         if not callable(get_oidc_token):
@@ -164,19 +222,14 @@ class _CertState:
             raise ConfigurationError(
                 f"refresh_fraction must be greater than 0 and at most 1, got {refresh_fraction!r}."
             )
-        self._key = _load_ed25519().generate()
+        self._key = _AgentKey(key_algorithm if key_algorithm is not None else "ES384")
         self._agent_id = agent_id or None
         self._refresh_fraction = float(refresh_fraction)
         self._current: _Cert | None = None
         # A cert is one Server's. Shared between clients for two Servers, each
         # would be handed the other's cert, refuse it, and spend an exchange.
         self._server: str | None = None
-        raw = self._key.public_key().public_bytes_raw()
-        self._public_key_jwk = {
-            "kty": "OKP",
-            "crv": "Ed25519",
-            "x": base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii"),
-        }
+        self._public_key_jwk = self._key.public_jwk
 
     @property
     def cert(self) -> dict[str, Any] | None:
@@ -188,7 +241,10 @@ class _CertState:
     @property
     def public_key_jwk(self) -> dict[str, str]:
         """The public half of this credential's key pair, as the JWK every
-        exchange binds. The private half never leaves the object."""
+        exchange binds: ``{"kty": "EC", "crv": "P-384", "x", "y"}`` or
+        ``{"kty": "AKP", "alg", "pub"}`` for ML-DSA. It is what an offline
+        verifier needs to re-check the agent signatures this credential sealed
+        into the chain. The private half never leaves the object."""
         return dict(self._public_key_jwk)
 
     def _bind_server(self, base_url: str) -> None:
@@ -240,11 +296,10 @@ class _CertState:
         return oidc_token.strip()
 
     def _exchange_body(self, token: str) -> bytes:
-        proof = self._key.sign(f"{_POP_CONTEXT}{_claims_of(token)['sub']}".encode())
         body: dict[str, Any] = {
             "oidcToken": token,
             "publicKeyJwk": self._public_key_jwk,
-            "proofOfPossession": base64.b64encode(proof).decode("ascii"),
+            "proofOfPossession": self._key.sign(f"{_POP_CONTEXT}{_claims_of(token)['sub']}"),
         }
         if self._agent_id is not None:
             body["agentId"] = self._agent_id
@@ -312,15 +367,14 @@ class _CertState:
     def sign_body(self, body: bytes) -> Mapping[str, str]:
         """``X-Agent-Signature`` headers over exactly these body bytes.
 
-        The Server verifies an Ed25519 signature, under the key the cert binds,
+        The Server verifies the key's signature, under the key the cert binds,
         over ``agledger.agent.sig.v1\\n`` followed by the lowercase hex SHA-256
         of the raw body, and seals it into the chain entry as
         ``predicate.on_behalf_of.agent_signature``."""
         digest = hashlib.sha256(body).hexdigest()
-        signature = self._key.sign(f"{_BODY_SIGNATURE_CONTEXT}{digest}".encode())
         return {
             "X-Agent-Signature-Content-Hash": f"sha256:{digest}",
-            "X-Agent-Signature": base64.b64encode(signature).decode("ascii"),
+            "X-Agent-Signature": self._key.sign(f"{_BODY_SIGNATURE_CONTEXT}{digest}"),
         }
 
     def __repr__(self) -> str:
@@ -347,8 +401,9 @@ class OidcCertCredential(_CertState):
         get_oidc_token: Callable[[], str],
         agent_id: str | None = None,
         refresh_fraction: float | None = 0.5,
+        key_algorithm: AgentKeyAlgorithm | None = "ES384",
     ) -> None:
-        super().__init__(agent_id, refresh_fraction, get_oidc_token)
+        super().__init__(agent_id, refresh_fraction, get_oidc_token, key_algorithm)
         self._get_oidc_token = get_oidc_token
         self._lock = threading.Lock()
         self._inflight: Future[str] | None = None
@@ -410,8 +465,9 @@ class AsyncOidcCertCredential(_CertState):
         get_oidc_token: Callable[[], str | Awaitable[str]],
         agent_id: str | None = None,
         refresh_fraction: float | None = 0.5,
+        key_algorithm: AgentKeyAlgorithm | None = "ES384",
     ) -> None:
-        super().__init__(agent_id, refresh_fraction, get_oidc_token)
+        super().__init__(agent_id, refresh_fraction, get_oidc_token, key_algorithm)
         self._get_oidc_token = get_oidc_token
         self._inflight: asyncio.Task[str] | None = None
 
@@ -459,11 +515,13 @@ def oidc_cert_credential(
     *,
     agent_id: str | None = None,
     refresh_fraction: float = 0.5,
+    key_algorithm: AgentKeyAlgorithm = "ES384",
 ) -> OidcCertCredential:
     """A credential that authenticates as an agent through the OIDC cert exchange.
 
     Pass the result as ``bearer_token=`` to :class:`~agledger.AgledgerClient`.
-    It generates an Ed25519 key pair in memory, and before the first request
+    It generates a key pair in memory (``key_algorithm``, ES384 by default),
+    and before the first request
     calls ``get_oidc_token()`` and exchanges that token for a cert bound to the
     key. Every request then carries ``Authorization: Bearer <certJws>`` and,
     when it has a body, ``X-Agent-Signature`` headers the key made over it.
@@ -498,9 +556,25 @@ def oidc_cert_credential(
     (``PATCH /v1/agents/{id}``), or set ``claimMapping.agent_id`` on the
     trusted issuer.
 
+    ``key_algorithm`` is the algorithm of the key pair the cert binds. The
+    default ``"ES384"`` (ECDSA P-384) is verified by every Server, a FIPS-mode
+    Server included, and its request signature is 128 characters.
+    ``"ML-DSA-87"`` and ``"ML-DSA-65"`` are the post-quantum choices. Before
+    picking one, read ``capabilities["agentKeyAlgorithms"]`` on
+    ``GET /v1/conformance``: a FIPS-mode Server lists only ``ES384`` and
+    refuses an ML-DSA key with 400. Under ML-DSA-87 every request carries a
+    signature header of 6172 characters and a cert of about 12 KB as its
+    bearer, so any proxy between you and the Server needs header room for
+    both. A ``cryptography`` build that cannot generate the ML-DSA key raises
+    :class:`~agledger.ConfigurationError`. The proof of possession and
+    ``X-Agent-Signature`` are the key's raw signature in padded standard
+    base64, ES384 as the 96-byte ``r||s``.
+
     Requires ``pip install 'agledger[oidc]'``.
     """
-    return OidcCertCredential(get_oidc_token, agent_id=agent_id, refresh_fraction=refresh_fraction)
+    return OidcCertCredential(
+        get_oidc_token, agent_id=agent_id, refresh_fraction=refresh_fraction, key_algorithm=key_algorithm
+    )
 
 
 def async_oidc_cert_credential(
@@ -508,8 +582,11 @@ def async_oidc_cert_credential(
     *,
     agent_id: str | None = None,
     refresh_fraction: float = 0.5,
+    key_algorithm: AgentKeyAlgorithm = "ES384",
 ) -> AsyncOidcCertCredential:
     """:func:`oidc_cert_credential` for :class:`~agledger.AsyncAgledgerClient`.
 
     ``get_oidc_token`` may be a plain function or a coroutine function."""
-    return AsyncOidcCertCredential(get_oidc_token, agent_id=agent_id, refresh_fraction=refresh_fraction)
+    return AsyncOidcCertCredential(
+        get_oidc_token, agent_id=agent_id, refresh_fraction=refresh_fraction, key_algorithm=key_algorithm
+    )

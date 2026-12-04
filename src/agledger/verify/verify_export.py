@@ -651,8 +651,11 @@ def verify_export(
         ``CHAIN_FEDERATION_WIRE_INVALID``; ``result.federation_wire`` counts
         present, verified and failed. Anything that is not a federation key
         raises ``TypeError``.
-    :param agent_keys: Ed25519 public keys of agent ephemeral certs, as JWKs
-        (``{"kty": "OKP", "crv": "Ed25519", "x": ...}``): the ``publicKeyJwk``
+    :param agent_keys: Public keys of agent ephemeral certs, as JWKs
+        (``{"kty": "AKP", "alg": "ML-DSA-87", "pub": ...}``,
+        ``{"kty": "EC", "crv": "P-384", "x": ..., "y": ...}``, or for a cert
+        issued before Server 4.0.0 ``{"kty": "OKP", "crv": "Ed25519", "x": ...}``):
+        the ``publicKeyJwk``
         the agent sent to ``POST /v1/auth/oidc/cert``, which is also the
         ``cnf.jwk`` claim inside the returned ``certJws``, and what
         :attr:`agledger.OidcCertCredential.public_key_jwk` returns. The export
@@ -662,8 +665,8 @@ def verify_export(
         re-verified offline, proving the cert holder signed that request-body
         hash without taking the Server's word for it. A failure is
         :data:`CHAIN_AGENT_SIGNATURE_INVALID`. A key is matched only through
-        the RFC 7638 thumbprint the entry signed, so where a key came from
-        does not need to be trusted. Anything that is not an Ed25519 JWK
+        the JWK thumbprint the entry signed, so where a key came from does
+        not need to be trusted. Anything that is not an agent cert key JWK
         raises ``TypeError``.
     :param trust_anchors: SPKI digests (``sha256:<64 hex>``, as a list or a
         comma list) of vault keys pinned out of band: the installer prints
@@ -2592,27 +2595,146 @@ def ed25519_jwk_thumbprint(jwk: object) -> str | None:
     return "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def build_agent_key_registry(jwks: object) -> dict[str, bytes]:
-    """Index agent cert keys by the thumbprint an entry seals as
-    ``predicate.on_behalf_of.cert.thumbprint``. A key supplied for the wrong
+def ed25519_jwk_to_spki(jwk: object) -> str | None:
+    """SPKI DER (base64) for an Ed25519 JWK, or ``None`` when it is not one."""
+    if ed25519_jwk_thumbprint(jwk) is None:
+        return None
+    x = cast("Mapping[str, str]", jwk)["x"]
+    return base64.b64encode(_ED25519_SPKI_PREFIX + base64.urlsafe_b64decode(x + "=")).decode()
+
+
+#: SPKI DER prefix of an uncompressed P-384 point: SEQUENCE { SEQUENCE {
+#: id-ecPublicKey, secp384r1 }, BIT STRING { 04 || x || y } }.
+_P384_SPKI_PREFIX = bytes.fromhex("3076301006072a8648ce3d020106052b8104002203620004")
+_P384_COORDINATE_BYTES = 48
+_ED25519_SPKI_PREFIX = bytes.fromhex("302a300506032b6570032100")
+#: The raw-key SPKI prefix and total SPKI length of each ML-DSA set an agent
+#: cert key can be.
+_AGENT_ML_DSA_SPKI: dict[str, tuple[bytes, int]] = {
+    "ML-DSA-65": (bytes.fromhex("308207b2300b0609608648016503040312038207a100"), 1974),
+    "ML-DSA-87": (bytes.fromhex("30820a32300b060960864801650304031303820a2100"), 2614),
+}
+
+
+def _base64url_member(value: object, length: int) -> bytes | None:
+    """The bytes of a base64url member in its one spelling at ``length`` bytes, else ``None``."""
+    if not isinstance(value, str):
+        return None
+    try:
+        raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
+    except (binascii.Error, ValueError):
+        return None
+    return raw if len(raw) == length and base64.urlsafe_b64encode(raw).decode().rstrip("=") == value else None
+
+
+def _read_agent_jwk(jwk: object) -> tuple[dict[str, str], bytes] | None:
+    """An agent JWK read into the members its thumbprint hashes, in hashing
+    order, and its SPKI DER; ``None`` when it is not an agent cert key."""
+    if not isinstance(jwk, Mapping):
+        return None
+    m = cast("Mapping[str, Any]", jwk)
+    kty, crv, alg, x, y, pub = (m.get(k) for k in ("kty", "crv", "alg", "x", "y", "pub"))
+    if kty == "OKP":
+        spki = ed25519_jwk_to_spki(m)
+        return None if spki is None else ({"crv": "Ed25519", "kty": kty, "x": cast("str", x)}, base64.b64decode(spki))
+    if kty == "AKP":
+        if alg not in _AGENT_ML_DSA_SPKI:
+            return None
+        prefix, length = _AGENT_ML_DSA_SPKI[cast("str", alg)]
+        raw = _base64url_member(pub, length - len(prefix))
+        return None if raw is None else ({"alg": cast("str", alg), "kty": kty, "pub": cast("str", pub)}, prefix + raw)
+    if kty == "EC":
+        if crv != "P-384":
+            return None
+        x_bytes = _base64url_member(x, _P384_COORDINATE_BYTES)
+        y_bytes = _base64url_member(y, _P384_COORDINATE_BYTES)
+        if x_bytes is None or y_bytes is None:
+            return None
+        members = {"crv": crv, "kty": kty, "x": cast("str", x), "y": cast("str", y)}
+        return members, _P384_SPKI_PREFIX + x_bytes + y_bytes
+    return None
+
+
+def agent_jwk_thumbprint(jwk: object) -> str | None:
+    """JWK thumbprint of an agent cert key in the Server's ``sha256:<hex>``
+    form, or ``None`` when the value is not one. A cert key is an AKP JWK
+    (RFC 9964) for ML-DSA-87 or ML-DSA-65, a P-384 EC JWK, or the Ed25519 OKP
+    JWK of a cert a Server before 4.0.0 issued. The members hashed are the
+    required ones in lexicographic order: ``alg``, ``kty``, ``pub`` for an AKP
+    key, ``crv``, ``kty``, ``x``, ``y`` for P-384 and ``crv``, ``kty``, ``x``
+    for Ed25519 (RFC 7638). Other members (``use``, ``kid``) are not hashed."""
+    read = _read_agent_jwk(jwk)
+    if read is None:
+        return None
+    canonical = json.dumps(read[0], separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def agent_jwk_to_spki(jwk: object) -> str | None:
+    """SPKI DER (base64) for an agent cert key, or ``None`` when the value is not one."""
+    read = _read_agent_jwk(jwk)
+    return None if read is None else base64.b64encode(read[1]).decode()
+
+
+#: The ``agent_signature.alg`` label the Server seals for a cert key of each algorithm.
+_AGENT_SIGNATURE_ALG: dict[str, str] = {
+    "ML-DSA-87": "ML-DSA-87",
+    "ML-DSA-65": "ML-DSA-65",
+    "ES384": "ES384",
+    "Ed25519": "EdDSA",
+}
+
+_AGENT_JWK_SHAPES = (
+    'Expected { kty: "AKP", alg: "ML-DSA-87" | "ML-DSA-65", pub }, { kty: "EC", crv: "P-384", x, y }, or for '
+    'a cert issued before Server 4.0.0 { kty: "OKP", crv: "Ed25519", x }, each member base64url.'
+)
+
+
+def agent_key_algorithm(spki_base64: str) -> KeyAlgorithm | None:
+    """The algorithm an agent cert key signs with, or ``None`` when the key is
+    not an agent key. Read from the key's structure first, so an ML-DSA or
+    Ed25519 key reads as itself on a host that cannot load it."""
+    try:
+        raw = base64.b64decode(spki_base64)
+    except (binascii.Error, ValueError):
+        raw = b""
+    declared = _ALGORITHMS_BY_NAME.get(declared_key_algorithm(raw) or "")
+    alg = declared if declared is not None else _resolve_key_algorithm(spki_base64)
+    return alg if isinstance(alg, KeyAlgorithm) and alg.name in _AGENT_SIGNATURE_ALG else None
+
+
+def verify_spki_signature(spki_base64: str, message: bytes, signature: bytes) -> bool:
+    """Whether ``signature`` verifies over ``message`` under a base64 SPKI DER
+    key, by the algorithm the key material commits to. Mirrors verify-core
+    ``verifySignatureBytes``."""
+    alg = _resolve_key_algorithm(spki_base64)
+    if not isinstance(alg, KeyAlgorithm) or not alg.verifiable:
+        return False
+    try:
+        key: Any = _load_der_public_key(base64.b64decode(spki_base64))
+        return _verify_signature_bytes(key, alg, message, signature) == "ok"
+    except Exception:
+        return False
+
+
+def build_agent_key_registry(jwks: object) -> dict[str, str]:
+    """Index agent cert keys (base64 SPKI DER) by the thumbprint an entry seals
+    as ``predicate.on_behalf_of.cert.thumbprint``. A key supplied for the wrong
     cert matches nothing and is never checked against an entry. Raises
-    ``TypeError`` on anything that is not an Ed25519 public-key JWK."""
+    ``TypeError`` on anything that is not an agent cert key JWK (see
+    :func:`agent_jwk_thumbprint`)."""
     if isinstance(jwks, (str, bytes)) or not isinstance(jwks, Sequence):
-        raise TypeError('agent_keys must be a list of Ed25519 JWKs ({"kty": "OKP", "crv": "Ed25519", "x": ...}).')
-    # Raw key bytes, loaded per check: a host whose runtime refuses Ed25519
-    # (an OpenSSL FIPS provider) refuses the load too, and that must come back
-    # as an unchecked entry, not as an exception out of the verifier.
-    registry: dict[str, bytes] = {}
+        raise TypeError(f"agent_keys must be a list of agent cert key JWKs. {_AGENT_JWK_SHAPES}")
+    registry: dict[str, str] = {}
     for i, jwk in enumerate(cast("Sequence[object]", jwks)):
-        thumbprint = ed25519_jwk_thumbprint(jwk)
-        if thumbprint is None:
+        thumbprint = agent_jwk_thumbprint(jwk)
+        spki = agent_jwk_to_spki(jwk)
+        if thumbprint is None or spki is None:
             raise TypeError(
-                f"agent_keys[{i}] is not an Ed25519 public-key JWK. Expected "
-                '{ kty: "OKP", crv: "Ed25519", x: <base64url of 32 bytes> }, the '
-                "publicKeyJwk sent at cert exchange (also the cnf.jwk claim inside the certJws)."
+                f"agent_keys[{i}] is not an agent cert key JWK. {_AGENT_JWK_SHAPES} It is the publicKeyJwk sent "
+                "at cert exchange (also the cnf.jwk claim inside the certJws)."
             )
-        x = cast("Mapping[str, str]", jwk)["x"]
-        registry[thumbprint] = base64.urlsafe_b64decode(x + "=")
+        registry[thumbprint] = spki
     return registry
 
 
@@ -2620,42 +2742,61 @@ AgentSignatureOutcome = Literal["ok", "invalid", "malformed", "unsupported"]
 
 
 def verify_agent_signature(
-    public_key: bytes, alg: object, content_hash: object, signature: object
+    spki_base64: str, alg: object, content_hash: object, signature: object
 ) -> AgentSignatureOutcome:
-    """Verify a sealed agent signature against the cert's Ed25519 key.
+    """Verify a sealed agent signature against the cert's key (base64 SPKI
+    DER). The algorithm is the key's own: ML-DSA-87 or ML-DSA-65 (pure, empty
+    context), ES384 (the 96-byte ``r||s``, either S half), or Ed25519 on an
+    entry sealed before Server 4.0.0.
 
-    ``malformed`` is a shape the Server never writes (alg other than EdDSA, a
-    content hash not ``sha256:<hex64>``, a signature that is not 64 bytes of
-    standard base64), which nothing can verify. ``unsupported`` means this host
-    cannot compute Ed25519: NOT verified and NOT tamper evidence. What an
-    ``ok`` proves: the holder of the cert's private key signed that content
-    hash. The export carries the hash, not the request body."""
-    if alg != "EdDSA" or not isinstance(content_hash, str):
+    ``invalid``: well formed, and does not verify under this key, or the
+    sealed ``alg`` names another algorithm than the key's. ``malformed`` is a
+    shape the Server never writes (an ``alg`` it does not seal, a content hash
+    not ``sha256:<hex64>``, a signature that is not standard base64 at the
+    algorithm's length), which nothing can verify. ``unsupported`` means this
+    host cannot compute the key's algorithm: NOT verified and NOT tamper
+    evidence. What an ``ok`` proves: the holder of the cert's private key
+    signed that content hash. The export carries the hash, not the request
+    body."""
+    if not isinstance(alg, str) or alg not in _AGENT_SIGNATURE_ALG.values():
+        return "malformed"
+    if not isinstance(content_hash, str):
         return "malformed"
     match = _CONTENT_HASH.match(content_hash)
     if match is None:
         return "malformed"
-    if not isinstance(signature, str) or not _STANDARD_BASE64_64_BYTES.match(signature):
+    key_alg = agent_key_algorithm(spki_base64)
+    if key_alg is None:
         return "malformed"
-    # The pattern admits the unpadded form, which the Server accepts too.
-    signature_bytes = base64.b64decode(signature + "=" * (-len(signature) % 4))
-    if len(signature_bytes) != 64:
+    # The label is checked against the key, never used to choose the algorithm.
+    if _AGENT_SIGNATURE_ALG[key_alg.name] != alg:
+        return "invalid"
+    if not isinstance(signature, str):
         return "malformed"
-    if not runtime_can_compute("Ed25519"):
+    if key_alg.name == "Ed25519":
+        # Ed25519 signatures were sealed with or without padding; the rest are padded.
+        if not _STANDARD_BASE64_64_BYTES.match(signature):
+            return "malformed"
+        signature_bytes = base64.b64decode(signature + "=" * (-len(signature) % 4))
+    else:
+        try:
+            signature_bytes = base64.b64decode(signature, validate=True)
+        except (binascii.Error, ValueError):
+            return "malformed"
+        if base64.b64encode(signature_bytes).decode() != signature:
+            return "malformed"
+    if len(signature_bytes) != key_alg.signature_length:
+        return "malformed"
+    if not _runtime_can_compute(key_alg):
         return "unsupported"
-    try:
-        key = _Ed25519PublicKey.from_public_bytes(public_key)
-    except Exception:
-        # The bytes were validated as a 32-byte Ed25519 key when the registry
-        # was built, so a refusal here is the runtime's, not tamper evidence.
-        return "unsupported"
-    try:
-        key.verify(signature_bytes, f"{AGENT_SIGNATURE_CONTEXT}{match.group(1)}".encode())
-    except _InvalidSignature:
-        return "invalid"
-    except Exception:
-        return "invalid"
-    return "ok"
+    message = f"{AGENT_SIGNATURE_CONTEXT}{match.group(1)}".encode()
+    return "ok" if verify_spki_signature(spki_base64, message, signature_bytes) else "invalid"
+
+
+def _agent_signature_label_differs(spki_base64: str, alg: object) -> bool:
+    """Whether a sealed ``alg`` names another algorithm than the cert key's own."""
+    key_alg = agent_key_algorithm(spki_base64)
+    return key_alg is not None and alg != _AGENT_SIGNATURE_ALG[key_alg.name]
 
 
 def check_sealed_federation_wire(
@@ -2813,7 +2954,7 @@ def check_inlined_evidence(
 def check_agent_signature(
     entry: Mapping[str, Any],
     result: EntryVerificationResult,
-    agent_keys: Mapping[str, bytes] | None,
+    agent_keys: Mapping[str, str] | None,
     counts: AgentSignatureCounts,
     applied: list[CheckApplicability],
 ) -> EntryVerificationResult:
@@ -2855,15 +2996,17 @@ def check_agent_signature(
         return result
     cert_id = cert.get("id")
     label = cert_id if isinstance(cert_id, str) else thumbprint
+    key_alg = agent_key_algorithm(public_key)
     if outcome == "unsupported":
+        name = key_alg.name if key_alg is not None else "the cert key's algorithm"
+        fips = " (an active OpenSSL FIPS provider carries no EdDSA)" if name == "Ed25519" else ""
         return EntryVerificationResult(
             position=result.position,
             valid=False,
             code="CHAIN_UNSUPPORTED_ALGORITHM",
             detail=(
-                f"Agent signature for cert {label} could not be checked: this host cannot "
-                "compute Ed25519 (an active OpenSSL FIPS provider carries no EdDSA). Not "
-                "verified, and not tamper evidence."
+                f"Agent signature for cert {label} could not be checked: this host cannot compute {name}{fips}. "
+                "Not verified, and not tamper evidence."
             ),
             # Failed on the agent signature, the entry no longer counts toward
             # key provenance, as verify-core tallies it.
@@ -2871,12 +3014,20 @@ def check_agent_signature(
             key_source=result.key_source,
             batched=result.batched,
         )
+    sealed_alg = claim.get("alg")
+    differs = (
+        f": it is sealed as {js_text(sealed_alg)}, and that key is "
+        f"{key_alg.name if key_alg is not None else 'another algorithm'}"
+        if _agent_signature_label_differs(public_key, sealed_alg)
+        else ""
+    )
     detail = (
-        f"Sealed agent_signature for cert {label} has a shape nothing can verify (alg must "
-        "be EdDSA, content_hash sha256:<hex64>, signature 64 bytes of standard base64)."
+        f"Sealed agent_signature for cert {label} has a shape nothing can verify (alg must be ML-DSA-87, "
+        "ML-DSA-65, ES384 or EdDSA, content_hash sha256:<hex64>, signature standard base64 at the "
+        "algorithm's length)."
         if outcome == "malformed"
         else f"Sealed agent_signature for cert {label} does not verify under the supplied "
-        f"key with thumbprint {thumbprint}."
+        f"key with thumbprint {thumbprint}{differs}."
     )
     return EntryVerificationResult(
         position=result.position,

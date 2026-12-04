@@ -178,9 +178,24 @@ def test_cli_accepts_every_key_file_shape(shape: Any, tmp_path: Path, capsys: py
         ("{not json", "Cannot read --agent-keys file"),
         ("[]", "holds no keys"),
         ('{"keys": []}', "holds no keys"),
-        ('[{"kty": "RSA", "n": "x", "e": "AQAB"}]', "entry 0 is not an Ed25519 public-key JWK"),
+        ('[{"kty": "RSA", "n": "x", "e": "AQAB"}]', "entry 0 is not an agent cert key JWK"),
+        (
+            json.dumps([JWK, {"kty": "EC", "crv": "P-256", "x": "a", "y": "b"}]),
+            "entry 1 is not an agent cert key JWK",
+        ),
+        ('["MCowBQYDK2VwAyEA"]', "entry 0 is not an agent cert key JWK"),
+        (json.dumps({**JWK, "x": "AAAA"}), "entry 0 is not an agent cert key JWK"),
     ],
-    ids=["missing", "invalid-json", "empty-list", "empty-set", "not-ed25519"],
+    ids=[
+        "missing",
+        "invalid-json",
+        "empty-list",
+        "empty-set",
+        "not-an-agent-cert-key",
+        "a-jwk-that-is-not-an-agent-cert-key",
+        "an-spki-string",
+        "a-short-x",
+    ],
 )
 def test_a_malformed_key_file_is_a_usage_error_in_both_modes(
     target: str, content: str | None, message: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]

@@ -30,6 +30,7 @@ from agledger._errors import (
 )
 from agledger._http import SDK_VERSION, RateLimitInfo
 from agledger._oidc import (
+    AgentKeyAlgorithm,
     AsyncOidcCertCredential,
     OidcCertCredential,
     OidcCertExchangeError,
@@ -230,6 +231,7 @@ __all__ = [
     "AgentClass",
     "AgentDrift",
     "AgentHistoryEntry",
+    "AgentKeyAlgorithm",
     "AgentProfile",
     "AgledgerClient",
     "AgledgerError",

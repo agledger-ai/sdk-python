@@ -94,6 +94,8 @@ from agledger.verify.verify_export import (
     EntryVerificationResult,
     KeyCache,
     RegisteredKey,
+    agent_jwk_thumbprint,
+    agent_jwk_to_spki,
     apply_key_trust,
     as_mapping,
     build_agent_key_registry,
@@ -107,7 +109,6 @@ from agledger.verify.verify_export import (
     describe_unsupported_algorithm,
     distrust_accounts,
     earliest_key_activation,
-    ed25519_jwk_thumbprint,
     js_text,
     optional_checks_report,
     org_read_leaf_hash,
@@ -512,7 +513,7 @@ def _collect_chain_failures(
     normalized: list[dict[str, Any]],
     keys: KeyCache,
     failures: list[Failure],
-    agent_keys: Mapping[str, bytes] | None = None,
+    agent_keys: Mapping[str, str] | None = None,
     agent_counts: AgentSignatureCounts | None = None,
     agent_check: list[CheckApplicability] | None = None,
     applied: set[str] | None = None,
@@ -591,7 +592,7 @@ _CERT_ISSUED = "EPHEMERAL_CERT_ISSUED"
 def _harvest_cert_keys(
     rows: list[DumpRow],
     results: list[EntryVerificationResult],
-    registry: dict[str, bytes],
+    registry: dict[str, str],
 ) -> int:
     """Add to ``registry`` the agent cert public keys a verified chain signs,
     and return how many were new.
@@ -601,7 +602,7 @@ def _harvest_cert_keys(
     that verified with no failure, its checkpoints included, and reads only
     entries whose vault signature checked ``ok``, so every key taken is one the
     Server signed and nobody changed since. The key is read from the signed
-    predicate, never the row copy, and filed under its own RFC 7638
+    predicate, never the row copy, and filed under its own JWK
     thumbprint, which is how a sealed agent signature names its cert, so a key
     can only ever check the signatures made under it. Mirrors
     ``@agledger/verify``."""
@@ -614,13 +615,11 @@ def _harvest_cert_keys(
         if predicate is None or predicate.get("entry_type") != _CERT_ISSUED:
             continue
         jwk = as_mapping(predicate.get("payload")).get("publicKeyJwk")
-        thumbprint = ed25519_jwk_thumbprint(jwk)
-        if thumbprint is None or thumbprint in registry:
+        thumbprint = agent_jwk_thumbprint(jwk)
+        spki = agent_jwk_to_spki(jwk)
+        if thumbprint is None or spki is None or thumbprint in registry:
             continue
-        x = as_mapping(jwk).get("x")
-        if not isinstance(x, str):
-            continue
-        registry[thumbprint] = base64.urlsafe_b64decode(x + "=" * (-len(x) % 4))
+        registry[thumbprint] = spki
         added += 1
     return added
 
@@ -878,10 +877,11 @@ def verify_vault_chains(
     ``batches`` carries the dump's batch heads and leaves, built with the same
     ``keys``; an entry with the batch marker is verified through them.
 
-    ``agent_keys`` are Ed25519 JWKs of agent certs, as on
+    ``agent_keys`` are agent cert key JWKs, as on
     :func:`~agledger.verify.verify_export`; the dump does not carry them. Every
     chain walk re-verifies the sealed agent signatures whose cert thumbprint
-    matches one. Anything that is not an Ed25519 JWK raises ``TypeError``."""
+    matches one. Anything that is not an agent cert key JWK raises
+    ``TypeError``."""
     failures: list[Failure] = []
     accounted: list[AccountedEntry] = []
     accounted_checkpoints: list[AccountedEntry] = []
@@ -890,7 +890,7 @@ def verify_vault_chains(
     # the platform-ops chain (the all-zero record id) first, so on a dump in
     # producer order every record chain sees every cert key. Out of order, a
     # signature simply goes unchecked, never misjudged.
-    agent_registry: dict[str, bytes] = (
+    agent_registry: dict[str, str] = (
         dict(build_agent_key_registry(agent_keys)) if agent_keys is not None else {}
     )
     federation_registry = (
@@ -1673,7 +1673,8 @@ def verify_dump(
     its sender's history had already retired fails unless
     ``allow_after_retirement`` (see :func:`~agledger.verify.verify_export`).
 
-    ``agent_keys``: Ed25519 JWKs of agent certs. Where an entry's signed
+    ``agent_keys``: agent cert key JWKs (ML-DSA-87, ML-DSA-65 or P-384, or
+    Ed25519 for a cert issued before Server 4.0.0). Where an entry's signed
     payload carries a Server-validated agent signature whose cert thumbprint
     matches one, it is re-verified offline in every chain walk; one that does
     not verify fails ``CHAIN_AGENT_SIGNATURE_INVALID``. Without them the check

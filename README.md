@@ -158,6 +158,15 @@ none, the exchange raises `OidcCertExchangeError` (403
 `recovery_hint`, with the token scrubbed out. `AsyncAgledgerClient` takes
 `async_oidc_cert_credential`, whose token function may be a coroutine.
 
+The credential generates one key pair in memory and never writes it anywhere.
+The key is ECDSA P-384 unless you pass `key_algorithm="ML-DSA-87"` or
+`"ML-DSA-65"`; `capabilities["agentKeyAlgorithms"]` on `GET /v1/conformance`
+lists what the Server binds, and a FIPS-mode Server binds P-384 only. An
+ML-DSA-87 key puts a 6172-character signature header and a cert of about 12 KB
+on every request, so check the header limits of any proxy in between. A
+`cryptography` build that cannot generate an ML-DSA key raises
+`ConfigurationError`; ES384 works everywhere.
+
 Build one credential per process for each Server and pass it to every client
 for that Server: each credential makes its own exchanges, and the Server
 budgets exchanges per source address (30 a minute by default), shared by every
@@ -420,7 +429,12 @@ count taken out of band, and a different number of entries fails
 Records written with the OIDC cert credential also carry the agent's own
 signature over each request body. Pass the certificate's public key to check
 those too; without it they are counted in `result.agent_signatures.present` and
-left unchecked:
+left unchecked. The key is the JWK the agent sent to `POST /v1/auth/oidc/cert`
+(the same key is the `cnf.jwk` claim inside the `certJws` it got back). A cert
+key is ML-DSA-87 or ML-DSA-65 (`{"kty": "AKP", "alg": ..., "pub": ...}`, RFC
+9964) or P-384 (`{"kty": "EC", "crv": "P-384", "x": ..., "y": ...}`). A cert a
+Server before 4.0.0 issued holds an Ed25519 key
+(`{"kty": "OKP", "crv": "Ed25519", "x": ...}`), which still verifies:
 
 ```python
 import os
@@ -450,9 +464,11 @@ print(result.agent_signature_check, result.agent_signatures)
 # applied AgentSignatureCounts(present=1, verified=1)
 ```
 
-A signature that does not verify fails as `CHAIN_AGENT_SIGNATURE_INVALID`. A key
-is matched to an entry only through the certificate thumbprint the entry signed,
-so a key for another certificate is simply never used.
+A signature that does not verify fails as `CHAIN_AGENT_SIGNATURE_INVALID`. The
+algorithm is the cert key's own: a sealed `alg` that names another one fails the
+same way, and never chooses how the signature is checked. A key is matched to an
+entry only through the certificate thumbprint the entry signed, so a key for
+another certificate is simply never used.
 
 ### Anchoring keys
 
@@ -757,7 +773,8 @@ agledger-verify ./vault-dump-dir --federation-key hub-b=MCowBQYDK2VwAyEA...   # 
 agledger-verify audit-export.json --keys verification-keys.json --require-supplied-keys
 ```
 
-`--agent-keys` takes a JSON file of agent certificate keys: one JWK, a list, a
+`--agent-keys` takes a JSON file of agent certificate keys (ML-DSA-87, ML-DSA-65
+or P-384, or Ed25519 for a cert issued before Server 4.0.0): one JWK, a list, a
 `{"keys": [...]}` JWK Set, or entries wrapping a key as `{"publicKeyJwk": ...}`
 (what `credential.public_key_jwk` gives you). It works on a dump directory and
 on an `/audit-export` file; in code, pass `agent_keys=` to `verify_dump` or

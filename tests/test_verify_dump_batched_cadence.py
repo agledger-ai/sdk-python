@@ -270,3 +270,19 @@ class TestBatchChainKey:
         assert batch_chain_key("schema:0199a8f0-0000-7000-8000-000000000abc") == "19bdc711-868d-8882-bbf8-1e05b64f1839"
         assert batch_chain_key("schema:__platform__") == "ad7b096a-f779-817c-8e78-579cb35fe463"
 
+
+
+def test_a_head_dated_at_the_start_of_year_0000_dates_nothing_and_the_dump_still_returns_a_report() -> None:
+    # Not in @agledger/verify's suite: its fix carries no test.
+    dump = batched_dump()
+    for k in dump.signing_keys:
+        k["activated_at"] = "0000-01-01T00:00:00.000Z"
+    dump.batch_heads[0] = {**dump.batch_heads[0], "created_at": "0000-01-01T00:01:00.000Z"}
+    first = dump.vault_entries[0]
+    dump.batch_leaves = [
+        leaf
+        for leaf in dump.batch_leaves
+        if not (leaf["chain_key"] == first["chain_key"] and leaf["chain_position"] == first["chain_position"])
+    ]
+    report = verify_dump(dump)
+    assert codes(report) == ["BATCH_UNATTESTED"]

@@ -2874,7 +2874,10 @@ class ConformanceResponse(BaseModel):
 
     Values are NOT all booleans. ``signingAlgorithms`` is a list of the
     algorithms this Server signs with, e.g. ``["ML-DSA-87"]``, and
-    ``vaultSigningCadence`` is ``"per-entry"`` or ``"batched"``. This was typed
+    ``vaultSigningCadence`` is ``"per-entry"`` or ``"batched"``.
+    ``agentKeyAlgorithms`` lists the algorithms of the agent key an ephemeral
+    cert may bind on this Server: ``ES384``, and ``ML-DSA-87`` and
+    ``ML-DSA-65`` where its host computes them. This was typed
     ``dict[str, bool]``, which rejects every real response, and nothing caught it
     because no method returned this model."""
     contract_types: int | None = Field(None, alias="contractTypes")

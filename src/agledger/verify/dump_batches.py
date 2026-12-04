@@ -34,6 +34,8 @@ __all__ = ["DumpBatches", "batch_chain_key"]
 _SCHEMA_CHAIN_PREFIX = "schema:"
 _SCHEMA_CHECKPOINT_NAMESPACE = "agledger:schema-chain-checkpoint:v1"
 _HEX64 = re.compile(r"[0-9a-f]{64}")
+#: 0000-01-01T00:00:00Z, the earliest instant an RFC 3339 string can spell.
+_YEAR_ZERO_MS = -62_167_219_200_000
 
 #: A head row's columns, as the head input names them.
 _HEAD_COLUMNS = (
@@ -109,7 +111,9 @@ class DumpBatches:
             if verdict is not None and verdict.state in ("ok", "accounted") and at is not None:
                 if newest is None or at > newest:
                     newest = at
-        self.pending_since = None if newest is None else _iso_of_ms(newest - BATCH_PENDING_GRACE_SECONDS * 1000)
+        # A head dated so early that the grace starts before year 0000 dates nothing.
+        grace_start = None if newest is None else newest - BATCH_PENDING_GRACE_SECONDS * 1000
+        self.pending_since = None if grace_start is None or grace_start < _YEAR_ZERO_MS else _iso_of_ms(grace_start)
         for leaf in leaves:
             if not isinstance(leaf, Mapping):  # pyright: ignore[reportUnnecessaryIsInstance]
                 continue

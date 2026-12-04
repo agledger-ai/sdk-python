@@ -51,7 +51,15 @@ class AuthResource:
         claim on the trusted issuer, else the agent carrying the token's
         ``oidcIss``/``oidcSub``. ``agent_id`` never chooses one. It is an
         assertion: when sent it must equal that agent, or the exchange is
-        refused with 403 ``CERT_AGENT_BINDING_MISMATCH``."""
+        refused with 403 ``CERT_AGENT_BINDING_MISMATCH``.
+
+        ``public_key_jwk`` is a P-384 EC JWK (``{"kty": "EC", "crv": "P-384",
+        "x", "y"}``) or an AKP JWK for ML-DSA-87 or ML-DSA-65 (``{"kty":
+        "AKP", "alg", "pub"}``). ``proof_of_possession`` is the key's raw
+        signature over the UTF-8 bytes of ``agledger.oidc.cert.v1\\n<token
+        sub>``, in standard base64 (not base64url): ES384 as the 96-byte
+        ``r||s``, not DER. :func:`~agledger.oidc_cert_credential` does the
+        whole exchange for you."""
         body: dict[str, Any] = {
             "oidcToken": oidc_token,
             "publicKeyJwk": public_key_jwk,
@@ -95,7 +103,15 @@ class AsyncAuthResource:
         claim on the trusted issuer, else the agent carrying the token's
         ``oidcIss``/``oidcSub``. ``agent_id`` never chooses one. It is an
         assertion: when sent it must equal that agent, or the exchange is
-        refused with 403 ``CERT_AGENT_BINDING_MISMATCH``."""
+        refused with 403 ``CERT_AGENT_BINDING_MISMATCH``.
+
+        ``public_key_jwk`` is a P-384 EC JWK (``{"kty": "EC", "crv": "P-384",
+        "x", "y"}``) or an AKP JWK for ML-DSA-87 or ML-DSA-65 (``{"kty":
+        "AKP", "alg", "pub"}``). ``proof_of_possession`` is the key's raw
+        signature over the UTF-8 bytes of ``agledger.oidc.cert.v1\\n<token
+        sub>``, in standard base64 (not base64url): ES384 as the 96-byte
+        ``r||s``, not DER. :func:`~agledger.oidc_cert_credential` does the
+        whole exchange for you."""
         body: dict[str, Any] = {
             "oidcToken": oidc_token,
             "publicKeyJwk": public_key_jwk,

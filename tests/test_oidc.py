@@ -19,7 +19,13 @@ from typing import Any
 import httpx
 import pytest
 import respx
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric.mldsa import (
+    MLDSA65PublicKey,
+    MLDSA87PublicKey,
+)
+from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+from cryptography.hazmat.primitives.hashes import SHA384
 
 import agledger._oidc as oidc_module
 from agledger import (
@@ -100,9 +106,26 @@ class ExchangeRecorder:
         return _cert_response(n, self.lifetime_seconds)
 
 
-def _public_key(body: dict[str, Any]) -> Ed25519PublicKey:
-    x = body["publicKeyJwk"]["x"]
-    return Ed25519PublicKey.from_public_bytes(base64.urlsafe_b64decode(x + "=" * (-len(x) % 4)))
+def _unb64url(value: str) -> bytes:
+    return base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
+
+
+def _verify(jwk: dict[str, str], signature: str, message: bytes) -> None:
+    """Verify a signature the credential made, straight through ``cryptography``
+    from the JWK it bound; raises ``InvalidSignature`` when it does not hold.
+    ES384 arrives as the 96-byte r||s, which ``cryptography`` takes as DER."""
+    raw = base64.b64decode(signature, validate=True)
+    if jwk["kty"] == "EC":
+        assert jwk["crv"] == "P-384" and len(raw) == 96
+        key = ec.EllipticCurvePublicNumbers(
+            int.from_bytes(_unb64url(jwk["x"]), "big"), int.from_bytes(_unb64url(jwk["y"]), "big"), ec.SECP384R1()
+        ).public_key()
+        der = encode_dss_signature(int.from_bytes(raw[:48], "big"), int.from_bytes(raw[48:], "big"))
+        key.verify(der, message, ec.ECDSA(SHA384()))
+        return
+    assert jwk["kty"] == "AKP"
+    cls = MLDSA87PublicKey if jwk["alg"] == "ML-DSA-87" else MLDSA65PublicKey
+    cls.from_public_bytes(_unb64url(jwk["pub"])).verify(raw, message)
 
 
 @pytest.fixture
@@ -132,16 +155,15 @@ def test_the_exchange_body_matches_the_contract():
     assert set(body) == {"oidcToken", "publicKeyJwk", "proofOfPossession", "agentId"}
     assert body["oidcToken"] == _jwt("workload-7", "jti-1")
     assert body["agentId"] == "agt-1"
+    # The default key is P-384: the 96-byte r||s, in padded standard base64.
     jwk = body["publicKeyJwk"]
-    assert set(jwk) == {"kty", "crv", "x"}
-    assert jwk["kty"] == "OKP" and jwk["crv"] == "Ed25519"
-    assert len(base64.urlsafe_b64decode(jwk["x"] + "=")) == 32
-
-    # STANDARD base64, 88 characters, '==' padded, never base64url.
+    assert set(jwk) == {"kty", "crv", "x", "y"}
+    assert jwk["kty"] == "EC" and jwk["crv"] == "P-384"
+    assert len(_unb64url(jwk["x"])) == 48 and len(_unb64url(jwk["y"])) == 48
     pop = body["proofOfPossession"]
-    assert len(pop) == 88 and pop.endswith("==")
+    assert len(pop) == 128
     assert "-" not in pop and "_" not in pop
-    _public_key(body).verify(base64.b64decode(pop), b"agledger.oidc.cert.v1\nworkload-7")
+    _verify(jwk, pop, b"agledger.oidc.cert.v1\nworkload-7")
 
     # The exchange itself carries no Authorization; the request after it
     # carries the cert.
@@ -642,12 +664,77 @@ def test_a_request_body_is_signed_over_exactly_the_bytes_sent():
     digest = hashlib.sha256(sent).hexdigest()
     assert request.headers["x-agent-signature-content-hash"] == f"sha256:{digest}"
     signature = request.headers["x-agent-signature"]
-    assert len(signature) == 88 and signature.endswith("==")
+    assert len(signature) == 128
     # The Server verifies over its context prefix plus the HEX string, not the
     # digest bytes.
-    _public_key(recorder.bodies[0]).verify(
-        base64.b64decode(signature), f"agledger.agent.sig.v1\n{digest}".encode()
-    )
+    _verify(recorder.bodies[0]["publicKeyJwk"], signature, f"agledger.agent.sig.v1\n{digest}".encode())
+
+
+@pytest.mark.parametrize(("key_algorithm", "length"), [("ML-DSA-87", 4627), ("ML-DSA-65", 3309)])
+@respx.mock
+def test_binds_an_ml_dsa_key_when_asked_an_akp_jwk_and_raw_signatures(key_algorithm: Any, length: int):
+    recorder = ExchangeRecorder()
+    respx.post(EXCHANGE).mock(side_effect=recorder)
+    create = respx.post(f"{BASE}/v1/records").mock(return_value=httpx.Response(201, json={"id": "rec-1"}))
+    credential = oidc_cert_credential(get_oidc_token=FakeIdp(), key_algorithm=key_algorithm)
+    client = AgledgerClient(bearer_token=credential, base_url=BASE)
+    client.request("POST", "/v1/records", json={"type": "t", "criteria": {}})
+
+    body = recorder.bodies[0]
+    jwk = body["publicKeyJwk"]
+    assert set(jwk) == {"alg", "kty", "pub"}
+    assert (jwk["kty"], jwk["alg"]) == ("AKP", key_algorithm)
+    assert credential.public_key_jwk == jwk
+    pop = base64.b64decode(body["proofOfPossession"])
+    assert len(pop) == length
+    assert base64.b64encode(pop).decode() == body["proofOfPossession"]
+    _verify(jwk, body["proofOfPossession"], b"agledger.oidc.cert.v1\nworkload-7")
+
+    request = create.calls.last.request
+    digest = hashlib.sha256(request.content).hexdigest()
+    signature = request.headers["x-agent-signature"]
+    assert len(base64.b64decode(signature)) == length
+    _verify(jwk, signature, f"agledger.agent.sig.v1\n{digest}".encode())
+
+
+@respx.mock
+async def test_the_async_credential_binds_the_key_algorithm_it_is_given():
+    recorder = ExchangeRecorder()
+    respx.post(EXCHANGE).mock(side_effect=recorder)
+    create = respx.post(f"{BASE}/v1/records").mock(return_value=httpx.Response(201, json={"id": "rec-1"}))
+    for key_algorithm, kty in (("ES384", "EC"), ("ML-DSA-65", "AKP")):
+        credential = async_oidc_cert_credential(get_oidc_token=FakeIdp(), key_algorithm=key_algorithm)
+        async with AsyncAgledgerClient(bearer_token=credential, base_url=BASE) as client:
+            await client.request("POST", "/v1/records", json={"type": "t", "criteria": {}})
+        jwk = recorder.bodies[-1]["publicKeyJwk"]
+        assert jwk["kty"] == kty
+        _verify(jwk, recorder.bodies[-1]["proofOfPossession"], b"agledger.oidc.cert.v1\nworkload-7")
+        request = create.calls.last.request
+        digest = hashlib.sha256(request.content).hexdigest()
+        _verify(jwk, request.headers["x-agent-signature"], f"agledger.agent.sig.v1\n{digest}".encode())
+
+
+def test_refuses_a_key_algorithm_no_cert_binds():
+    with pytest.raises(ConfigurationError, match="key_algorithm must be one of ES384, ML-DSA-87, ML-DSA-65"):
+        oidc_cert_credential(get_oidc_token=FakeIdp(), key_algorithm="Ed25519")  # pyright: ignore[reportArgumentType]
+    with pytest.raises(ConfigurationError):
+        async_oidc_cert_credential(get_oidc_token=FakeIdp(), key_algorithm="Ed25519")  # pyright: ignore[reportArgumentType]
+
+
+def test_a_runtime_that_cannot_generate_an_ml_dsa_key_is_a_configuration_error_naming_es384(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from cryptography.exceptions import UnsupportedAlgorithm
+    from cryptography.hazmat.primitives.asymmetric import mldsa
+
+    def refuse() -> Any:
+        raise UnsupportedAlgorithm("ML-DSA-87 is not supported by this backend.")
+
+    monkeypatch.setattr(mldsa.MLDSA87PrivateKey, "generate", staticmethod(refuse))
+    with pytest.raises(ConfigurationError, match=r"cannot generate an ML-DSA-87 key.*key_algorithm='ES384'"):
+        oidc_cert_credential(get_oidc_token=FakeIdp(), key_algorithm="ML-DSA-87")
+    # ES384 is untouched.
+    assert oidc_cert_credential(get_oidc_token=FakeIdp()).public_key_jwk["kty"] == "EC"
 
 
 @respx.mock
@@ -750,7 +837,7 @@ def test_the_private_key_is_not_in_the_repr():
     credential = oidc_cert_credential(get_oidc_token=FakeIdp(), agent_id="agt-1")
     assert repr(credential) == "OidcCertCredential(agent_id='agt-1', refresh_fraction=0.5)"
     assert credential.cert is None
-    assert set(credential.public_key_jwk) == {"kty", "crv", "x"}
+    assert set(credential.public_key_jwk) == {"kty", "crv", "x", "y"}
 
 
 # Construction-time inputs, refused or defaulted as @agledger/sdk does.

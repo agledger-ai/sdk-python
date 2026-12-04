@@ -128,21 +128,11 @@ def _verify_signature(spki_base64: str, message: bytes, signature: bytes) -> boo
     """Whether ``signature`` verifies over ``message`` under the key, by the
     algorithm the key material commits to. Mirrors verify-core
     ``verifySignatureBytes``."""
-    from agledger.verify.verify_export import (
-        KeyAlgorithm,
-        _load_der_public_key,  # pyright: ignore[reportPrivateUsage]
-        _resolve_key_algorithm,  # pyright: ignore[reportPrivateUsage]
-        _verify_signature_bytes,  # pyright: ignore[reportPrivateUsage]
-    )
+    # Imported here: verify_export imports this module.
+    from agledger.verify.verify_export import verify_spki_signature
 
-    alg = _resolve_key_algorithm(spki_base64)
-    if not isinstance(alg, KeyAlgorithm) or not alg.verifiable:
-        return False
-    try:
-        key: Any = _load_der_public_key(base64.b64decode(spki_base64))
-        return _verify_signature_bytes(key, alg, message, signature) == "ok"
-    except Exception:
-        return False
+    return verify_spki_signature(spki_base64, message, signature)
+
 
 _WIRE_STRING_FIELDS = (
     "scheme",

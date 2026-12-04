@@ -19,19 +19,30 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import cbor2
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.asymmetric.mldsa import (
+    MLDSA65PrivateKey,
+    MLDSA87PrivateKey,
+)
+from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+from cryptography.hazmat.primitives.hashes import SHA384
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from agledger.verify import (
     AGENT_SIGNATURE_CONTEXT,
+    agent_jwk_thumbprint,
+    agent_jwk_to_spki,
     ed25519_jwk_thumbprint,
     verify_export,
 )
+from agledger.verify.verify_export import verify_agent_signature
 
 LIVE = Path(__file__).parent / "fixtures" / "live-2.0.0"
 
@@ -151,11 +162,14 @@ def test_a_key_for_a_different_cert_matches_nothing():
     [
         {"kty": "RSA", "n": "x", "e": "AQAB"},
         {"kty": "OKP", "crv": "X25519", "x": AGENT_JWK["x"]},
+        {"kty": "EC", "crv": "P-256", "x": "AA", "y": "AA"},
+        {"kty": "AKP", "alg": "ML-DSA-44", "pub": "AA"},
+        {"kty": "AKP", "alg": "ML-DSA-87", "pub": "AA"},
         {"kty": "OKP", "crv": "Ed25519", "x": "dG9vLXNob3J0"},
         None,
     ],
 )
-def test_anything_but_an_ed25519_jwk_is_refused_at_the_boundary(jwk: Any):
+def test_anything_but_an_agent_cert_key_jwk_is_refused_at_the_boundary(jwk: Any):
     with pytest.raises(TypeError):
         verify_export(_load("export-cert-lifecycle.json"), agent_keys=[jwk])
 
@@ -429,3 +443,136 @@ def test_the_dump_path_runs_the_same_envelope_binding():
     tampered: list[Any] = []
     _collect_chain_failures("rec", rows(), keys, tampered)
     assert [f.code for f in tampered] == ["CHAIN_PAYLOAD_BINDING_MISMATCH"]
+
+
+# --- Cert keys from Server 4.0.0: ML-DSA-87, ML-DSA-65 and ES384 ---
+
+P384_ORDER = int(
+    "ffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf581a0db248b0a77aecec196accc52973", 16
+)
+
+
+def _b64url(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
+@dataclass(frozen=True)
+class _NewAgent:
+    alg: str
+    private_key: Any
+    jwk: dict[str, str]
+    thumbprint: str
+    spki: str
+
+    def sign(self, content_hex: str) -> str:
+        data = f"{AGENT_SIGNATURE_CONTEXT}{content_hex}".encode()
+        if self.alg != "ES384":
+            return base64.b64encode(self.private_key.sign(data)).decode()
+        r, s = decode_dss_signature(self.private_key.sign(data, ec.ECDSA(SHA384())))
+        return base64.b64encode(r.to_bytes(48, "big") + s.to_bytes(48, "big")).decode()
+
+
+def _new_agent(alg: str) -> _NewAgent:
+    private: Any = (
+        ec.generate_private_key(ec.SECP384R1())
+        if alg == "ES384"
+        else MLDSA87PrivateKey.generate()
+        if alg == "ML-DSA-87"
+        else MLDSA65PrivateKey.generate()
+    )
+    public = private.public_key()
+    if alg == "ES384":
+        numbers = public.public_numbers()
+        x, y = _b64url(numbers.x.to_bytes(48, "big")), _b64url(numbers.y.to_bytes(48, "big"))
+        jwk = {"kty": "EC", "crv": "P-384", "x": x, "y": y}
+        # RFC 7638, written out: required members in lexicographic order.
+        members = f'{{"crv":"P-384","kty":"EC","x":"{x}","y":"{y}"}}'
+    else:
+        pub = _b64url(public.public_bytes_raw())
+        jwk = {"kty": "AKP", "alg": alg, "pub": pub}
+        members = f'{{"alg":"{alg}","kty":"AKP","pub":"{pub}"}}'
+    return _NewAgent(
+        alg=alg,
+        private_key=private,
+        jwk=jwk,
+        thumbprint="sha256:" + hashlib.sha256(members.encode()).hexdigest(),
+        spki=base64.b64encode(public.public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)).decode(),
+    )
+
+
+def _sealed_by(a: _NewAgent, signature: dict[str, Any]) -> dict[str, Any]:
+    return _export_with({
+        "validated": True,
+        "cert": {"id": "00000000-0000-4000-8000-000000000002", "thumbprint": a.thumbprint, "expires_at": 1},
+        "agent_signature": signature,
+    })
+
+
+NEW_ALGS = ["ML-DSA-87", "ML-DSA-65", "ES384"]
+_AGENTS = {alg: _new_agent(alg) for alg in NEW_ALGS}
+
+
+def _good(a: _NewAgent) -> dict[str, Any]:
+    return {"alg": a.alg, "content_hash": f"sha256:{CONTENT_HEX}", "signature": a.sign(CONTENT_HEX)}
+
+
+@pytest.mark.parametrize("alg", NEW_ALGS)
+class TestAgentSignatureUnderANewCertKey:
+    def test_reads_the_jwk_into_the_thumbprint_the_server_seals_and_the_spki_the_key_is(self, alg: str):
+        a = _AGENTS[alg]
+        assert agent_jwk_thumbprint(a.jwk) == a.thumbprint
+        assert agent_jwk_to_spki(a.jwk) == a.spki
+        # Members the Server tolerates and does not store are not hashed.
+        assert agent_jwk_thumbprint({**a.jwk, "use": "sig", "kid": "k1"}) == a.thumbprint
+
+    def test_verifies_a_good_sealed_signature(self, alg: str):
+        a = _AGENTS[alg]
+        result = _verify(_sealed_by(a, _good(a)), agent_keys=[a.jwk])
+        assert result.broken_at is None
+        assert (result.agent_signatures.present, result.agent_signatures.verified) == (1, 1)
+
+    def test_fails_a_signature_over_another_content_hash_and_one_by_another_key(self, alg: str):
+        a = _AGENTS[alg]
+        other_hex = hashlib.sha256(b"something else").hexdigest()
+        for signature in (a.sign(other_hex), _new_agent(alg).sign(CONTENT_HEX)):
+            result = _verify(_sealed_by(a, {**_good(a), "signature": signature}), agent_keys=[a.jwk])
+            assert result.broken_at is not None
+            assert result.broken_at.code == "CHAIN_AGENT_SIGNATURE_INVALID"
+
+    def test_a_sealed_alg_that_names_another_algorithm_than_the_key_is_invalid_and_the_finding_says_which(
+        self, alg: str
+    ):
+        a = _AGENTS[alg]
+        good = _good(a)
+        assert verify_agent_signature(a.spki, "EdDSA", good["content_hash"], good["signature"]) == "invalid"
+        other = "ML-DSA-87" if alg == "ES384" else "ES384"
+        result = _verify(_sealed_by(a, {**good, "alg": other}), agent_keys=[a.jwk])
+        assert result.broken_at is not None
+        assert result.broken_at.code == "CHAIN_AGENT_SIGNATURE_INVALID"
+        assert f"that key is {alg}" in (result.broken_at.detail or "")
+
+    def test_a_signature_that_is_not_standard_base64_at_the_algorithm_length_is_malformed(self, alg: str):
+        a = _AGENTS[alg]
+        good = _good(a)
+        raw = base64.b64decode(good["signature"])
+        for signature in (base64.b64encode(raw[1:]).decode(), f"{good['signature']} ", raw.hex()):
+            assert verify_agent_signature(a.spki, alg, good["content_hash"], signature) == "malformed"
+
+
+class TestAgentSignatureLabels:
+    def test_an_ed25519_cert_key_still_verifies_as_eddsa_and_is_invalid_under_a_new_label(self):
+        spki = base64.b64encode(
+            AGENT.public_key().public_bytes(Encoding.DER, PublicFormat.SubjectPublicKeyInfo)
+        ).decode()
+        signature = _agent_sign(AGENT, CONTENT_HEX)
+        content_hash = f"sha256:{CONTENT_HEX}"
+        assert verify_agent_signature(spki, "EdDSA", content_hash, signature) == "ok"
+        assert verify_agent_signature(spki, "ML-DSA-87", content_hash, signature) == "invalid"
+        assert verify_agent_signature(spki, "ES256", content_hash, signature) == "malformed"
+
+    def test_an_es384_signature_verifies_in_either_s_half(self):
+        a = _new_agent("ES384")
+        sig = base64.b64decode(a.sign(CONTENT_HEX))
+        flipped = sig[:48] + (P384_ORDER - int.from_bytes(sig[48:], "big")).to_bytes(48, "big")
+        for s in (sig, flipped):
+            assert verify_agent_signature(a.spki, "ES384", f"sha256:{CONTENT_HEX}", base64.b64encode(s).decode()) == "ok"
