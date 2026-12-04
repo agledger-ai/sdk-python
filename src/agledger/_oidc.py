@@ -316,6 +316,16 @@ class _CertState:
                 )
             else:
                 summary = f"OIDC cert exchange failed ({response.status_code}): {source}"
+                # The Server lists the key algorithms it binds when it refuses
+                # one. That refusal does not consume the token.
+                binds = [v for v in source.allowed_values or [] if isinstance(v, str)]
+                held = self._key.algorithm
+                if response.status_code == 400 and binds and held not in binds:
+                    use = "ES384" if "ES384" in binds else binds[0]
+                    summary = (
+                        f"{summary}. This Server binds {', '.join(binds)} agent keys and this credential "
+                        f"holds an {held} key: create the credential with key_algorithm={use!r}."
+                    )
             raise OidcCertExchangeError(
                 response.status_code,
                 detail=_scrub(summary, token),
@@ -328,6 +338,7 @@ class _CertState:
                 reason=source.reason,
                 current_state=source.current_state,
                 allowed_actions=source.allowed_actions,
+                allowed_values=source.allowed_values,
                 valid_transitions=source.valid_transitions,
                 existing_id=source.existing_id,
             )

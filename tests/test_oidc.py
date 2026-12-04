@@ -714,6 +714,25 @@ async def test_the_async_credential_binds_the_key_algorithm_it_is_given():
         _verify(jwk, request.headers["x-agent-signature"], f"agledger.agent.sig.v1\n{digest}".encode())
 
 
+@respx.mock
+def test_a_server_that_refuses_the_key_algorithm_is_named_with_the_algorithms_it_binds():
+    respx.post(EXCHANGE).mock(
+        return_value=httpx.Response(
+            400,
+            json={"error": "VALIDATION_ERROR", "detail": "This Server verifies ES384 agent keys.", "allowedValues": ["ES384"]},
+        )
+    )
+    credential = oidc_cert_credential(get_oidc_token=FakeIdp(), key_algorithm="ML-DSA-65")
+    client = AgledgerClient(bearer_token=credential, base_url=BASE)
+    with pytest.raises(OidcCertExchangeError) as info:
+        client.request("GET", "/v1/auth/me")
+    assert info.value.allowed_values == ["ES384"]
+    assert (
+        "This Server binds ES384 agent keys and this credential holds an ML-DSA-65 key: "
+        "create the credential with key_algorithm='ES384'."
+    ) in str(info.value)
+
+
 def test_refuses_a_key_algorithm_no_cert_binds():
     with pytest.raises(ConfigurationError, match="key_algorithm must be one of ES384, ML-DSA-87, ML-DSA-65"):
         oidc_cert_credential(get_oidc_token=FakeIdp(), key_algorithm="Ed25519")  # pyright: ignore[reportArgumentType]
