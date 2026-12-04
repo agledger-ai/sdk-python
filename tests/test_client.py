@@ -1353,3 +1353,35 @@ def test_admin_update_trusted_issuer_maps_the_auto_provision_fields():
     client = AgledgerClient(base_url="https://agledger.example.com", api_key="test-key")
     client.admin.trusted_issuers.update("ti-1", auto_provision_agents=False)
     assert json.loads(route.calls.last.request.content) == {"autoProvisionAgents": False}
+
+
+@respx.mock
+def test_org_reads_checkpointing_reports_uncovered_leaves() -> None:
+    """The sweep block says how many read-log leaves no checkpoint covers yet
+    and when the first of them was written; both read None from a Server that
+    predates them."""
+    url = "https://agledger.example.com/v1/audit/org-reads/checkpoints"
+    block = {
+        "cron": "0 */6 * * *",
+        "intervalMinutes": 360,
+        "nextRunAt": "2026-12-04T18:00:00Z",
+        "lastCheckpointAt": "2026-12-04T12:00:00Z",
+        "source": "worker",
+    }
+    envelope = {"data": [], "total": 0, "nextCursor": None, "hasMore": False}
+    client = AgledgerClient(base_url="https://agledger.example.com", api_key="test-key")
+
+    respx.get(url).mock(return_value=httpx.Response(200, json={
+        **envelope,
+        "checkpointing": {**block, "uncoveredLeaves": 12, "oldestUncoveredAt": "2026-12-04T12:00:03Z"},
+    }))
+    sweep = client.audit.org_reads_checkpoints.list().checkpointing
+    assert sweep is not None
+    assert sweep.uncovered_leaves == 12
+    assert sweep.oldest_uncovered_at == "2026-12-04T12:00:03Z"
+
+    respx.get(url).mock(return_value=httpx.Response(200, json={**envelope, "checkpointing": block}))
+    older = client.audit.org_reads_checkpoints.list().checkpointing
+    assert older is not None
+    assert older.uncovered_leaves is None
+    assert older.oldest_uncovered_at is None

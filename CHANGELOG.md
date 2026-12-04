@@ -12,6 +12,7 @@ Built for AGLedger Server 4.0.0. The routes and fields new in this release need 
 
 ### Added
 
+- **`uncovered_leaves` and `oldest_uncovered_at` on `OrgReadsCheckpointingSchedule`**, the block `audit.org_reads_checkpoints.list()` returns beside its page: how many read-log leaves no checkpoint covers yet, and when the first of them was written. An `oldest_uncovered_at` more than two sweep intervals old means sweeps are not completing.
 - **A failed vault scan says why.** The scan job status carries `failure`, the reason the queue recorded, when its `state` is `failed`.
 - **`integrityLevel` reads `unverifiable_here`** on a record and on its audit export when the Server's host cannot compute an entry's signature algorithm (Ed25519 or ML-DSA history on a FIPS host) and nothing else is wrong. It is not a tamper signal: verify the export offline on a host that computes the algorithm.
 - `GET /v1/conformance` carries `fipsMode`: true when the Server process runs with the OpenSSL FIPS provider active.

@@ -2191,6 +2191,14 @@ class OrgReadsCheckpointing(BaseModel):
     """Newest checkpoint in the caller's org; ``None`` until the first sweep
     lands one."""
     next_run_at: str | None = Field(alias="nextRunAt")
+    #: Leaves in the caller's org appended after the newest checkpoint. The
+    #: next sweep covers them. None on a Server that predates the field.
+    uncovered_leaves: int | None = Field(default=None, alias="uncoveredLeaves")
+    #: When the first leaf no checkpoint covers was written; None when
+    #: ``uncovered_leaves`` is 0. A sweep covers every leaf written before it
+    #: runs, so an instant more than two intervals old means sweeps are not
+    #: completing. None on a Server that predates the field.
+    oldest_uncovered_at: str | None = Field(default=None, alias="oldestUncoveredAt")
     source: OrgReadsCheckpointingSource
     """``worker`` when the Server read the live schedule; ``config`` when it
     fell back to its configured default."""
