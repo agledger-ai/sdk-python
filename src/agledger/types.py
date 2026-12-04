@@ -47,13 +47,15 @@ RecordType = (
         "principal-gate-generic-v1",
         "terminal-outcome-v1",
         "delegated-workflow-v1",
+        "work-context-v1",
     ]
     | str
 )
 """Record Type identifier. The API ships NO built-in contract types: your org
 owns its entire type namespace and you register your own via POST /v1/schemas.
-Every new org is auto-seeded with the four example contracts named above (use,
-edit, rename, or delete them); listed only as a discovery hint. Typed as an open
+Every new org is auto-seeded with the five example contracts named above
+(``work-context-v1`` holds Agent Work Context checkpoints; use, edit, rename,
+or delete any of them); listed only as a discovery hint. Typed as an open
 ``Literal | str`` since types are arbitrary and an org may have deleted the
 samples. The canonical set for an org is GET /v1/schemas."""
 
@@ -524,7 +526,8 @@ class SettlementSignalSummary(BaseModel):
     co_sign_status: CoSignStatus | None = Field(None, alias="coSignStatus")
     """Co-signature state of the signal, or None."""
     counter_signature: str | None = Field(None, alias="counterSignature")
-    """Hex Ed25519 counter-signature on the signal, or None."""
+    """The counterparty Server's counter-signature on the signal under its
+    federation key (ML-DSA-87 or ES384 as base64url without padding, ES384 as the P1363 ``r||s``; lowercase hex for an Ed25519 key registered before Server 4.0.0), or None."""
     valid_until: str | None = Field(None, alias="validUntil")
     """ISO 8601 expiry of the signal, or None."""
     outcome_hash: str | None = Field(None, alias="outcomeHash")
@@ -835,7 +838,8 @@ class _RecordRowFields(BaseModel):
     co_sign_status: CoSignStatus | None = Field(None, alias="coSignStatus")
     """Co-signature state, or None when co-sign is not configured."""
     counter_signature: str | None = Field(None, alias="counterSignature")
-    """Hex Ed25519 counter-signature from the most recent successful co-sign, or None."""
+    """The counterparty Server's counter-signature from the most recent
+    successful co-sign, under its federation key (ML-DSA-87 or ES384 as base64url without padding, ES384 as the P1363 ``r||s``; lowercase hex for an Ed25519 key registered before Server 4.0.0), or None."""
     settlement_signal: SettlementSignalSummary | None = Field(
         None, alias="settlementSignal"
     )
@@ -3400,7 +3404,10 @@ class VerificationKey(BaseModel):
     public_key: str = Field(alias="publicKey")
     """Base64-encoded SPKI DER public key."""
     public_key_raw: str | None = Field(None, alias="publicKeyRaw")
-    """Base64 of the raw 32-byte Ed25519 key: for raw-key verifiers (RFC 9421 / Standard-Webhooks-style). Same key as ``public_key``, different encoding."""
+    """Base64 of the raw 32-byte public key, for raw-key verifiers (RFC 9421 /
+    Standard-Webhooks-style). Present only on an Ed25519 key: a raw key carries
+    no algorithm identifier, so an ML-DSA or ECDSA key is published as
+    ``public_key`` (SPKI) only."""
     status: str
     activated_at: str | None = Field(None, alias="activatedAt")
     """May be a full ISO timestamp (Server ≥ v0.26.x) or a bare date string
@@ -3412,7 +3419,10 @@ class VerificationKey(BaseModel):
     verifier treats entries the key signed from this instant as unaccounted
     for, not as proof of tampering."""
     cose_algorithm: int | None = Field(None, alias="coseAlgorithm")
-    """The COSE ``alg`` this key signs under (``-8`` EdDSA, ``-7`` ES256)."""
+    """The COSE ``alg`` this key signs under: ``-50`` ML-DSA-87, ``-49``
+    ML-DSA-65 or ``-35`` ES384, and ``-8`` EdDSA or ``-7`` ES256 on a key from
+    a Server before 4.0.0. Authoritative per key. Absent when the Server cannot
+    resolve the key's algorithm."""
     min_verifier_version: str | None = Field(None, alias="minVerifierVersion")
     """The lowest verifier release that can check signatures under this key.
     An older verifier reports them as unsupported, not as tampered."""
@@ -3573,7 +3583,8 @@ class PeerHandshakeResult(BaseModel):
     status: str
     """Peer status as created (``active``)."""
     server_signing_public_key: str = Field(alias="serverSigningPublicKey")
-    """The receiving Server's Ed25519 signing public key, SPKI-DER base64. Verify
+    """The receiving Server's federation signing public key (ML-DSA-87 or
+    ES384), SPKI-DER base64. Verify
     every federation message it sends you against this."""
     server_hub_id: str | None = Field(None, alias="serverHubId")
     """The receiving Server's own hub id (its ``AGLEDGER_INSTANCE_ID``). Name it

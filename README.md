@@ -1007,12 +1007,15 @@ Statements (Signed Statement + Receipt(s)):
 ```python
 receipt = client.scitt.entries.register(signed_statement)
 # COSE_Sign1 Merkle inclusion proof per draft-ietf-cose-merkle-tree-proofs-18
+# The Receipt names its entry: the `sub` claim (2) of the CWT claims (label 15)
+# in its protected header is the entry id.
 
 transparent = client.scitt.entries.get(entry_id)
 # Transparent Statement: Signed Statement with one or more Receipts embedded
 
 keys = client.scitt.keys.list()
-# COSE_KeySet of the Transparency Service's signing keys
+# COSE_KeySet of the Transparency Service's signing keys (ML-DSA by default,
+# ES384 on a FIPS host)
 ```
 
 Wire format is binary `application/cose`. The Server's own errors here are RFC

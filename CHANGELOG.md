@@ -51,6 +51,7 @@ Built for AGLedger Server 4.0.0. The routes and fields new in this release need 
 - `OrgAdminRead.caller_key_id` is `str | None`: an OIDC bearer has no key, and `caller_oidc` names it.
 - An OIDC cert credential serves one Server. Passed to a client for a second Server, it raises `ConfigurationError` instead of handing that Server the first one's certificate, which was refused and re-exchanged on every alternation. The README says to build one credential per process for each Server, since the Server budgets cert exchanges per source address.
 - `LICENSE` section 7 names AGLedger as the only trademark of AGLedger LLC.
+- **`RecordType` suggests `work-context-v1`**, the fifth sample Type the Server seeds (Agent Work Context checkpoints). Docstrings for federation counter-signatures, verification keys (`cose_algorithm`, `public_key_raw`), the receiving Server's federation key and the SCITT key set describe the ML-DSA-87 and ES384 keys a Server from 4.0.0 signs with, and the README says where a SCITT entry id comes from (the `sub` claim of the Receipt's CWT claims).
 
 ## [3.2.0] - 2026-11-23
 

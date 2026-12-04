@@ -31,7 +31,7 @@ Both verifiers emit the canonical SCREAMING_SNAKE ``FailureCode`` taxonomy share
 with the TS verification core (``@agledger/verify-core``), so the languages agree
 byte-for-byte over the shared conformance corpus (``testdata/conformance``).
 
-Requires ``cbor2`` (COSE_Sign1 decode) and ``cryptography`` (Ed25519 verify).
+Requires ``cbor2`` (COSE_Sign1 decode) and ``cryptography`` (signature verification).
 Install via ``pip install 'agledger[verify]'``.
 """
 

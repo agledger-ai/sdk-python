@@ -1,7 +1,8 @@
 """Offline verification of AGLedger record audit exports.
 
 Format version 2.0: each entry carries a canonical COSE_Sign1
-(RFC 9052 §4.4, tag 18, EdDSA) envelope over an in-toto v1 Statement payload,
+(RFC 9052 §4.4, tag 18) envelope, signed under the vault key's own
+algorithm (ML-DSA, ES384, ES256 or Ed25519), over an in-toto v1 Statement payload,
 deterministically CBOR-encoded per RFC 8949 §4.2.1. The hash chain links via
 sha256 of the COSE_Sign1 envelope bytes; the per-entry signature is the COSE
 signature itself.

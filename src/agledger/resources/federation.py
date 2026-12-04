@@ -172,8 +172,8 @@ class FederationResource:
         hub id (your own ``instanceId``), else 422 with the token left
         unconsumed. The org comes from the token.
 
-        ``signing_public_key`` is your own Ed25519 signing key, SPKI-DER
-        base64, which this Server will verify your later messages against. Your
+        ``signing_public_key`` is your own federation signing key (ML-DSA-87
+        or ES384), SPKI-DER base64, which this Server will verify your later messages against. Your
         own is served at ``federation_admin.get_instance()``.
 
         The ``peer_hub_id`` on the result is the identifier every
@@ -257,8 +257,8 @@ class FederationResource:
         100 characters (the registration cap on a fieldMapping ``ruleId``). A
         Server relaying its own signal cuts a longer list or a longer id to
         those bounds. ``counter_signature`` is the counterparty Server's
-        Ed25519 signature from ``submit_co_sign_request()``, 128 lowercase hex
-        characters, sent only when the record's Type opted into co-sign."""
+        signature from ``submit_co_sign_request()`` under its federation key
+        (ML-DSA-87 or ES384 as base64url without padding), sent only when the record's Type opted into co-sign."""
         body = _signal_body(
             record_id, recommendation, outcome_hash, valid_until, idempotency_key,
             outcome, schema_ref, reason_code, failing_rule_ids, counter_signature,
@@ -390,7 +390,8 @@ class AsyncFederationResource:
         """See :meth:`FederationResource.relay_signal`: ``reason_code`` is one
         of the six :data:`FederationSignalReasonCode` values or None,
         ``failing_rule_ids`` at most 220 ids of at most 100 characters, and
-        ``counter_signature`` 128 lowercase hex characters."""
+        ``counter_signature`` the counterparty's signature as
+        ``submit_co_sign_request()`` returned it."""
         body = _signal_body(
             record_id, recommendation, outcome_hash, valid_until, idempotency_key,
             outcome, schema_ref, reason_code, failing_rule_ids, counter_signature,
