@@ -1,5 +1,5 @@
 {
- "verifyCore": "3.0.0 @ 898c6e65",
+ "verifyCore": "4.0.0 @ de805f99",
  "runs": {
   "export/valid.json|keysFile": {
    "file": "export/valid.json",
