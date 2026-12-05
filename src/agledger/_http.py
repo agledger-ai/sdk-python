@@ -498,7 +498,10 @@ def _held_back(
         HELD_BACK_DEFAULT_WAIT_SECONDS
     )
     if wait > HELD_BACK_MAX_WAIT_SECONDS or held_pages > HELD_BACK_MAX_PAGES:
-        raise StreamHeldBackError(path, resume, wait, held_pages, yielded)
+        held_by = page.get("heldBy")
+        raise StreamHeldBackError(
+            path, resume, wait, held_pages, yielded, cast("Mapping[str, Any]", held_by) if isinstance(held_by, Mapping) else None
+        )
     return resume, wait
 
 
@@ -907,11 +910,25 @@ class HttpClient:
         looks like the whole listing. Pass ``max_pages`` to stop early on
         purpose: that bound is yours, so the walk ends at it quietly.
         """
+        for page in self.paginate_pages(path, params=params, max_pages=max_pages):
+            yield from page.get("data", [])
+
+    def paginate_pages(
+        self, path: str, *, params: dict[str, Any] | None = None, max_pages: int | None = None
+    ) -> Iterator[dict[str, Any]]:
+        """Walk every page of a listing, yielding each page as the Server sent
+        it. :meth:`paginate` is built on it, so the walk follows the same rules:
+        ``max_pages`` and the runaway guard, :class:`PaginationLimitError` on a
+        page that says more rows exist with no cursor, and the held-back pages
+        of the bulk audit export, each yielded as it came, then the same cursor
+        resent after ``retryAfterSeconds``, or :class:`StreamHeldBackError`
+        past 300 seconds or 20 held-back pages in a row.
+        """
         ceiling = _check_max_pages(max_pages)
         p = dict(params or {})
         pages_read = 0
         held_pages = 0
-        yielded = 0
+        items = 0
         while pages_read < ceiling:
             page = self.get_page(path, params=p)
             rows = page.get("data", [])
@@ -919,23 +936,23 @@ class HttpClient:
                 # Stopped short of entries a long transaction still holds: not
                 # the end of the listing, and not a page against the ceiling.
                 held_pages += 1
-                yield from rows
-                yielded += len(rows)
-                resume, wait = _held_back(page, p.get("cursor"), path, held_pages, yielded)
+                yield page
+                items += len(rows)
+                resume, wait = _held_back(page, p.get("cursor"), path, held_pages, items)
                 time.sleep(wait)
                 if resume is not None:
                     p["cursor"] = resume
                 continue
             held_pages = 0
             pages_read += 1
-            yield from rows
-            yielded += len(rows)
-            cursor = _next_cursor(page, path, pages_read, yielded)
+            yield page
+            items += len(rows)
+            cursor = _next_cursor(page, path, pages_read, items)
             if cursor is None:
                 return
             p["cursor"] = cursor
         if max_pages is None:
-            raise PaginationLimitError(path, pages_read, yielded, ceiling)
+            raise PaginationLimitError(path, pages_read, items, ceiling)
 
 
 class AsyncHttpClient:
@@ -1228,32 +1245,39 @@ class AsyncHttpClient:
         looks like the whole listing. Pass ``max_pages`` to stop early on
         purpose: that bound is yours, so the walk ends at it quietly.
         """
+        async for page in self.paginate_pages(path, params=params, max_pages=max_pages):
+            for item in page.get("data", []):
+                yield item
+
+    async def paginate_pages(
+        self, path: str, *, params: dict[str, Any] | None = None, max_pages: int | None = None
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Walk every page of a listing, yielding each page as the Server sent
+        it, under the rules of :meth:`HttpClient.paginate_pages`."""
         ceiling = _check_max_pages(max_pages)
         p = dict(params or {})
         pages_read = 0
         held_pages = 0
-        yielded = 0
+        items = 0
         while pages_read < ceiling:
             page = await self.get_page(path, params=p)
             rows = page.get("data", [])
             if page.get("heldBack") is True:
                 held_pages += 1
-                for item in rows:
-                    yield item
-                yielded += len(rows)
-                resume, wait = _held_back(page, p.get("cursor"), path, held_pages, yielded)
+                yield page
+                items += len(rows)
+                resume, wait = _held_back(page, p.get("cursor"), path, held_pages, items)
                 await asyncio.sleep(wait)
                 if resume is not None:
                     p["cursor"] = resume
                 continue
             held_pages = 0
             pages_read += 1
-            for item in rows:
-                yield item
-            yielded += len(rows)
-            cursor = _next_cursor(page, path, pages_read, yielded)
+            yield page
+            items += len(rows)
+            cursor = _next_cursor(page, path, pages_read, items)
             if cursor is None:
                 return
             p["cursor"] = cursor
         if max_pages is None:
-            raise PaginationLimitError(path, pages_read, yielded, ceiling)
+            raise PaginationLimitError(path, pages_read, items, ceiling)

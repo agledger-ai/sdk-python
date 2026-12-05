@@ -34,6 +34,18 @@ from agledger.types import (
 
 _TEXT_ACCEPT = "text/csv, text/html, application/json"
 
+
+def _walk_params(fn: str, params: dict[str, Any]) -> dict[str, Any]:
+    """The query of a page walk: the walk sets ``cursor`` itself and reads
+    JSON pages, so neither is the caller's to pass."""
+    taken = sorted(k for k in ("cursor", "format") if k in params)
+    if taken:
+        raise TypeError(
+            f"{fn}: {' and '.join(taken)} cannot be passed; the walk sends each page's cursor itself and "
+            "reads JSON pages. To read one page at a given cursor, call the single-page method."
+        )
+    return params
+
 _NO_CURSOR_MESSAGE = (
     "The SIEM stream returned events but no X-AGLedger-Stream-Cursor, so the walk "
     "cannot resume and stopped after {yielded} event(s) with the feed still open. "
@@ -200,6 +212,36 @@ class ComplianceResource:
         holds the stream back 20 pages in a row."""
         return self._http.paginate("/v1/audit-vault/export", params=params, max_pages=max_pages)
 
+    def export_audit_vault_pages(
+        self, *, max_pages: int | None = None, **params: Any
+    ) -> Iterator[dict[str, Any]]:
+        """The walk of :meth:`export_audit_vault_all`, a whole page at a time:
+        each page as the Server sent it, ``exportMetadata`` (the signing keys
+        and key statements the entries verify under) and ``chainMetadata``
+        included, and a held-back page yielded before its cursor is resent
+        after ``retryAfterSeconds``. Past 300 seconds or 20 held-back pages in
+        a row it raises :class:`~agledger.StreamHeldBackError`, carrying the
+        cursor to resume from and the session the Server named (``held_by``).
+        Collect every page and hand them to
+        :func:`agledger.verify.verify_bulk_export`, which verifies each chain
+        the walk holds and says whether the walk is complete. ``max_pages``
+        stops the walk early on purpose; a page that ends the walk with a
+        ``nextCursor`` then reads as an incomplete walk, never a whole one.
+        Takes the params of :meth:`export_audit_vault` except ``cursor`` and
+        ``format``.
+
+        Example::
+
+            pages = list(client.compliance.export_audit_vault_pages(limit=100))
+            result = verify_bulk_export(pages, trust_anchors=[pin])
+            print(result.verdict, result.walk.ends_at_null_cursor, len(result.chains))
+        """
+        return self._http.paginate_pages(
+            "/v1/audit-vault/export",
+            params=_walk_params("export_audit_vault_pages", params),
+            max_pages=max_pages,
+        )
+
     def export_schema_chain(self, **params: Any) -> dict[str, Any]:
         """Export one org's schema-registry chain, paginated: the
         ``SCHEMA_REGISTERED`` and ``SCHEMA_IMPORTED`` Signed Statements its
@@ -218,6 +260,29 @@ class ComplianceResource:
         ``exportMetadata.cursor`` is the ``cursor`` this request sent,
         verbatim; None on the first page of a walk."""
         return self._http.get("/v1/audit-vault/schema-chain/export", params=params)
+
+    def export_schema_chain_pages(
+        self, *, max_pages: int | None = None, **params: Any
+    ) -> Iterator[dict[str, Any]]:
+        """Every page of :meth:`export_schema_chain`, from the first to the one
+        whose ``nextCursor`` is None, each as the Server sent it. Hand them to
+        :func:`agledger.verify.verify_schema_chain_export`, which verifies the
+        chain, holds it to the org id its entries sign, and says whether the
+        walk is complete. A held-back page is handled as
+        :meth:`export_audit_vault_pages` handles one. Takes the params of
+        :meth:`export_schema_chain` except ``cursor`` and ``format``.
+
+        Example::
+
+            pages = list(client.compliance.export_schema_chain_pages(orgId=org_id))
+            result = verify_schema_chain_export(pages, trust_anchors=[pin])
+            print(result.verdict, result.org_id)
+        """
+        return self._http.paginate_pages(
+            "/v1/audit-vault/schema-chain/export",
+            params=_walk_params("export_schema_chain_pages", params),
+            max_pages=max_pages,
+        )
 
     def list_vault_checkpoints(
         self,
@@ -459,9 +524,29 @@ class AsyncComplianceResource:
         """See the sync ``export_audit_vault_all`` docstring."""
         return self._http.paginate("/v1/audit-vault/export", params=params, max_pages=max_pages)
 
+    def export_audit_vault_pages(
+        self, *, max_pages: int | None = None, **params: Any
+    ) -> AsyncIterator[dict[str, Any]]:
+        """See the sync ``export_audit_vault_pages`` docstring."""
+        return self._http.paginate_pages(
+            "/v1/audit-vault/export",
+            params=_walk_params("export_audit_vault_pages", params),
+            max_pages=max_pages,
+        )
+
     async def export_schema_chain(self, **params: Any) -> dict[str, Any]:
         """See the sync ``export_schema_chain`` docstring."""
         return await self._http.get("/v1/audit-vault/schema-chain/export", params=params)
+
+    def export_schema_chain_pages(
+        self, *, max_pages: int | None = None, **params: Any
+    ) -> AsyncIterator[dict[str, Any]]:
+        """See the sync ``export_schema_chain_pages`` docstring."""
+        return self._http.paginate_pages(
+            "/v1/audit-vault/schema-chain/export",
+            params=_walk_params("export_schema_chain_pages", params),
+            max_pages=max_pages,
+        )
 
     async def list_vault_checkpoints(
         self,

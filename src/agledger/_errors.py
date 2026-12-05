@@ -4,6 +4,7 @@ AGLedger SDK: Error classes. Names never shadow Python builtins.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 
@@ -490,16 +491,26 @@ class StreamHeldBackError(AgledgerError):
         retry_after_seconds: float,
         held_back_pages: int,
         items_yielded: int,
+        held_by: Mapping[str, Any] | None = None,
     ) -> None:
         resume = (
             "Run the same walk again later."
             if cursor is None
             else f"Resume later with the same params and cursor={cursor}."
         )
+        holder = ""
+        if held_by is not None:
+            name = held_by.get("applicationName")
+            state = held_by.get("state")
+            holder = (
+                f", held by pid {held_by.get('pid')} "
+                f"{name if name is not None else 'with no application name'}"
+                f"{f' ({state})' if state else ''}"
+            )
         super().__init__(
             f"GET {path} is held back by a long-running transaction on the Server "
             f"(retryAfterSeconds {retry_after_seconds}, {held_back_pages} held-back page(s) "
-            f"in a row); the {items_yielded} item(s) yielded are complete up to that point. {resume}"
+            f"in a row{holder}); the {items_yielded} item(s) yielded are complete up to that point. {resume}"
         )
         self.path = path
         """Path being walked."""
@@ -511,6 +522,10 @@ class StreamHeldBackError(AgledgerError):
         """Consecutive held-back pages seen."""
         self.items_yielded = items_yielded
         """Items yielded before stopping."""
+        self.held_by = held_by
+        """The database session the last held-back page named as holding the
+        ceiling (``heldBy``: ``pid``, ``applicationName``, ``state``,
+        ``backendType``); None when it named none."""
 
 
 class SignatureVerificationError(Exception):

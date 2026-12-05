@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
 from agledger._http import AsyncHttpClient, HttpClient
@@ -170,6 +171,13 @@ class AsyncOrgReadsCheckpointsResource:
         )
 
 
+def _checkpoint_params(record_id: str | None, limit: int | None) -> dict[str, Any]:
+    params: dict[str, Any] = {}
+    if record_id is not None: params["recordId"] = record_id
+    if limit is not None: params["limit"] = limit
+    return params
+
+
 class VaultCheckpointsResource:
     """Vault checkpoint surface: per-record signed Merkle anchors, written
     periodically, that survive removed or rewritten chain entries. Pair with
@@ -194,6 +202,33 @@ class VaultCheckpointsResource:
         raw["data"] = [VaultCheckpoint.model_validate(c) for c in raw.get("data", [])]
         return raw
 
+    def list_pages(
+        self,
+        *,
+        record_id: str | None = None,
+        limit: int | None = None,
+        max_pages: int | None = None,
+    ) -> Iterator[dict[str, Any]]:
+        """Every page of :meth:`list`, from the first to the one whose
+        ``nextCursor`` is None, each shaped as :meth:`list` returns it. Hand
+        them to :func:`agledger.verify.verify_bulk_export` or
+        :func:`agledger.verify.verify_schema_chain_export` as ``checkpoints``:
+        each signed checkpoint filed under a chain the walk holds is verified
+        and held to the entry at its position, and ``chains[].held_to`` says
+        whether a signed checkpoint holds the chain's end. ``max_pages`` stops
+        the walk early on purpose.
+
+        Example::
+
+            checkpoints = list(client.audit.vault_checkpoints.list_pages())
+            result = verify_bulk_export(pages, trust_anchors=[pin], checkpoints=checkpoints)
+        """
+        for raw in self._http.paginate_pages(
+            "/v1/audit-vault/checkpoints", params=_checkpoint_params(record_id, limit), max_pages=max_pages
+        ):
+            raw["data"] = [VaultCheckpoint.model_validate(c) for c in raw.get("data", [])]
+            yield raw
+
 
 class AsyncVaultCheckpointsResource:
     def __init__(self, http: AsyncHttpClient) -> None:
@@ -213,6 +248,20 @@ class AsyncVaultCheckpointsResource:
         raw = await self._http.get_page("/v1/audit-vault/checkpoints", params=params)
         raw["data"] = [VaultCheckpoint.model_validate(c) for c in raw.get("data", [])]
         return raw
+
+    async def list_pages(
+        self,
+        *,
+        record_id: str | None = None,
+        limit: int | None = None,
+        max_pages: int | None = None,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """See the sync ``list_pages`` docstring."""
+        async for raw in self._http.paginate_pages(
+            "/v1/audit-vault/checkpoints", params=_checkpoint_params(record_id, limit), max_pages=max_pages
+        ):
+            raw["data"] = [VaultCheckpoint.model_validate(c) for c in raw.get("data", [])]
+            yield raw
 
 
 class AuditResource:
