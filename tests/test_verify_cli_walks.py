@@ -305,6 +305,14 @@ def test_every_target_refused_and_every_one_missing_is_named(tmp_path: Path, cap
     )
 
 
+def test_two_missing_targets_are_both_named(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    one, two = tmp_path / "nope1.json", tmp_path / "nope2.json"
+    code, out, err = cli([str(one), str(two)], capsys)
+    assert code == 2
+    assert out == ""
+    assert err == f"Cannot read 2 of the 2 targets, no such file or directory:\n  {one}\n  {two}\n"
+
+
 def test_a_directory_mixing_pages_with_other_json_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     d = copy_of(tmp_path, "schema-json")
     shutil.copy(KEYS, d / "keys.json")

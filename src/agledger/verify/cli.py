@@ -2353,8 +2353,15 @@ def run_cli(argv: Sequence[str]) -> int:
         assert_not_pinned_and_distrusted(trust_anchors, distrusted_keys)
     except TypeError as err:
         return _cannot_verify(_flag_message(str(err)), report_format)
-    if not os.path.exists(target):
+    missing = [t for t in args.targets if not os.path.exists(t)]
+    if missing == [target]:
         return _cannot_verify(f"Cannot read {target}: no such file or directory.", report_format)
+    if len(missing) > 1:
+        listed = "\n".join(f"  {m}" for m in missing)
+        return _cannot_verify(
+            f"Cannot read {len(missing)} of the {len(args.targets)} targets, no such file or directory:\n{listed}",
+            report_format,
+        )
 
     agent_keys: list[dict[str, Any]] | None = None
     if args.agent_keys is not None:
