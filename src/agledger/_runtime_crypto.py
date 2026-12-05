@@ -626,8 +626,10 @@ def no_provider_remedy(runner: str = "the verifier") -> str:
     """The next step when :func:`runtime_computes_nothing`, for ``runner``
     (what runs on this host), as a sentence."""
     return (
-        "Install the distribution's cryptography package (python3-cryptography on RHEL and UBI), which uses the "
-        f"host's own OpenSSL and its FIPS provider, or run {runner} under an OpenSSL configuration this "
+        "Use the distribution's cryptography package (python3-cryptography on RHEL and UBI), which uses the "
+        "host's own OpenSSL and its FIPS provider: in a virtual environment, create it with "
+        "--system-site-packages before installing agledger, so pip keeps that build, or uninstall the "
+        f"cryptography pip installed there. Or run {runner} under an OpenSSL configuration this "
         "cryptography build can load."
     )
 

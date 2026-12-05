@@ -209,6 +209,7 @@ def test_an_export_reads_could_not_verify_and_names_the_build_not_an_algorithm(a
         text = verify_export_module.unverifiable_detail(u)
         assert "has no usable OpenSSL provider" in text
         assert "python3-cryptography" in text
+        assert "create it with --system-site-packages before installing agledger" in _flat(text)
         assert "pin the Server's current key of an algorithm this host computes" not in text
         _names_only(text, {alg})
 
