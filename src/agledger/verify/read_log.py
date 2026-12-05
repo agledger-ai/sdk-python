@@ -80,6 +80,7 @@ from agledger.verify.verify_export import (
     _verify_signature_bytes,  # pyright: ignore[reportPrivateUsage]
     _with_consequences,  # pyright: ignore[reportPrivateUsage]
     decode_cose_parts,
+    host_runtime_of,
     org_read_leaf_hash,
     org_read_merkle_root,
     place_in_key_window,
@@ -1171,7 +1172,7 @@ def _conclude(
         verdict = "unanchored"
     else:
         verdict = "failed"
-    settled = Uncomputable(count, algorithms)
+    settled = Uncomputable(count, algorithms, host_runtime=host_runtime_of(algorithms))
     if verdict == "unverifiable":
         settled = _with_consequences(
             settled,

@@ -23,7 +23,10 @@ from agledger._errors import (
 from agledger._runtime_crypto import (
     declared_key_algorithm,
     looks_like_ed25519_key,
+    no_provider_cause,
+    no_provider_remedy,
     runtime_can_compute,
+    runtime_computes_nothing,
 )
 from agledger.webhooks._structured_fields import (
     ByteSequence,
@@ -519,18 +522,34 @@ def _assert_runtime_can_compute(alg_name: str) -> None:
     """
     if runtime_can_compute(alg_name):
         return
+    if runtime_computes_nothing():
+        # Nothing computes here, so no algorithm is the cause and no other
+        # algorithm is the way out.
+        raise SignatureAlgorithmUnavailableError(
+            f"This host cannot compute {alg_name}, so the webhook signature could not be checked, because "
+            f"{no_provider_cause()}. This is NOT a failed signature: the delivery may be valid, forged, or "
+            f"expired, and on this host none of those can be told apart. "
+            + no_provider_remedy("the receiver"),
+            algorithm=alg_name,
+        )
     cause = (
         "a cryptography build or OpenSSL without ML-DSA (FIPS 204)"
         if alg_name.startswith("ML-DSA-")
         else "an active OpenSSL FIPS provider, which carries no EdDSA"
+        if alg_name == "Ed25519"
+        else "the OpenSSL configuration active on this host"
     )
     raise SignatureAlgorithmUnavailableError(
         f"This host cannot compute {alg_name}, so the webhook signature could not "
         f"be checked. The usual cause is {cause}. This is NOT a failed signature: "
         f"the delivery may be valid, forged, or expired, and on this host none of "
         f"those can be told apart. Terminate the signature on a host that computes "
-        f"{alg_name}, or have the sender sign under an ES384 vault key "
-        f"(ecdsa-p384-sha384), which a FIPS provider computes.",
+        f"{alg_name}"
+        + (
+            ", or have the sender sign under an ES384 vault key (ecdsa-p384-sha384), which a FIPS provider computes."
+            if alg_name != "ES384"
+            else "."
+        ),
         algorithm=alg_name,
     )
 

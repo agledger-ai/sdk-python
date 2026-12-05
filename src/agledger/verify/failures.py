@@ -16,7 +16,9 @@ problem-detail codes, namespaced by sub-system:
     FEDERATION_* federation signatures and key histories read on their own
     HISTORY_*    what classical keys signed, held to the history seal an
                  ML-DSA key signed at their retirement
-    EXPORT_*     the pages of a cross-record export walk, held to each other
+    EXPORT_*     the pages of a cross-record export walk, held to each other,
+                 and the read time an export or a page states, held to the
+                 signed times of what it holds
     <bare>       input/format-level failures that precede any chain walk
 
 Every code carries an actionable next step (:func:`suggestion`) so a result is a
@@ -49,6 +51,7 @@ FailureCode = Literal[
     # --- input / format (precede the chain walk) ---
     "UNSUPPORTED_FORMAT",
     "EXPORT_PAGE_CONFLICT",
+    "EXPORT_READ_TIME_INVALID",
     "CHAIN_EMPTY",
     # --- per-record / per-org-schema hash chain ---
     "CHAIN_POSITION_GAP",
@@ -154,6 +157,13 @@ _SUGGESTIONS: dict[str, str] = {
         "one of the pages was edited after the Server wrote it. Fetch the walk again from the "
         "first page and compare."
     ),
+    "EXPORT_READ_TIME_INVALID": (
+        "The export or page states a read time (exportDate, checkpointEvidence.evidenceReadAt "
+        "or anchorsJudgedThroughIat) earlier than the signed iat of an entry or checkpoint it "
+        "holds: it was read after that entry was signed, so the stated time was edited. A "
+        "backdated read time can set aside an anchor that shows the chain was cut. Fetch the "
+        "export again from the Server and verify it, giving the time you read it."
+    ),
     "CHAIN_EMPTY": (
         "No entries were present to verify. Confirm the record id / dump directory is "
         "correct and that the chain has not been truncated to zero rows."
@@ -240,8 +250,8 @@ _SUGGESTIONS: dict[str, str] = {
     "CHAIN_UNSUPPORTED_ALGORITHM": (
         "The entry's trusted verification key commits to a signature algorithm that could"
         " not be computed, either because this verifier build does not implement it or "
-        "because the host runtime refused it (an active OpenSSL FIPS provider carries no "
-        "EdDSA). The chain is NOT verified, and this is NOT tamper evidence: the "
+        "because the host runtime refused it. The detail names the algorithm, and the cause "
+        "where it is known. The chain is NOT verified, and this is NOT tamper evidence: the "
         "signature was never checked. Upgrade the verifier, or re-run on a host without "
         "the restriction. Never treat this result as a pass."
     ),

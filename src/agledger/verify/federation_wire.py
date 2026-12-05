@@ -121,14 +121,11 @@ def _signature_spelling(alg: KeyAlgorithm) -> str:
 
 def _cannot_compute(alg: KeyAlgorithm) -> str:
     """Why this host cannot compute ``alg``, for a line that says nothing was verified."""
-    if alg.name == "Ed25519":
-        return "this host cannot compute Ed25519 (an active OpenSSL FIPS provider carries no EdDSA)"
     # Imported here: verify_export imports this module.
-    from agledger.verify.verify_export import _openssl_fips_active  # pyright: ignore[reportPrivateUsage]
+    from agledger.verify.verify_export import _refusal_reason  # pyright: ignore[reportPrivateUsage]
 
-    if alg.name.startswith("ML-DSA") and _openssl_fips_active():
-        return f"this host cannot compute {alg.name} (the OpenSSL FIPS provider active on this host did not compute it)"
-    return f"this host cannot compute {alg.name}"
+    reason = _refusal_reason(alg.name)
+    return f"this host cannot compute {alg.name}" + (f" ({reason})" if reason is not None else "")
 
 
 def _verify_signature(spki_base64: str, message: bytes, signature: bytes) -> bool:

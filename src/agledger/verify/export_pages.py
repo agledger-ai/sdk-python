@@ -34,6 +34,7 @@ from agledger.verify.verify_export import (
     VerifyExportResult,
     audit_vault_export_kind,
     deep_equal,
+    host_runtime_of,
     js_text,
     safe_int,
     strict_eq,
@@ -778,6 +779,7 @@ def walk_result(parts: WalkParts) -> ExportWalkResult:
             + max(0, rep.uncomputable.count - entry_unsupported(rep)),
             algorithms=list(algorithms.values()),
             consequences=list(consequences),
+            host_runtime=host_runtime_of(list(algorithms.values())),
         )
     undated = [
         UndatedEntry(c.chain_key, e.position)

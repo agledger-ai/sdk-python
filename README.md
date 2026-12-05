@@ -22,8 +22,9 @@ includes a host whose OpenSSL is in FIPS mode with its default provider
 available for non-security digests (the RHEL and UBI FIPS configuration). A
 Python whose OpenSSL loads the FIPS provider alone has no `hashlib.md5`, which
 `httpx` reads at import; there `from agledger import AgledgerClient` raises an
-`ImportError` saying so, and the offline verifier (`agledger.verify`,
-`agledger-verify`) runs as usual.
+`ImportError` saying so. The offline verifier (`agledger.verify`,
+`agledger-verify`) runs there with a `cryptography` that uses the host's own
+OpenSSL (see "On a FIPS host" under Offline Audit Export Verification).
 
 ## Quick Start
 
@@ -398,7 +399,10 @@ verifies and parses in one step. This path needs the `cryptography` extra (`pip 
 If the host runtime cannot compute the key's algorithm, both functions raise
 `SignatureAlgorithmUnavailableError` instead of returning `False`. The usual
 causes are an active OpenSSL FIPS provider, which carries no EdDSA, and a
-`cryptography` build or OpenSSL without ML-DSA. This is
+`cryptography` build or OpenSSL without ML-DSA. A `cryptography` build that
+computes nothing on the host (the PyPI wheel under the FIPS-only configuration
+described under Offline Audit Export Verification) raises it for every
+algorithm, with a message that names that build. This is
 deliberately not a verification failure: returning `False` would make the
 standard `if not ok: return 401` reject every legitimate delivery as forged,
 when the fault is in the receiver's configuration rather than the sender's
@@ -750,6 +754,23 @@ pip install 'agledger[verify]'
 `httpx`, so they run on a Python whose OpenSSL loads the FIPS provider alone
 and whose `hashlib` therefore has no MD5 (see Install).
 
+**On a FIPS host** the verifier computes signatures with a `cryptography`
+that uses the host's own OpenSSL and its FIPS provider. On RHEL and UBI that is
+the distribution's package: `dnf install python3-cryptography`, then, in a
+virtual environment, create it with `--system-site-packages` so that
+`pip install 'agledger[verify]'` keeps that build. With it, ES256 and ES384
+chains verify. The `cryptography` wheel from PyPI carries its own OpenSSL.
+Under an OpenSSL configuration that activates only the FIPS provider and sets
+`default_properties = fips=yes` (the Server's FIPS configuration), that OpenSSL
+is left with no provider it can use, so the wheel computes no algorithm, not
+even SHA-256. The verifier then reads COULD NOT VERIFY (exit 4), never a
+failure: every signature check reads `CHAIN_UNSUPPORTED_ALGORITHM`, the text
+names the `cryptography` build and the `OPENSSL_CONF` in use, and
+`uncomputable.hostRuntime` in the JSON report is
+`{"state": "no-usable-provider", "library": ..., "openssl": ..., "opensslConf": ...}`.
+With `OPENSSL_CONF` unset, the same wheel computes every algorithm this
+verifier supports.
+
 Decodes canonical COSE_Sign1 envelopes (RFC 9052), walks the hash chain, and
 verifies each signature under the algorithm the verification key commits to
 (Ed25519, ES256, ES384 or ML-DSA). Format 2.0. Pass `public_keys={...}` to supply keys yourself (these override the
@@ -761,7 +782,8 @@ is trusted: a key fetched from the Server comes from its database too, and
 `trust_anchors` is what establishes trust.
 
 On a **FIPS-locked host** there is no EdDSA, so an Ed25519 chain cannot be
-verified there (ES256 and ES384 chains can). That is reported as
+verified there (ES256 and ES384 chains can, with the `cryptography` build
+above). That is reported as
 `CHAIN_UNSUPPORTED_ALGORITHM`, never as a signature failure: "I could not check
 this" and "I checked this and it failed" lead to opposite conclusions, and only
 one is grounds for a tamper investigation.

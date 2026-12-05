@@ -59,6 +59,8 @@ def _refuse_ed25519_verify(monkeypatch: pytest.MonkeyPatch) -> None:
     # patching it changes nothing. The Rust-backed class is the real one.
     concrete = type(Ed25519PrivateKey.generate().public_key())
     monkeypatch.setattr(concrete, "verify", refuse)
+    # A FIPS provider reports itself active; the cause the detail names rests on that.
+    monkeypatch.setattr(verify_export_module, "_openssl_fips_active", lambda: True)
 
 
 def _refuse_ed25519_load(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -81,6 +83,7 @@ def _refuse_ed25519_load(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(serialization, "load_der_public_key", fake)
     monkeypatch.setattr(verify_export_module, "_load_der_public_key", fake)
+    monkeypatch.setattr(verify_export_module, "_openssl_fips_active", lambda: True)
 
 
 def test_refused_verify_reports_unsupported_not_invalid(
@@ -129,6 +132,23 @@ def test_detail_names_the_runtime_the_cause_and_the_remedy(
     assert "Re-run the verification on a host without that restriction" in detail
     # The sentence that sent an auditor after a healthy chain.
     assert "forged" not in detail
+
+
+def test_an_ed25519_refusal_names_no_fips_cause_unless_a_fips_provider_is_active(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The EdDSA clause is a claim about the host: made only where the
+    provider reports FIPS active, as verify-core makes it."""
+    pub, priv = _make_keypair()
+    export = _make_export(pub, priv)
+    _refuse_ed25519_verify(monkeypatch)
+    monkeypatch.setattr(verify_export_module, "_openssl_fips_active", lambda: False)
+
+    detail = verify_export(export).broken_at.detail  # type: ignore[union-attr]
+
+    assert "HOST RUNTIME refused to compute." in detail
+    assert "FIPS" not in detail
+    assert "EdDSA" not in detail
 
 
 def test_entries_are_marked_unsupported_rather_than_invalid(

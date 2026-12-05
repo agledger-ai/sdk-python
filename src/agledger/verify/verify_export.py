@@ -56,7 +56,16 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel
 
-from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
+from agledger._runtime_crypto import (
+    NO_PROVIDER_REMEDY,
+    active_openssl_conf,
+    cryptography_build,
+    declared_key_algorithm,
+    no_provider_cause,
+    openssl_fips_active,
+    runtime_can_compute,
+    runtime_computes_nothing,
+)
 from agledger.verify._host_refusal import (
     anchored_among,
     assuming,
@@ -112,6 +121,7 @@ from agledger.verify.key_statements import (
 from agledger.verify.types import (
     AgentSignatureCounts as AgentSignatureCounts,
     HistorySealCounts as HistorySealCounts,
+    HostRuntime,
     Uncomputable,
     UncomputableAlgorithm,
 )
@@ -2043,40 +2053,54 @@ def _describe_unsupported_algorithm(key_id: str, spki_base64: str) -> str:
 
 def _describe_runtime_refusal(key_id: str, key_alg: KeyAlgorithm) -> str:
     """The host-refused-this-algorithm sentence, shared by both ways of
-    reaching it: a key that resolved, and a key this host would not load."""
-    cause = (
-        "the OpenSSL FIPS provider active on this host did not compute it"
-        if key_alg.name.startswith("ML-DSA-") and _openssl_fips_active()
-        else "most likely because this 'cryptography' build predates ML-DSA support; upgrade cryptography"
-        if key_alg.name.startswith("ML-DSA-")
-        else "an active OpenSSL FIPS provider carries no EdDSA"
-    )
+    reaching it: a key that resolved, and a key this host would not load.
+    The cause names an algorithm only when that algorithm is what was
+    refused: a build that computes nothing is named as the cause instead."""
+    nothing = runtime_computes_nothing()
+    cause = _refusal_reason(key_alg.name)
+    if cause is None and key_alg.name.startswith("ML-DSA-"):
+        cause = "most likely because this 'cryptography' build predates ML-DSA support; upgrade cryptography"
+    clause = f", because {cause}" if nothing else f" ({cause})" if cause is not None else ""
+    remedy = NO_PROVIDER_REMEDY if nothing else "Re-run the verification on a host without that restriction."
     return (
         f"Key {key_id} commits to {key_alg.name}, which this verifier build "
-        f"supports but this HOST RUNTIME refused to compute ({cause}). This is "
+        f"supports but this HOST RUNTIME refused to compute{clause}. This is "
         f"NOT tamper evidence: the signature was never checked, so the chain is "
-        f"neither verified nor refuted. Re-run the verification on a host without "
-        f"that restriction."
+        f"neither verified nor refuted. {remedy}"
     )
+
+
+def _refusal_reason(name: str) -> str | None:
+    """Why this host refused ``name``, as a clause, when that is known: a
+    build that computes nothing at all, an active FIPS provider and EdDSA, or
+    a FIPS provider and ML-DSA. None otherwise. Asked in that order, so a
+    refusal is never put down to one algorithm when every algorithm is
+    refused."""
+    if runtime_computes_nothing():
+        return no_provider_cause()
+    if name == "Ed25519" and _openssl_fips_active():
+        return "the OpenSSL FIPS provider is active, and it carries no EdDSA"
+    if name.startswith("ML-DSA-") and _openssl_fips_active():
+        return "the OpenSSL FIPS provider active on this host did not compute it"
+    return None
 
 
 def _openssl_fips_active() -> bool:
     """Best-effort FIPS detection, used only to explain a refusal, never to
     gate one."""
-    try:
-        from cryptography.hazmat.backends.openssl.backend import backend
-
-        return bool(getattr(backend, "_fips_enabled", False))
-    except Exception:
-        return False
+    return openssl_fips_active()
 
 
 def _runtime_refusal_cause(name: str) -> str:
     """Why the host refused ``name``, as the clause that ends the refusal
     sentence. Mirrors verify-core, with this package's runtime named: the
-    ``cryptography`` build and the OpenSSL it uses."""
+    ``cryptography`` build and the OpenSSL it uses, and the state verify-core
+    cannot reach (Node.js exits at startup without a usable provider), a build
+    that computes nothing."""
     # The FIPS clause names a missing EdDSA implementation, so it belongs only
     # to EdDSA: a FIPS provider computes ECDSA P-256 and P-384.
+    if runtime_computes_nothing():
+        return f" because {no_provider_cause()}."
     if name == "Ed25519" and _openssl_fips_active():
         return " because the OpenSSL FIPS provider is active, and it carries no EdDSA."
     if name.startswith("ML-DSA-") and _openssl_fips_active():
@@ -2087,6 +2111,16 @@ def _runtime_refusal_cause(name: str) -> str:
             "support (upgrade cryptography)."
         )
     return "."
+
+
+def host_runtime_of(algorithms: Sequence[UncomputableAlgorithm]) -> HostRuntime | None:
+    """The :class:`~agledger.verify.types.HostRuntime` behind ``algorithms``
+    when one of them is host-refused and this ``cryptography`` build computes
+    nothing at all here; None otherwise."""
+    if not any(a.cause == "host" for a in algorithms) or not runtime_computes_nothing():
+        return None
+    library, openssl = cryptography_build()
+    return HostRuntime("no-usable-provider", library, openssl, active_openssl_conf())
 
 
 def uncomputable_algorithm(spki_base64: str) -> UncomputableAlgorithm | None:
@@ -2126,7 +2160,8 @@ def uncomputable_of(
     failures of their own), and, when any were, the algorithms of its keys
     behind them."""
     count = sum(1 for c in failure_codes if c == "CHAIN_UNSUPPORTED_ALGORITHM") + unverifiable_statements
-    return Uncomputable(count, uncomputable_algorithms(public_keys) if count else [])
+    algorithms = uncomputable_algorithms(public_keys) if count else []
+    return Uncomputable(count, algorithms, host_runtime=host_runtime_of(algorithms))
 
 
 def _with_consequences(
@@ -2191,9 +2226,15 @@ def uncomputable_note(uncomputable: Uncomputable) -> str:
     where = (
         "on this host or by this verifier build" if host and build else "by this verifier build" if build else "on this host"
     )
+    runtime = uncomputable.host_runtime
+    why = (
+        f" They were not computed because {no_provider_cause(runtime.library, runtime.openssl, runtime.openssl_conf)}."
+        if runtime is not None and host
+        else ""
+    )
     return (
         f"Beside that, {count} signature check{'' if count == 1 else 's'}{under} could not be computed {where} "
-        "(CHAIN_UNSUPPORTED_ALGORITHM): not checked here, so neither verified nor refuted."
+        f"(CHAIN_UNSUPPORTED_ALGORITHM): not checked here, so neither verified nor refuted.{why}"
     )
 
 
@@ -2227,11 +2268,22 @@ def unverifiable_detail(uncomputable: Uncomputable) -> str:
     )
     under = f" under {_list_of([name(a) for a in algorithms])}" if algorithms else ""
     parts = [f"{count} signature check{'' if count == 1 else 's'}{under} could not be computed {where}."]
-    parts.extend(
-        f"This verifier build supports {name(a)}, but this HOST RUNTIME refused to compute it"
-        f"{_runtime_refusal_cause(name(a))}"
-        for a in host
-    )
+    runtime = uncomputable.host_runtime if host else None
+    if runtime is not None:
+        # One cause for every host-refused algorithm: the build computes
+        # nothing, so no algorithm is named as the reason.
+        names = [name(a) for a in host]
+        parts.append(
+            f"This verifier build supports {_list_of(names)}, but this HOST RUNTIME refused to compute "
+            f"{'it' if len(names) == 1 else 'any of them'}, because "
+            f"{no_provider_cause(runtime.library, runtime.openssl, runtime.openssl_conf)}."
+        )
+    else:
+        parts.extend(
+            f"This verifier build supports {name(a)}, but this HOST RUNTIME refused to compute it"
+            f"{_runtime_refusal_cause(name(a))}"
+            for a in host
+        )
     if build:
         parts.append(f"This verifier build cannot compute {_list_of([name(a) for a in build])}.")
     refused = _list_of([name(a) for a in host]) or "the algorithm"
@@ -2256,8 +2308,10 @@ def unverifiable_detail(uncomputable: Uncomputable) -> str:
             )
         parts.append("Nothing was verified: the record is neither verified nor refuted, and this is not a pass.")
         parts.append(
-            "To verify it, pin the Server's current key of an algorithm this host computes (confirm it with the "
-            f"Server's operator), or re-run the verification on a host whose runtime computes {refused}; the "
+            NO_PROVIDER_REMEDY
+            if runtime is not None
+            else "To verify it, pin the Server's current key of an algorithm this host computes (confirm it with "
+            f"the Server's operator), or re-run the verification on a host whose runtime computes {refused}; the "
             "input is portable and the verification is offline."
         )
         if build:
@@ -2278,7 +2332,9 @@ def unverifiable_detail(uncomputable: Uncomputable) -> str:
         "Nothing was found wrong and nothing was verified: those signatures were never checked, so the chain is "
         f"neither verified nor refuted.{anchored} This is NOT tamper evidence, and it is not a pass."
     )
-    if host:
+    if runtime is not None:
+        parts.append(NO_PROVIDER_REMEDY)
+    elif host:
         parts.append(
             f"Re-run the verification on a host whose runtime computes {refused}; "
             "the input is portable and the verification is offline."
@@ -3997,7 +4053,8 @@ def check_agent_signature(
     key_alg = agent_key_algorithm(public_key)
     if outcome == "unsupported":
         name = key_alg.name if key_alg is not None else "the cert key's algorithm"
-        fips = " (an active OpenSSL FIPS provider carries no EdDSA)" if name == "Ed25519" else ""
+        reason = _refusal_reason(name)
+        fips = f" ({reason})" if reason is not None else ""
         return EntryVerificationResult(
             position=result.position,
             valid=False,

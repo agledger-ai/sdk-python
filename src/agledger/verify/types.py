@@ -460,6 +460,32 @@ class UncomputableAlgorithm:
 
 
 @dataclass(frozen=True)
+class HostRuntime:
+    """Why this host computed none of the checks it refused, when the cause
+    is the runtime as a whole rather than one algorithm: ``state``
+    ``no-usable-provider`` is a ``cryptography`` build with no usable OpenSSL
+    provider under the active OpenSSL configuration, so it computes nothing,
+    not even SHA-256 (a pip wheel, which carries its own OpenSSL, under a
+    configuration that activates only a FIPS provider that OpenSSL cannot
+    load). ``library`` and ``openssl`` name the build; ``openssl_conf`` is
+    ``OPENSSL_CONF``, or None when unset. JSON ``hostRuntime`` on
+    :class:`Uncomputable`, present only in that state."""
+
+    state: Literal["no-usable-provider"]
+    library: str
+    openssl: str
+    openssl_conf: str | None = None
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "state": self.state,
+            "library": self.library,
+            "openssl": self.openssl,
+            "opensslConf": self.openssl_conf,
+        }
+
+
+@dataclass(frozen=True)
 class Uncomputable:
     """The signature checks of a result that could not be computed
     (``CHAIN_UNSUPPORTED_ALGORITHM``, wherever it was reported, and the key
@@ -494,6 +520,11 @@ class Uncomputable:
     without them had the refused checks verified. A host that computes every
     algorithm here reads the same input as ``unanchored``. JSON ``pinUnmet``,
     present only when True."""
+    host_runtime: HostRuntime | None = None
+    """Set when a check this host refused was refused because its
+    ``cryptography`` build computes nothing at all here (see
+    :class:`HostRuntime`), so the cause is that build and its OpenSSL
+    configuration, never the algorithms listed. None otherwise."""
 
     def to_json(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -501,6 +532,8 @@ class Uncomputable:
             "algorithms": [a.to_json() for a in self.algorithms],
             "consequences": list(self.consequences),
         }
+        if self.host_runtime is not None:
+            out["hostRuntime"] = self.host_runtime.to_json()
         if self.assumed is not None:
             out["assumed"] = self.assumed
             if self.assumed == "data-and-key-statements":

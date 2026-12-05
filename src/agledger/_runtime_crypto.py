@@ -4,7 +4,8 @@ Knowing that this build implements an algorithm is only half of whether a
 signature can be checked. The other half is whether the HOST RUNTIME will
 perform the operation, and a runtime can refuse: an active OpenSSL FIPS
 provider carries no EdDSA, so ``cryptography`` rejects a perfectly good Ed25519
-key, either at load or at verify depending on how it was built.
+key, either at load or at verify depending on how it was built. A runtime can
+also refuse everything: see :func:`runtime_computes_nothing`.
 
 Both refusals are reported as a runtime error, never as a failed signature: a
 failed signature is indistinguishable from a forgery, and would tell an auditor
@@ -530,3 +531,106 @@ def runtime_can_compute(alg_name: str) -> bool:
             supported = False
     _CACHE[alg_name] = supported
     return supported
+
+
+# SHA-256 of _KAT_MESSAGE: the baseline every OpenSSL provider computes.
+_BASELINE = "SHA-256"
+_BASELINE_DIGEST = "d6ee975e4d80191f9ca823636520e5026106b56926bed79e85c915b14073b441"
+
+
+def _run_baseline() -> bool:
+    from cryptography.hazmat.primitives import hashes
+
+    digest = hashes.Hash(hashes.SHA256())
+    digest.update(_KAT_MESSAGE)
+    return digest.finalize().hex() == _BASELINE_DIGEST
+
+
+def runtime_computes_nothing() -> bool:
+    """Whether this ``cryptography`` build computes nothing on this host, not
+    even SHA-256 over fixed bytes. Tells "this algorithm is refused" (an
+    active OpenSSL FIPS provider and Ed25519) from "no algorithm is": a pip
+    wheel of ``cryptography`` carries its own OpenSSL, and when the OpenSSL
+    configuration names a FIPS provider that OpenSSL cannot activate (the
+    module is absent, or another OpenSSL in the process already holds it) and
+    sets ``default_properties = fips=yes``, nothing it fetches resolves.
+
+    Asked only to explain a refusal, never to decide one: each algorithm's
+    own known-answer test decides whether this host computes it. False when
+    ``cryptography`` is not installed at all, which is not this state."""
+    cached = _CACHE.get(_BASELINE)
+    if cached is None:
+        try:
+            import cryptography  # noqa: F401  # pyright: ignore[reportUnusedImport]
+        except ImportError:
+            return False
+        try:
+            cached = _run_baseline()
+        except Exception:
+            cached = False
+        _CACHE[_BASELINE] = cached
+    return not cached
+
+
+def openssl_fips_active() -> bool:
+    """Whether ``cryptography`` reports the OpenSSL FIPS provider active,
+    best effort. Used only to explain a refusal, never to decide one."""
+    try:
+        from cryptography.hazmat.bindings._rust import openssl as rust_openssl
+
+        return bool(rust_openssl.is_fips_enabled())
+    except Exception:
+        return False
+
+
+def cryptography_build() -> tuple[str, str]:
+    """``("cryptography <version>", "<OpenSSL version text>")`` for the build
+    in use, each ``"unknown"`` when it cannot be read."""
+    try:
+        import cryptography
+
+        library = f"cryptography {cryptography.__version__}"
+    except Exception:
+        library = "cryptography (version unknown)"
+    try:
+        from cryptography.hazmat.bindings._rust import openssl as rust_openssl
+
+        openssl = str(rust_openssl.openssl_version_text())
+    except Exception:
+        openssl = "OpenSSL (version unknown)"
+    return library, openssl
+
+
+def active_openssl_conf() -> str | None:
+    """The ``OPENSSL_CONF`` this process was started with, if any."""
+    import os
+
+    return os.environ.get("OPENSSL_CONF") or None
+
+
+def no_provider_cause(library: str | None = None, openssl: str | None = None, conf: str | None = None) -> str:
+    """The cause, as a clause, when :func:`runtime_computes_nothing`: names
+    the build and the configuration, and no algorithm. Each argument left
+    None is read from this process."""
+    if library is None or openssl is None:
+        library, openssl = cryptography_build()
+        conf = active_openssl_conf()
+    where = f" (OPENSSL_CONF={conf})" if conf else ""
+    return (
+        f"this cryptography build ({library}, {openssl}) has no usable OpenSSL provider under the OpenSSL "
+        f"configuration active here{where}, so it computes no algorithm at all, not even SHA-256"
+    )
+
+
+def no_provider_remedy(runner: str = "the verifier") -> str:
+    """The next step when :func:`runtime_computes_nothing`, for ``runner``
+    (what runs on this host), as a sentence."""
+    return (
+        "Install the distribution's cryptography package (python3-cryptography on RHEL and UBI), which uses the "
+        f"host's own OpenSSL and its FIPS provider, or run {runner} under an OpenSSL configuration this "
+        "cryptography build can load."
+    )
+
+
+#: :func:`no_provider_remedy` for the offline verifier.
+NO_PROVIDER_REMEDY = no_provider_remedy().removesuffix(".") + "; the input is portable and the verification is offline."
