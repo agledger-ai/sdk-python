@@ -921,7 +921,7 @@ def verify_export_chain(export_data: Mapping[str, Any], reading: ChainReading, *
 def verify_export(
     export_data: Mapping[str, Any] | BaseModel,
     *,
-    public_keys: Mapping[str, str] | Sequence[Any] | None = None,
+    public_keys: Mapping[str, str] | Sequence[Any] | BaseModel | None = None,
     require_key_id: str | None = None,
     require_supplied_keys: bool = False,
     agent_keys: Sequence[Mapping[str, Any]] | None = None,
@@ -1086,7 +1086,7 @@ def verify_export(
 def _verify_export_run(
     export_data: Mapping[str, Any] | BaseModel,
     *,
-    public_keys: Mapping[str, str] | Sequence[Any] | None = None,
+    public_keys: Mapping[str, str] | Sequence[Any] | BaseModel | None = None,
     require_key_id: str | None = None,
     require_supplied_keys: bool = False,
     agent_keys: Sequence[Mapping[str, Any]] | None = None,
@@ -2634,7 +2634,7 @@ def _supplied_window(item: object) -> tuple[str | None, str | None, bool]:
 
 
 def _normalize_supplied_keys(
-    public_keys: Mapping[str, Any] | Sequence[Any] | None,
+    public_keys: Mapping[str, Any] | Sequence[Any] | BaseModel | None,
     fn: str = "verify_export",
 ) -> dict[str, _SuppliedKey] | None:
     """Normalize ``public_keys`` into ``{keyId: key}``, or raise ``TypeError``
@@ -2912,7 +2912,7 @@ class SuppliedKeyContext:
 
 def supplied_key_context(
     fn: str,
-    public_keys: Mapping[str, Any] | Sequence[Any] | None,
+    public_keys: Mapping[str, Any] | Sequence[Any] | BaseModel | None,
     trust_anchors: str | Sequence[str] | None,
     distrusted_keys: str | Sequence[str | DistrustedKey] | None,
 ) -> SuppliedKeyContext:

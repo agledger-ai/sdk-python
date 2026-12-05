@@ -36,6 +36,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, cast
 
+from pydantic import BaseModel
+
 from agledger.verify._host_refusal import (
     assuming,
     has_computable_anchor,
@@ -511,7 +513,7 @@ class _Context:
 
 def _context_of(
     fn: str,
-    public_keys: Mapping[str, Any] | Sequence[Any] | None,
+    public_keys: PublicKeysInput,
     trust_anchors: str | Sequence[str] | None,
     distrusted_keys: str | Sequence[str | DistrustedKey] | None,
     cosigner_keys: object,
@@ -1212,7 +1214,7 @@ def _label(cp: Mapping[str, Any]) -> str:
     return f"Checkpoint {_json_or_null(_get(cp, 'id'))} at tree size {_json_or_null(_get(cp, 'treeSize'))}"
 
 
-PublicKeysInput = Mapping[str, Any] | Sequence[Any] | None
+PublicKeysInput = Mapping[str, Any] | Sequence[Any] | BaseModel | None
 CosignerKeysInput = Mapping[str, str] | Sequence[OrgReadCosignerKey | Mapping[str, Any]] | None
 
 

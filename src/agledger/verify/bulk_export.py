@@ -39,6 +39,8 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
+from pydantic import BaseModel
+
 from agledger.verify.acknowledgements import read_acknowledgement_sources
 from agledger.verify.anchors import (
     AcknowledgementReport,
@@ -255,7 +257,7 @@ class _Plan:
 def verify_bulk_export(
     pages: ExportWalkInput,
     *,
-    public_keys: Mapping[str, str] | Sequence[Any] | None = None,
+    public_keys: Mapping[str, str] | Sequence[Any] | BaseModel | None = None,
     require_key_id: str | None = None,
     require_supplied_keys: bool = False,
     agent_keys: Sequence[Mapping[str, Any]] | None = None,
