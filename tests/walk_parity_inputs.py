@@ -9,7 +9,9 @@ An edit is ``{"op": "slice", "start", "end"}`` (keep pages start to end),
 an item of a list), ``{"op": "insert", "path", "value"}`` (into a list), or
 ``{"op": "swap", "a", "b"}`` (two pages). An insert takes ``value``, or
 ``from``: a path whose copy is inserted, which may start with
-``"walk:<name>"`` to read another live walk's pages. A path starts at the
+``"walk:<name>"`` to read another live walk's pages. A walk named
+``corpus:<vector>`` is a conformance vector's pages, verified with the
+options its manifest gives (the pin is read from it, not written here). A path starts at the
 page index. Option values ``"@keys"`` and
 ``"@checkpoints"`` stand for the live verification keys and checkpoints page.
 Regenerate with ``uv run --extra verify python -m tests.walk_parity_inputs``,
@@ -38,6 +40,7 @@ from .anchor_fixtures import (
 from .anchor_parity_inputs import _fixed_key  # pyright: ignore[reportPrivateUsage]
 
 LIVE = Path(__file__).parent / "fixtures" / "live-4.0.0"
+CORPUS = Path(__file__).parent.parent / "testdata" / "conformance"
 OUT = Path(__file__).parent / "fixtures" / "walks-4.0.0" / "inputs.json"
 
 FIRST = "01a23f96-8044-7374-9ac5-7fa03a4ba4f1"
@@ -48,10 +51,20 @@ READ_AT = iso(JUDGED_THROUGH + 1)
 
 
 def live_pages(walk: str) -> list[Any]:
+    """The pages of a live walk, or of a conformance vector named ``corpus:<vector>``."""
+    folder = CORPUS / walk[len("corpus:") :] if walk.startswith("corpus:") else LIVE / walk
     return [
         json.loads(f.read_text()) if f.suffix == ".json" else f.read_text()
-        for f in sorted((LIVE / walk).iterdir())
+        for f in sorted(folder.iterdir())
+        if f.name.startswith("page-") or not walk.startswith("corpus:")
     ]
+
+
+def corpus_options(vector: str) -> dict[str, Any]:
+    """The options the corpus manifest gives a vector: its pin, read from the vector, never written here."""
+    kind = vector.split("/")[0]
+    manifest = json.loads((CORPUS / f"manifest-{kind}.json").read_text())
+    return dict(next(v for v in manifest["vectors"] if v["file"] == vector)["options"])
 
 
 def _where(pages: list[Any], record_id: str, position: int) -> tuple[int, int]:
@@ -118,7 +131,7 @@ def build() -> dict[str, Any]:
         })
 
     def epoch_row(position: int, iat: int, covered: list[dict[str, Any]], previous: str | None = None) -> dict[str, Any]:
-        cose, payload = restore_epoch_envelope(key, EpochSpec(position, iat, covered, previous))
+        cose, payload = restore_epoch_envelope(key, EpochSpec(position, iat, covered, previous), _id(700 + position))
         return {
             "id": _id(position),
             "recordId": PLATFORM_OPS,
@@ -330,7 +343,60 @@ def build() -> dict[str, Any]:
     s("schema server-wide, empty", pinned, walk="schema-serverwide")
     s("schema checkpoints listed", {**pinned, "checkpoints": "@checkpoints"})
     s("schema anchor of another chain", {"anchorDocuments": [doc(spec())], "exportDate": "2026-12-04T18:00:00Z"})
-    s("schema slice anchors", {"anchorDocuments": [doc(spec())], "exportDate": READ_AT}, [{"op": "slice", "start": 0, "end": 1}])
+    s("schema slice anchors", {"anchorDocuments": [doc(spec())], "exportDate": "2026-12-04T18:00:00Z"}, [{"op": "slice", "start": 0, "end": 1}])
+
+    # Pages that state the cursor each was requested with (Server 4.0.0 conformance vectors).
+    for vector in ("bulk/valid", "bulk/held-back", "bulk/held-back-unfinished", "bulk/platform-key-valid", "bulk/window-from"):
+        case(f"corpus {vector}", f"corpus:{vector}", corpus_options(vector))
+    cv = corpus_options("bulk/valid")
+    case("cursor walk given in reverse", "corpus:bulk/valid", cv, [{"op": "swap", "a": 0, "b": 4}, {"op": "swap", "a": 1, "b": 3}])
+    case("cursor walk, a page missing", "corpus:bulk/valid", cv, [{"op": "delete", "path": [2]}])
+    case("cursor walk, first page cursor set", "corpus:bulk/valid", cv, [{"op": "set", "path": [0, "exportMetadata", "cursor"], "value": "eyJ4IjoxfQ"}])
+    case("cursor walk, a cursor rewritten", "corpus:bulk/valid", cv, [{"op": "set", "path": [3, "exportMetadata", "cursor"], "value": "eyJ4IjoxfQ"}])
+    case("cursor walk, a later page with a null cursor", "corpus:bulk/valid", cv, [{"op": "set", "path": [2, "exportMetadata", "cursor"], "value": None}])
+    case("cursor walk, one page states none", "corpus:bulk/valid", cv, [{"op": "delete", "path": [1, "exportMetadata", "cursor"]}])
+    case("cursor walk, read before an entry was signed", "corpus:bulk/valid", {**cv, "exportDate": "2026-01-01T00:00:00Z"})
+    case("cursor walk, a page dated before its entries", "corpus:bulk/valid", cv,
+         [{"op": "set", "path": [1, "exportMetadata", "exportDate"], "value": "2026-01-01T00:00:00Z"}])
+    case("cursor walk, read time given", "corpus:bulk/valid", {**cv, "exportDate": "2030-01-01T00:00:00Z"})
+    case("corpus ndjson pages", "corpus:bulk/valid-ndjson", corpus_options("bulk/valid-ndjson"), form="texts")
+    sv = corpus_options("schema-chain/valid-org")
+    s("corpus schema-chain/valid-org", sv, walk="corpus:schema-chain/valid-org")
+    s("corpus schema-chain/valid-server-wide", corpus_options("schema-chain/valid-server-wide"), walk="corpus:schema-chain/valid-server-wide")
+    s("schema payload key nothing signs", sv, [{"op": "set", "path": [0, "data", 0, "payload", "injected"], "value": "x"}],
+      walk="corpus:schema-chain/valid-org")
+    s("schema cursor walk, a page missing", sv, [{"op": "delete", "path": [1]}], walk="corpus:schema-chain/valid-org")
+    s("schema read before an entry was signed", {**sv, "exportDate": "2026-01-01T00:00:00Z"}, walk="corpus:schema-chain/valid-org")
+
+    # Acknowledgements given beside the walk, and carried on its pages.
+    epoch_page = built["with-epoch"][0]
+    epoch = epoch_page["data"][0]
+    item = {k: epoch[k] for k in ("chainPosition", "createdAt", "signingKeyId", "coseSign1")} | {"entryId": epoch["id"]}
+    cut_read = {"anchorDocuments": [doc(above)], "exportDate": READ_AT}
+    case("anchor cut, acknowledgement given as a page", "record", {**cut_read, "acknowledgements": [epoch_page]})
+    case("anchor cut, acknowledgement given as items", "record", {**cut_read, "acknowledgements": [[item]]})
+    case("anchor cut, acknowledgement given twice", "record", {**cut_read, "acknowledgements": [[item], {"acknowledgedRewinds": [item]}]})
+    case("anchor cut, acknowledgement on the page", "record", cut_read,
+         [{"op": "set", "path": [0, "exportMetadata", "acknowledgedRewinds"], "value": [item]}])
+    case("anchor cut, acknowledgement on the page and given", "record", {**cut_read, "acknowledgements": [[item]]},
+         [{"op": "set", "path": [0, "exportMetadata", "acknowledgedRewinds"], "value": [item]}])
+    forged = {**item, "coseSign1": base["entries"][0]["integrity"]["coseSign1"]}
+    case("anchor cut, given acknowledgement is no restore epoch", "record", {**cut_read, "acknowledgements": [[forged]]})
+    case("acknowledgements given a rewind status", "record", {**cut_read, "acknowledgements": [{"blocked": False, "openFindings": []}]})
+    case("acknowledgements given a non-item", "record", {**cut_read, "acknowledgements": [[{"hello": 1}]]})
+    # The chain set: checkpoints of chains the walk holds no entry of, held to its query.
+    other = "7b0c1d9e-1111-4222-8333-944455556666"
+    case("listed checkpoint of another chain, read", "record",
+         {"checkpoints": [{"data": [listed_row(spec(chain_key=other))]}], "exportDate": READ_AT})
+    case("listed checkpoint of another chain, signed after the read", "record",
+         {"checkpoints": [{"data": [listed_row(spec(chain_key=other, iat=JUDGED_THROUGH + 30))]}], "exportDate": READ_AT})
+    case("anchor of another chain, read", "record", {"anchorDocuments": [doc(spec(chain_key=other))], "exportDate": READ_AT})
+    case("anchor of another chain, record-filtered walk", "record",
+         {"anchorDocuments": [doc(spec(chain_key=other))], "exportDate": READ_AT},
+         [{"op": "set", "path": [0, "bulkExport", "queryHash"], "value": "00" * 32}])
+    case("listed checkpoint of the schema chain on a bulk walk", "record", {
+        "checkpoints": [{"data": [{**listed_row(spec(chain_key=schema_checkpoint_key(OTHER_ORG))), "chain": "schema"}]}],
+        "exportDate": READ_AT})
     return {"built": built, "cases": cases}
 
 

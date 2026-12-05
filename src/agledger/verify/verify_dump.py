@@ -109,6 +109,7 @@ from agledger.verify.verify_export import (
     EntryVerificationResult,
     KeyCache,
     RegisteredKey,
+    VerdictCap,
     _host_computes_key,  # pyright: ignore[reportPrivateUsage]
     _with_consequences,  # pyright: ignore[reportPrivateUsage]
     agent_jwk_thumbprint,
@@ -116,6 +117,7 @@ from agledger.verify.verify_export import (
     apply_key_trust,
     as_mapping,
     build_agent_key_registry,
+    cap_verdict,
     cbor_whole,
     chain_row,
     check_agent_signature,
@@ -2030,6 +2032,7 @@ def _verify_dump_run(
         and not assuming()
         and pin_predates_successors(key_trust, passes_pinned_on)
     )
+    capped = [VerdictCap("read_time_not_given", d) for d in (vault.anchors.capped if vault.anchors is not None else [])]
     verdict: Verdict = (
         ("unverifiable" if unverifiable else "unanchored" if not_met or predates else "failed")
         if failed
@@ -2038,6 +2041,7 @@ def _verify_dump_run(
         # unsealed_keys through an entry or a checkpoint it signed.
         else sealed_verdict("trusted" if key_trust.status == "walked" else "unanchored", len(vault.unsealed_keys))
     )
+    verdict = cap_verdict(verdict, capped)
     # Key-statement findings are never could-not-compute: a statement this host
     # refused is unverifiable, not a finding.
     first_finding = (
@@ -2076,6 +2080,7 @@ def _verify_dump_run(
         pin_predates_successors=predates,
         uncomputable=uncomputable,
         broken_at=broken_at,
+        capped=capped,
     )
 
 

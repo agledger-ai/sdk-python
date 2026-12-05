@@ -74,7 +74,9 @@ def test_a_bulk_walk_verifies_trusted_from_its_page_files_in_any_order(
     code, out, err = cli([*files, "--trust-anchor", PIN], capsys)
     assert (code, err) == (0, "")
     assert out.startswith("[PASS] AGLedger offline verification (bulk export walk)")
-    assert "  pages             : 2 in 2 files, ordered by their first entry" in out
+    # The live pages predate the cursor, so they are put in walk order by what they hold.
+    assert "  pages             : 2 in 2 files, put in walk order by what they hold" in out
+    assert "  walk              : ends at a null nextCursor, and nothing in the pages shows one missing." in out
     assert "  entries           : 69/69 verified" in out
     assert "  chains            : 26 (26 whole, 0 held in part): 26 trusted" in out
 
@@ -86,7 +88,7 @@ def test_the_directory_of_pages_verifies_and_json_lists_the_files_in_walk_order(
     code, out, _ = cli([str(d), "--trust-anchor", PIN, "--report-format", "json"], capsys)
     assert code == 0
     report = json.loads(out)
-    assert (report["verdict"], report["kind"], report["walk"]["complete"]) == ("trusted", "bulk", True)
+    assert (report["verdict"], report["kind"], report["walk"]["endsAtNullCursor"]) == ("trusted", "bulk", True)
     assert next(iter(report)) == "verdict" and list(report)[-1] == "files"
     assert report["files"] == files_in(d)
     assert len(report["chains"]) == 26
@@ -124,12 +126,14 @@ def test_a_walk_that_stops_early_exits_3_naming_why_and_each_chain_held_in_part(
     first = files_in(copy_of(tmp_path, "bulk-ndjson"))[0]
     code, out, _ = cli([first, "--trust-anchor", PIN], capsys)
     assert code == 3
-    assert "  walk              : NOT established as complete" in out
+    assert "  walk              : does NOT end at a null nextCursor, or shows a page missing (each reason" in out
+    assert "not anchored because: 1 reason holds this result at VERIFIED, NOT ANCHORED" in out
+    assert "- [walk_not_read_to_end]" in out
     assert "The last page has a nextCursor: more entries follow it." in out
     assert re.search(r"chains listed {5}: \d+ \(failed, could not verify, held in part", out)
     assert (
-        "but this is NOT a trusted verdict: 12 of the walk's 12 chains read as not anchored, 12 held only in "
-        "part. Each is listed below with why." in flat(out)
+        "but this is NOT a trusted verdict: the walk does not end at a null nextCursor, or shows a page missing. "
+        'Each is listed under "not anchored because" below.' in flat(out)
     )
 
 
@@ -252,13 +256,15 @@ def test_a_walk_with_no_entries_exits_2_saying_nothing_was_verified(
     code, out, err = cli([str(d), "--trust-anchor", PIN], capsys)
     assert (code, out) == (2, "")
     assert err == (
-        "NO VERDICT: the walk of the schema-chain export (GET /v1/audit-vault/schema-chain/export) in "
+        "NO VERDICT [EMPTY_WALK]: the walk of the schema-chain export (GET /v1/audit-vault/schema-chain/export) in "
         f"{d / 'page-01.json'} holds no entries, so nothing was verified.\n"
     )
     code, out, _ = cli([str(d), "-f", "json"], capsys)
     assert code == 2
     body = json.loads(out)
-    assert body["ok"] is False and body["error"]["kind"] == "input"
+    assert body["ok"] is False and body["error"]["kind"] == "input" and body["error"]["code"] == "EMPTY_WALK"
+    assert list(body["error"]) == ["kind", "code", "message"]
+    assert body["error"]["message"].startswith("NO VERDICT [EMPTY_WALK]: ")
 
 
 # --- what is not one walk ---
@@ -272,9 +278,31 @@ def test_pages_of_both_exports_a_target_that_is_no_page_and_a_directory_among_fi
     code, _, err = cli([bulk[0], schema[0]], capsys)
     assert code == 2 and err.startswith("The files hold pages of both")
     code, _, err = cli([schema[0], str(KEYS)], capsys)
-    assert code == 2 and "is not a page of GET /v1/audit-vault/export" in err
+    assert code == 2
+    assert err.startswith("Several targets are read as the pages of one walk of GET /v1/audit-vault/export or GET "
+                          "/v1/audit-vault/schema-chain/export, and 1 of the 2 given is not one.\n")
+    assert f"  {KEYS}: not a page of GET /v1/audit-vault/export" in err
     code, _, err = cli([schema[0], str(tmp_path)], capsys)
-    assert code == 2 and "is a directory. Give the page files of one walk" in err
+    assert code == 2
+    assert f"  {tmp_path}: a directory: a dump directory, or the directory of one walk's pages, is given on its own" in err
+
+
+def test_every_target_refused_and_every_one_missing_is_named(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    schema = files_in(copy_of(tmp_path, "schema-json"))
+    export = tmp_path / "export.json"
+    export.write_text(json.dumps({"exportMetadata": {}, "entries": []}))
+    junk = tmp_path / "junk.json"
+    junk.write_text("not json")
+    gone = tmp_path / "gone.json"
+    code, _, err = cli([schema[0], str(export), str(junk), str(gone)], capsys)
+    assert code == 2
+    assert err == (
+        "Several targets are read as the pages of one walk of GET /v1/audit-vault/export or GET "
+        "/v1/audit-vault/schema-chain/export, and 3 of the 4 given are not.\n"
+        f"  {export}: a record export (GET /v1/records/{{id}}/audit-export), verified on its own\n"
+        f"  {junk}: not JSON or NDJSON\n"
+        f"  {gone}: no such file or directory\n"
+    )
 
 
 def test_a_directory_mixing_pages_with_other_json_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -290,7 +318,9 @@ def test_two_targets_that_are_not_pages_of_a_walk_are_refused(tmp_path: Path, ca
     other.write_text("{}")
     code, _, err = cli([str(other), str(other)], capsys)
     assert code == 2
-    assert "is not a page of GET /v1/audit-vault/export" in err
+    assert err.startswith("Each of these targets is verified on its own: run agledger-verify once for each record "
+                          "export, dump directory or walk.")
+    assert f"  {other}: not a page of GET /v1/audit-vault/export" in err
 
 
 # --- the console script on a walk ---

@@ -279,7 +279,9 @@ def test_cli_exits_1_on_an_unaccounted_cut_with_as_of(tmp_path: Path, dump_dir: 
     assert "broken at: [ANCHOR_CHAIN_CUT]" in out
     code, out = cli(capsys, dump_dir, "--anchor-doc", str(root))
     assert code == 0
-    assert "Give --as-of to judge it." in out
+    assert "Give the time the artifact was read with --as-of to judge it." in out
+    assert "not anchored because: 1 reason holds this result at VERIFIED, NOT ANCHORED" in out
+    assert "- [read_time_not_given] Anchor" in out
 
 
 def test_cli_reads_the_bucket_key_from_the_path_and_lists_a_misfiled_document_as_key_mismatch(

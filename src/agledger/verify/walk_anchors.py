@@ -62,10 +62,15 @@ class WalkAcknowledgements:
     ``platform-ops-chain``: the RESTORE_EPOCH entries of the platform-ops chain
     the walk holds whole (a walk under a platform key), each verified with its
     link. ``checkpoint-evidence``: the schema chain's
-    ``checkpointEvidence.acknowledgedRewinds``. ``none``: no acknowledgement is
-    in reach, so none accounts for a disagreement."""
+    ``checkpointEvidence.acknowledgedRewinds``. ``given``: only those the
+    caller gave (``acknowledgements``), each verified from its own envelope.
+    ``pages``: those a bulk walk's pages carry
+    (``exportMetadata.acknowledgedRewinds``, Server 4.0.0), with any given,
+    each verified from its own envelope. The first two add those carried or
+    given to their own. ``none``: no acknowledgement is in reach, so none
+    accounts for a disagreement."""
 
-    source: Literal["platform-ops-chain", "checkpoint-evidence", "none"]
+    source: Literal["platform-ops-chain", "checkpoint-evidence", "pages", "given", "none"]
     detail: str
     items: Sequence[AcknowledgementItem] = ()
 

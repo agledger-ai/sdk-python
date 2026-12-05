@@ -268,6 +268,14 @@ class AnchorChainView:
     #: the last entry is still judged (the entry at its position was read), and
     #: one above it is reported as not comparable.
     judged_through_iat: int | float | None
+    #: Whether ``judged_through_iat`` comes from a read time the caller gave.
+    #: A read time the artifact states about itself is unsigned, and moving it
+    #: earlier would set aside an anchor that shows a cut, so an anchor above
+    #: the last entry held that is set aside on the artifact's own read time
+    #: (or with no read time at all) is listed in ``capped``: the verdict
+    #: reads at best ``unanchored`` until the caller gives the time it read
+    #: the artifact.
+    read_time_given: bool = False
     #: ``(chain position, sha256 of coseSign1)`` of the checkpoint envelopes the
     #: artifact carries for this chain, so an anchor holding the same bytes
     #: reads ``same_bytes``.
@@ -451,6 +459,13 @@ class AnchorComparison:
     #: each anchor or acknowledgement this host could not compute that the
     #: comparison needed.
     findings: list[AnchorFinding] = field(default_factory=list[AnchorFinding])
+    #: One sentence for each anchor whose checkpoint verifies, signs a
+    #: position above the last entry held, and was set aside on no read time
+    #: or on a read time the caller did not give
+    #: (``AnchorChainView.read_time_given``). Such an anchor is either growth
+    #: after the read or a cut, and only the caller's read time tells which,
+    #: so a result with any reads at best ``unanchored``.
+    capped: list[str] = field(default_factory=list[str])
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -460,6 +475,7 @@ class AnchorComparison:
             "verdicts": [v.to_json() for v in self.verdicts],
             "counts": self.counts.to_json(),
             "findings": [f.to_json() for f in self.findings],
+            "capped": list(self.capped),
         }
 
 
@@ -659,6 +675,12 @@ def anchor_document_chain_key(item: AnchorDocumentInput) -> str | None:
     chain's subject digest."""
     read = _read_document(item)
     return read.claim.sub.lower() if isinstance(read, _ReadDocument) else None
+
+
+def anchor_document_iat(item: AnchorDocumentInput) -> int | float | None:
+    """The signed ``iat`` of an anchor document's checkpoint, or None when it does not read."""
+    read = _read_document(item)
+    return None if isinstance(read, _Unread) else read.claim.iat
 
 
 def unreadable_anchor_verdict(item: AnchorDocumentInput) -> AnchorVerdict | None:
@@ -948,33 +970,53 @@ def compare_checkpoint_anchors(
                     )
                 )
             continue
+        last_held = chain.last_entry_position
+        held_end = "none" if last_held is None else js_number(last_held)
         if timed:
+            above_end = last_held is None or p > last_held
+            own_word = above_end and not chain.read_time_given
+            judged_through = js_number(cast("float", chain.judged_through_iat))
             verdict_at[i] = AnchorVerdict(
                 kind="not_comparable",
                 reason="signed_after_read",
                 detail=(
-                    f"{item.source}: its checkpoint at position {shown_p} was signed at iat "
-                    f"{js_number(doc.claim.iat)}, after {js_number(cast('float', chain.judged_through_iat))}, the "
-                    f"latest iat judged against this read; it may cover entries written since.{unchecked}"
+                    f"{item.source}: its checkpoint signs position {shown_p}, above the last entry held "
+                    f"({held_end}), at iat {js_number(doc.claim.iat)}, after {judged_through}, the latest iat "
+                    "judged against the read time the artifact states about itself. That time is unsigned, so "
+                    "this anchor is either entries written after the read or a cut, and the verdict reads at "
+                    f"best not anchored. Give the time the artifact was read as exportDate to judge it.{unchecked}"
+                    if own_word
+                    else f"{item.source}: its checkpoint at position {shown_p} was signed at iat "
+                    f"{js_number(doc.claim.iat)}, after {judged_through}, the latest iat judged against this "
+                    f"read; it may cover entries written since.{unchecked}"
                 ),
                 **base(item, doc.claim, doc.unsigned_disagreements),
             )
+            if own_word:
+                out.capped.append(
+                    f"Anchor {item.source} signs position {shown_p}, above the last entry held ({held_end}), after "
+                    "the read time the artifact states about itself, which is unsigned. Give the time the artifact "
+                    "was read as exportDate to judge it."
+                )
             # A verified signed tip for its position still counts for the fork question.
             if judged.state == "kept":
                 kept.append(_Kept(i, doc, agree_placeholder))
             continue
         if untimed:
-            last = chain.last_entry_position
             verdict_at[i] = AnchorVerdict(
                 kind="not_comparable",
                 reason="no_read_time",
                 detail=(
                     f"{item.source}: its checkpoint signs position {shown_p}, above the last entry held "
-                    f"({'none' if last is None else js_number(last)}), and no read time is known, so entries "
-                    "written after the read cannot be told from a cut. Give the time the artifact was read to "
-                    f"judge it.{unchecked}"
+                    f"({held_end}), and no read time is known, so entries written after the read cannot be told "
+                    "from a cut, and the verdict reads at best not anchored. Give the time the artifact was read "
+                    f"as exportDate to judge it.{unchecked}"
                 ),
                 **base(item, doc.claim, doc.unsigned_disagreements),
+            )
+            out.capped.append(
+                f"Anchor {item.source} signs position {shown_p}, above the last entry held ({held_end}), and no "
+                "read time is known. Give the time the artifact was read as exportDate to judge it."
             )
             if judged.state == "kept":
                 kept.append(_Kept(i, doc, agree_placeholder))
@@ -1233,6 +1275,7 @@ def verify_rewind_acknowledgements(
     chain_key: str,
     keys: KeyCache,
     signing_since: str | None,
+    supplied: bool = False,
 ) -> tuple[AcknowledgementReport, list[RewindAcknowledgement], list[AnchorFinding]]:
     """Verify the acknowledgements of lost history an export lists for its
     chain: each envelope decodes as a platform-ops RESTORE_EPOCH at the
@@ -1242,7 +1285,10 @@ def verify_rewind_acknowledgements(
     chain. A failure is REWIND_ACKNOWLEDGEMENT_INVALID
     (CHAIN_SIGNATURE_MISSING_KEY for a kid no key answers to), and the
     acknowledgement then covers nothing. One this host refused to compute is
-    CHAIN_UNSUPPORTED_ALGORITHM and covers nothing here. Returns the report,
+    CHAIN_UNSUPPORTED_ALGORITHM and covers nothing here. ``supplied``: the
+    items are ones the caller gave beside the artifact, read from their own
+    envelopes alone (every signed covered finding, and no unsigned copy).
+    Returns the report,
     the acknowledgements that cover something, and the findings. Mirrors
     verify-core ``verifyRewindAcknowledgements``."""
     listed: list[object] = cast("list[object]", items) if isinstance(items, list) else []
@@ -1253,7 +1299,15 @@ def verify_rewind_acknowledgements(
     findings: list[AnchorFinding] = []
     if items is not None and items is not _MISSING_VALUE and not isinstance(items, list):
         report.applicability = "applied"
-        findings.append(AnchorFinding(0, "REWIND_ACKNOWLEDGEMENT_INVALID", "checkpointEvidence.acknowledgedRewinds is not an array."))
+        findings.append(
+            AnchorFinding(
+                0,
+                "REWIND_ACKNOWLEDGEMENT_INVALID",
+                "The acknowledgements given are not an array."
+                if supplied
+                else "checkpointEvidence.acknowledgedRewinds is not an array.",
+            )
+        )
         return report, acknowledgements, findings
     for index, raw in enumerate(listed):
         item: Mapping[str, Any] = cast("Mapping[str, Any]", raw) if _is_record(raw) else {}
@@ -1261,7 +1315,7 @@ def verify_rewind_acknowledgements(
         entry_id = raw_id if isinstance(raw_id, str) else None
         raw_position = item.get("chainPosition")
         position = raw_position if _is_safe_integer(raw_position) else None
-        label = f"Acknowledgement {index + 1} (RESTORE_EPOCH {entry_id if entry_id is not None else 'with no entryId'})"
+        label = f"{'Given acknowledgement' if supplied else 'Acknowledgement'} {index + 1} (RESTORE_EPOCH {entry_id if entry_id is not None else 'with no entryId'})"
 
         def verdict(
             state: Literal["verified", "accounted", "unsigned", "uncomputable", "failed"],
@@ -1288,10 +1342,13 @@ def verify_rewind_acknowledgements(
             entry_id is None
             or position is None
             or not isinstance(item.get("coseSign1"), str)
-            or not isinstance(item.get("coveredRanges"), list)
+            or (not supplied and not isinstance(item.get("coveredRanges"), list))
             or not (signing_key_id is None or isinstance(signing_key_id, str))
         ):
-            fail("the item is not { entryId, chainPosition, createdAt, signingKeyId, coseSign1, coveredRanges }.")
+            fail(
+                "the item is not { entryId, chainPosition, createdAt, signingKeyId, coseSign1"
+                f"{'' if supplied else ', coveredRanges'} }}."
+            )
             continue
         data = _b64_bytes(cast("str", item["coseSign1"]))
         claim = _decode_signed_claim(data)
@@ -1299,7 +1356,7 @@ def verify_rewind_acknowledgements(
         if claim is None or signed is None:
             fail("its coseSign1 does not decode as a signed platform-ops RESTORE_EPOCH carrying coveredFindings.")
             continue
-        mine = [f for f in signed if f.record_id == chain_key]
+        mine = list(signed) if supplied else [f for f in signed if f.record_id == chain_key]
         named_kid = UNSIGNED_KID_SENTINEL if signing_key_id is None else signing_key_id
         if not _strict_eq(claim.position, position) or claim.kid != named_kid:
             fail(
@@ -1310,15 +1367,18 @@ def verify_rewind_acknowledgements(
                 mine,
             )
             continue
+        # A given acknowledgement's unsigned copy, when it carries one, is the
+        # view of the chain it was exported with, not of this one: only the
+        # signed coveredFindings are read.
         copy: list[object] = []
-        for r in cast("list[object]", item["coveredRanges"]):
+        for r in [] if supplied else cast("list[object]", item.get("coveredRanges") or []):
             if _is_record(r):
                 rm = cast("Mapping[str, Any]", r)
                 copy.append({k: rm.get(k, _MISSING_VALUE) for k in ("lo", "hi", "finding")})
             else:
                 copy.append(r)
         signed_copy = [{"lo": f.lo, "hi": f.hi, "finding": f.finding} for f in mine]
-        if _stringify(copy) != _stringify(signed_copy):
+        if not supplied and _stringify(copy) != _stringify(signed_copy):
             fail(
                 f"the unsigned coveredRanges {_stringify(copy)} are not the signed coveredFindings for this chain "
                 f"{_stringify(signed_copy)}.",

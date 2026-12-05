@@ -17,6 +17,7 @@ from agledger.verify import EntryCount, verify_dump, verify_export
 from agledger.verify.cli import (
     _entry_count_summary,  # pyright: ignore[reportPrivateUsage]
 )
+from agledger.verify.verify_export import CheckpointEvidenceReport
 from tests.dump_fixtures import build_happy_dump
 
 LIVE = Path(__file__).parent / "fixtures" / "live-2.0.0"
@@ -84,12 +85,24 @@ def test_an_export_that_states_neither_count_is_held_to_nothing() -> None:
 
 
 def test_the_report_says_what_the_count_was_held_to() -> None:
-    assert _entry_count_summary(EntryCount(7, 9), 9) == "held to the checkpoint at position 7; 2 newer than it"
+    signed = CheckpointEvidenceReport(position=7, state="verified")
+    assert _entry_count_summary(EntryCount(7, 9), 9, None, signed) == (
+        "held to the signed checkpoint at position 7; 2 newer than it"
+    )
+    assert _entry_count_summary(EntryCount(7, 7), 4, None, signed) == "4 where the signed checkpoint at position 7 anchors 7"
+    # The export's own expectedEntries is unsigned: with no signed checkpoint it holds nothing.
+    assert _entry_count_summary(EntryCount(7, 9), 9) == (
+        "9; the export states expectedEntries 7, unsigned: no signed checkpoint here holds the count, so a chain cut "
+        "from the end with it edited would pass. Hold it to a count you took out of band with --expected-entry-count"
+    )
+    assert _entry_count_summary(EntryCount(7, 7), 4) == (
+        "4 where the export states expectedEntries 7, unsigned: no signed checkpoint here holds it"
+    )
     assert _entry_count_summary(EntryCount(None, 9), 9) == (
-        "held to the 9 the export states; it names no checkpoint for this record yet"
+        "9, as the export states, unsigned; it names no checkpoint for this record yet, so a chain cut from the end "
+        "with the count edited would pass. Hold it to a count you took out of band with --expected-entry-count"
     )
     assert _entry_count_summary(EntryCount(), 9).startswith("the file's own")
-    assert _entry_count_summary(EntryCount(7, 7), 4) == "4 where the checkpoint at position 7 anchors 7"
     assert _entry_count_summary(EntryCount(None, 9), 6).startswith("6 where the export states 9")
 
 

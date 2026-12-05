@@ -568,6 +568,35 @@ class ReceiptCounts:
     verified: int = 0
 
 
+VerdictCapReason = Literal["read_time_not_given", "walk_not_read_to_end", "chain_set_undecided"]
+"""Why a result that would read ``trusted`` reads ``unanchored``.
+
+- ``read_time_not_given``: an anchor or a listed checkpoint above the last
+  entry held was set aside on the artifact's own unsigned read time, or on
+  none; the caller's read time (``export_date``) decides it.
+- ``walk_not_read_to_end``: an export walk whose pages do not end at a null
+  nextCursor, or show a page missing (``walk.incomplete``).
+- ``chain_set_undecided``: a listed checkpoint or an anchor of a chain the
+  walk holds no entry of could not be placed inside or outside the walk's
+  query (``chain_set``)."""
+
+
+@dataclass(frozen=True)
+class VerdictCap:
+    """One reason a result reads at best ``unanchored``, with the sentence to show."""
+
+    reason: VerdictCapReason
+    detail: str
+
+    def to_json(self) -> dict[str, Any]:
+        return {"reason": self.reason, "detail": self.detail}
+
+
+def cap_verdict(verdict: Verdict, caps: Sequence[VerdictCap]) -> Verdict:
+    """A verdict held at best ``unanchored`` when any cap applies. Mirrors verify-core ``capVerdict``."""
+    return "unanchored" if verdict == "trusted" and len(caps) > 0 else verdict
+
+
 @dataclass
 class VerifyExportResult:
     valid: bool
@@ -695,6 +724,12 @@ class VerifyExportResult:
     #: its chain's first entry or its tip, so a verdict that would read
     #: ``trusted`` reads ``unanchored``.
     held_in_part: bool = False
+    #: The acknowledgements the caller gave (``acknowledgements``), each
+    #: verified from its own envelope.
+    supplied_acknowledgements: AcknowledgementReport = field(default_factory=lambda: _empty_acknowledgements())
+    #: Each reason the verdict reads at best ``unanchored`` although nothing
+    #: failed: see :data:`VerdictCapReason`. Empty when none applies.
+    capped: list[VerdictCap] = field(default_factory=list[VerdictCap])
 
     @property
     def verdict(self) -> Verdict:
@@ -715,7 +750,7 @@ class VerifyExportResult:
         verdict = sealed_verdict(
             "trusted" if self.key_trust.status == "walked" else "unanchored", self.history_seal.unsealed
         )
-        return "unanchored" if self.held_in_part and verdict == "trusted" else verdict
+        return cap_verdict("unanchored" if self.held_in_part and verdict == "trusted" else verdict, self.capped)
 
 
 def _empty_coverage() -> CheckpointCoverageReport:
@@ -852,6 +887,10 @@ class ChainReading:
     #: entry with no inclusion proof is judged against its own page's read
     #: time, in place of ``exportMetadata.exportDate``.
     entry_read_times: Sequence[str | None] | None = None
+    #: Receives the key registry of the outer run (never of a rerun that
+    #: assumes the host's refusals verified), for checks the walk makes
+    #: outside any one chain.
+    keys: Callable[[KeyCache, str | None], None] | None = None
 
 
 def _batch_pending_since_of(read_at: object) -> str | None:
@@ -893,6 +932,8 @@ def verify_export(
     expected_entry_count: int | None = None,
     anchor_documents: Sequence[AnchorDocumentInput | Mapping[str, Any]] | None = None,
     compliance_records: object = None,
+    export_date: str | None = None,
+    acknowledgements: Sequence[object] | None = None,
 ) -> VerifyExportResult:
     """Verify a record audit export offline.
 
@@ -996,6 +1037,27 @@ def verify_export(
         is bound by its ``id`` to the COMPLIANCE_ATTESTATION entry that names
         it, and its attestation is held to the signed contentHash
         (``attestation_bodies``). Anything else raises ``TypeError``.
+    :param export_date: When the caller read the export (RFC 3339). Anchors
+        are judged through it, less one second, in place of the export's own
+        ``checkpointEvidence.anchorsJudgedThroughIat``, which is unsigned. An
+        anchor whose checkpoint verifies and signs a position above the last
+        entry held is set aside as signed after the read only on a read time
+        the caller gave: on the export's own word, or with none, it holds the
+        verdict at best ``unanchored`` (``capped``). A time earlier than the
+        signed ``iat`` of an entry or of the embedded checkpoint the export
+        holds raises ``TypeError`` naming the entry: the export was read after
+        it was signed. Batched entries with no proof are still dated by
+        ``exportMetadata.exportDate``.
+    :param acknowledgements: Acknowledgements of lost history the export does
+        not carry, each a parsed document: a record export (read at
+        ``exportMetadata.checkpointEvidence.acknowledgedRewinds``), a page of
+        a bulk export walk under a platform key (the RESTORE_EPOCH rows of its
+        platform-ops chain), or ``acknowledgedRewinds`` items. Each is
+        verified from its own envelope as the export's own are, and only its
+        signed ``coveredFindings`` are read; ``supplied_acknowledgements``
+        reports each. One that fails reads REWIND_ACKNOWLEDGEMENT_INVALID and
+        covers nothing. A ``GET /v1/admin/vault/rewind`` response carries no
+        signed envelope, and it, like any other shape, raises ``TypeError``.
     :returns: A :class:`VerifyExportResult` with per-entry outcomes, a
         signature-coverage discriminator, a key-provenance tally, the agent
         signatures present and verified, and the key-trust report.
@@ -1016,6 +1078,8 @@ def verify_export(
             expected_entry_count=expected_entry_count,
             anchor_documents=anchor_documents,
             compliance_records=compliance_records,
+            export_date=export_date,
+            acknowledgements=acknowledgements,
         )
 
 
@@ -1033,6 +1097,8 @@ def _verify_export_run(
     expected_entry_count: int | None = None,
     anchor_documents: Sequence[AnchorDocumentInput | Mapping[str, Any]] | None = None,
     compliance_records: object = None,
+    export_date: str | None = None,
+    acknowledgements: Sequence[object] | None = None,
 ) -> VerifyExportResult:
     """:func:`verify_export`, inside the scope that records its host refusals."""
     if isinstance(export_data, BaseModel):
@@ -1050,6 +1116,14 @@ def _verify_export_run(
             "Expected an /audit-export document: { exportMetadata: { recordId, ... }, entries: [...] }."
         )
     documents = _read_anchor_documents_option(anchor_documents)
+    if export_date is not None and (not isinstance(export_date, str) or rfc3339_ms(export_date) is None):  # pyright: ignore[reportUnnecessaryIsInstance]
+        raise TypeError(
+            "verify_export: export_date must be an RFC 3339 instant such as 2026-12-04T10:00:00Z (got "
+            f"{json.dumps(export_date, ensure_ascii=False, default=str)})."
+        )
+    from agledger.verify.acknowledgements import read_acknowledgement_sources
+
+    supplied_sources = read_acknowledgement_sources("verify_export", acknowledgements)
     from agledger.verify.attestation import read_compliance_records
 
     supplied_records = read_compliance_records(compliance_records) if compliance_records is not None else None
@@ -1165,9 +1239,25 @@ def _verify_export_run(
         if entries
         else (record_id if isinstance(meta.get("recordId"), str) else "", None)
     )
+    if not assuming() and reading is not None and reading.keys is not None:
+        reading.keys(registry, registry.signing_since)
     evidence = meta.get("checkpointEvidence")
     held_rows = [(chain_row(e).chain_position, chain_row(e).payload_hash) for e in entries]
     coverage_report, coverage_finding = verify_checkpoint_coverage(evidence, [p for p, _ in held_rows])
+    from agledger.verify.anchors import verify_rewind_acknowledgements
+
+    supplied_report, supplied_acks, supplied_findings = verify_rewind_acknowledgements(
+        [item for item, _ in supplied_sources], signed_id, registry, registry.signing_since, True
+    )
+    caller_read = rfc3339_ms(export_date) if export_date is not None else None
+    if caller_read is not None:
+        _assert_read_after_signed(caller_read, cast("str", export_date), entries, evidence)
+    walk_view = reading.anchors if reading is not None else None
+    if walk_view is not None or supplied_acks:
+        from agledger.verify.export_anchors import ExportAnchorsWalkView
+
+        base_view = walk_view if walk_view is not None else ExportAnchorsWalkView(judged_through_iat=None)
+        walk_view = replace(base_view, acknowledgements=[*base_view.acknowledgements, *supplied_acks])
     anchors_report, rewinds_report, bucket_findings = verify_export_anchors(
         signed_id,
         evidence,
@@ -1175,7 +1265,8 @@ def _verify_export_run(
         documents,
         registry,
         registry.signing_since,
-        reading.anchors if reading is not None else None,
+        walk_view,
+        caller_read // 1000 - 1 if caller_read is not None else None,
     )
     listed_reading = reading.listed_checkpoints if reading is not None else None
     listed: ListedCheckpointsJudgement | None = None
@@ -1185,6 +1276,7 @@ def _verify_export_run(
         listed = judge_listed_checkpoints(
             signed_id, listed_reading.rows, held_rows, registry, registry.signing_since, listed_reading.view
         )
+    read_time_finding = _stated_read_time_finding(meta, entries)
     attestation_report, attestation_findings = verify_attestations(
         signed_id,
         [
@@ -1199,6 +1291,8 @@ def _verify_export_run(
         BrokenAt(position=f.position, code=f.code, detail=f.detail)  # pyright: ignore[reportArgumentType]
         for f in [
             *([coverage_finding] if coverage_finding is not None else []),
+            *([read_time_finding] if read_time_finding is not None else []),
+            *supplied_findings,
             *bucket_findings,
             *attestation_findings,
             *(listed.findings if listed is not None else []),
@@ -1213,6 +1307,11 @@ def _verify_export_run(
         "acknowledged_rewinds": rewinds_report,
         "anchors": anchors_report,
         "attestations": attestation_report,
+        "supplied_acknowledgements": supplied_report,
+        "capped": [
+            VerdictCap("read_time_not_given", detail)
+            for detail in [*anchors_report.capped, *(listed.capped if listed is not None else [])]
+        ],
     }
 
     if len(entries) == 0:
@@ -1483,6 +1582,8 @@ def _verify_export_run(
             expected_entry_count=expected_entry_count,
             anchor_documents=anchor_documents,
             compliance_records=compliance_records,
+            export_date=export_date,
+            acknowledgements=acknowledgements,
         ).valid
 
     def passes_pinned_on(anchors: list[str]) -> bool:
@@ -1499,6 +1600,8 @@ def _verify_export_run(
             expected_entry_count=expected_entry_count,
             anchor_documents=anchor_documents,
             compliance_records=compliance_records,
+            export_date=export_date,
+            acknowledgements=acknowledgements,
         ).valid
 
     failure_codes = [
@@ -1536,6 +1639,8 @@ def _verify_export_run(
             expected_entry_count=expected_entry_count,
             anchor_documents=anchor_documents,
             compliance_records=compliance_records,
+            export_date=export_date,
+            acknowledgements=acknowledgements,
         )
         rerun.append(result)
         return result.valid
@@ -1823,6 +1928,112 @@ def _unsigned_projection_fields(export: Mapping[str, Any]) -> list[str]:
     guide: object = export.get("verificationGuide")
     fields: object = cast("Mapping[str, object]", guide).get("unsignedFields") if isinstance(guide, Mapping) else None
     return [str(f) for f in cast("list[object]", fields)] if isinstance(fields, list) else []
+
+
+#: The Server's margin under a read time: ``anchorsJudgedThroughIat`` is the
+#: whole second of ``evidenceReadAt`` less this.
+_ANCHOR_JUDGE_MARGIN_SECONDS = 1
+
+
+def _signed_times(entries: Sequence[Mapping[str, Any]], evidence: object) -> list[tuple[str, int, int | float]]:
+    """``(what, position, iat)`` of each entry and of the embedded checkpoint
+    whose envelope decodes, in position order."""
+    from agledger.verify.verify_dump import _decode_signed_claim  # pyright: ignore[reportPrivateUsage]
+
+    out: list[tuple[str, int, int | float]] = []
+    for e in entries:
+        row = chain_row(e)
+        position = safe_int(row.chain_position)
+        if not isinstance(row.cose_sign1, str) or position is None:
+            continue
+        claim = _decode_signed_claim(_b64_or_empty(row.cose_sign1))
+        if claim is not None and _finite(claim.iat):
+            out.append((f"the entry at position {position}", position, claim.iat))
+    ev = cast("Mapping[str, Any]", evidence) if isinstance(evidence, Mapping) else None
+    cp_raw = ev.get("checkpoint") if ev is not None else None
+    cp = cast("Mapping[str, Any]", cp_raw) if isinstance(cp_raw, Mapping) else None
+    cp_at = safe_int(cp.get("chainPosition")) if cp is not None else None
+    if cp is not None and isinstance(cp.get("coseSign1"), str) and cp_at is not None:
+        claim = _decode_signed_claim(_b64_or_empty(cp["coseSign1"]))
+        if claim is not None and _finite(claim.iat):
+            out.append((f"the embedded checkpoint at position {cp_at}", cp_at, claim.iat))
+    return sorted(out, key=lambda t: t[1])
+
+
+def _finite(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf")
+
+
+def _b64_or_empty(value: str) -> bytes:
+    try:
+        return base64.b64decode(value + "=" * (-len(value) % 4), validate=False)
+    except (binascii.Error, ValueError):
+        return b""
+
+
+def iso_of_iat(iat: int | float) -> str:
+    """A signed ``iat`` as JavaScript's ``toISOString`` writes it, or the
+    number itself when it is outside what a JavaScript date holds."""
+    ms = iat * 1000
+    if not _finite(ms) or abs(ms) > 8.64e15:
+        return js_text(iat)
+    return _iso_of_ms(int(ms))
+
+
+def _assert_read_after_signed(
+    read_ms: int, given: str, entries: Sequence[Mapping[str, Any]], evidence: object
+) -> None:
+    """Raise ``TypeError`` when the caller's read time is earlier than the
+    signed iat of an entry or of the embedded checkpoint: what the export
+    holds was signed after it, so it is not when the export was read. The iat
+    is the whole second, rounded down, so a read in that same second still
+    holds."""
+    late = next((t for t in _signed_times(entries, evidence) if t[2] * 1000 > read_ms), None)
+    if late is not None:
+        raise TypeError(
+            f"verify_export: export_date {given} is earlier than {late[0]}, signed at iat {js_text(late[2])} "
+            f"({iso_of_iat(late[2])}): the export was read after that. Give the time the export was read."
+        )
+
+
+def _stated_read_time_finding(meta: Mapping[str, Any], entries: Sequence[Mapping[str, Any]]) -> BrokenAt | None:
+    """Hold the read times the export states about itself to the signed iat of
+    what it holds: ``exportMetadata.exportDate`` against every entry and the
+    embedded checkpoint; ``checkpointEvidence.evidenceReadAt`` and
+    ``anchorsJudgedThroughIat`` against the entries up to the block's
+    ``lastEntryPosition`` (the ones it read) and its checkpoint. A stated time
+    earlier than one of them is EXPORT_READ_TIME_INVALID at that entry."""
+    evidence = meta.get("checkpointEvidence")
+    times = _signed_times(entries, evidence)
+    if not times:
+        return None
+    ev = cast("Mapping[str, Any]", evidence) if isinstance(evidence, Mapping) else None
+    last_read_raw = safe_int(ev.get("lastEntryPosition")) if ev is not None else None
+    last_read: float = last_read_raw if last_read_raw is not None else float("inf")
+    checks: list[tuple[str, int | float, bool]] = []
+    export_ms = rfc3339_ms(meta.get("exportDate")) if isinstance(meta.get("exportDate"), str) else None
+    if export_ms is not None:
+        checks.append((f"exportMetadata.exportDate {meta['exportDate']}", export_ms // 1000, True))
+    read_at_raw = ev.get("evidenceReadAt") if ev is not None else None
+    read_at = rfc3339_ms(read_at_raw) if isinstance(read_at_raw, str) else None
+    if read_at is not None:
+        checks.append((f"checkpointEvidence.evidenceReadAt {read_at_raw}", read_at // 1000, False))
+    judged = ev.get("anchorsJudgedThroughIat") if ev is not None else None
+    if safe_int(judged) is not None:
+        checks.append(
+            (f"checkpointEvidence.anchorsJudgedThroughIat {judged}", cast("int", judged) + _ANCHOR_JUDGE_MARGIN_SECONDS, False)
+        )
+    for field_text, latest_iat, every in checks:
+        late = next((t for t in times if (every or t[1] <= last_read) and t[2] > latest_iat), None)
+        if late is not None:
+            return BrokenAt(
+                position=late[1],
+                code="EXPORT_READ_TIME_INVALID",
+                detail=f"The export states {field_text}, and {late[0]} is signed at iat {js_text(late[2])} "
+                f"({iso_of_iat(late[2])}), later: the stated read time was moved earlier than the read, which can "
+                "set aside an anchor that shows a cut.",
+            )
+    return None
 
 
 def _early_failure(

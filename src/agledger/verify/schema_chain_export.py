@@ -44,11 +44,14 @@ from agledger.verify.export_pages import (
     PageReadTime,
     WalkParts,
     assert_export_date,
+    assert_walk_read_after_signed,
     cap_slice,
+    cursor_link_reasons,
     decode_cursor,
     entry_of_row,
     latest_read_time,
     merge_page_metadata,
+    page_read_time_findings,
     page_read_times,
     position_of,
     position_range,
@@ -63,6 +66,7 @@ from agledger.verify.verify_export import (
     ChainReading,
     ChainSlice,
     ListedCheckpointsReading,
+    VerdictCap,
     VerifyExportResult,
     cbor_whole,
     decode_cose_parts,
@@ -101,6 +105,61 @@ _FN = "verify_schema_chain_export"
 _SCHEMA_CHECKPOINT_NAMESPACE = "agledger:schema-chain-checkpoint:v1"
 
 _SCHEMA_EVENT_PREDICATE = "https://agledger.ai/predicates/schema-event/v1"
+
+#: The payload keys of a schema-chain entry the signed schema-event predicate
+#: carries, each under the first of its names the payload holds: ``orgId`` as
+#: org_id, the schema type, version and manifest digest under any of their
+#: names, and ``source``; with ``on_behalf_of`` and ``traceparent``, which the
+#: envelope carries.
+_SIGNED_PAYLOAD_KEYS: tuple[tuple[str, ...], ...] = (
+    ("orgId",),
+    ("type", "schemaType", "schema_type"),
+    ("version", "schemaVersion", "schema_version"),
+    ("manifestDigest", "manifest_digest"),
+    ("source",),
+    ("on_behalf_of",),
+    ("traceparent",),
+)
+
+#: The payload keys the Server writes on each schema-chain entry type that
+#: nothing signs: the registry's own bookkeeping, kept in the row's payload
+#: and not in the predicate. Listed in ``unsigned_projection_fields`` as
+#: ``payload.<key>``, so the report says a change to one is not detected.
+_UNSIGNED_PAYLOAD_KEYS: Mapping[str, frozenset[str]] = {
+    "SCHEMA_REGISTERED": frozenset({"publisherId", "compatibility", "registeredBy"}),
+    "SCHEMA_IMPORTED": frozenset({"publisherId", "importedBy"}),
+    "SCHEMA_DIGEST_MISMATCH": frozenset({"publisherId", "peerDigest", "localDigest", "peerHubId", "recordId", "operation"}),
+}
+
+
+def _unexpected_payload_keys(entry_type: str, payload: Mapping[str, Any]) -> list[str]:
+    """A schema-chain row's payload keys outside what the entry signs and what
+    the Server writes unsigned on its entry type: a key added to the payload,
+    or a second name of a signed field beside the one the predicate reads."""
+    allowed = set(_UNSIGNED_PAYLOAD_KEYS.get(entry_type, frozenset()))
+    for names in _SIGNED_PAYLOAD_KEYS:
+        used = next((n for n in names if payload.get(n) is not None), None) or next(
+            (n for n in names if n in payload), None
+        )
+        if used is not None:
+            allowed.add(used)
+    return [k for k in payload if k not in allowed]
+
+
+def _unsigned_payload_fields(rows: Sequence[Mapping[str, Any]]) -> list[str]:
+    """The ``payload.<key>`` names of the unsigned payload keys the rows carry."""
+    out: set[str] = set()
+    for row in rows:
+        entry_type = row.get("entryType")
+        known = _UNSIGNED_PAYLOAD_KEYS.get(entry_type) if isinstance(entry_type, str) else None
+        payload = row.get("payload")
+        if known is None or not isinstance(payload, Mapping):
+            continue
+        for k in cast("Mapping[str, Any]", payload):
+            if k in known:
+                out.add(f"payload.{k}")
+    return sorted(out)
+
 
 _OUTCOME: Mapping[str, str] = {
     "SCHEMA_REGISTERED": "REGISTERED",
@@ -146,7 +205,7 @@ class SchemaChainServerStatement:
         }
 
 
-@dataclass
+@dataclass(kw_only=True)
 class VerifySchemaChainExportResult(ExportWalkResult):
     """The result of :func:`verify_schema_chain_export`. ``org_id``: the org the
     chain belongs to, the org id its entries sign (``org_id_source``
@@ -200,6 +259,7 @@ def verify_schema_chain_export(
     anchor_documents: Sequence[AnchorDocumentInput | Mapping[str, Any]] | None = None,
     checkpoints: Sequence[Mapping[str, Any]] | None = None,
     export_date: str | None = None,
+    acknowledgements: Sequence[object] | None = None,
 ) -> VerifySchemaChainExportResult:
     """Verify a walk of the schema-chain export offline.
 
@@ -222,12 +282,18 @@ def verify_schema_chain_export(
     :param checkpoints: Pages of ``GET /v1/audit-vault/checkpoints``; the rows
         filed under the chain's checkpoint key are held to it as
         :func:`~agledger.verify.verify_bulk_export` describes.
-    :param export_date: When the last page of the walk was read (RFC 3339),
-        for pages that state no read time (a Server before 4.0.0). A page
-        that states its own ``exportMetadata.exportDate`` is read at it, and
-        this option dates only the pages that state none. A page that states
-        none, with no ``export_date``, is dated by the latest
-        ``checkpointEvidence.evidenceReadAt`` the pages state.
+    :param export_date: When the last page of the walk was read (RFC 3339).
+        Anchors and listed checkpoints are judged through it, less one
+        second, in place of the first page's ``anchorsJudgedThroughIat`` and
+        the pages' own read times, none of which is signed; see
+        :func:`~agledger.verify.verify_bulk_export`. For batched entries it
+        dates the pages that state no read time of their own
+        (``exportMetadata.exportDate``, which a Server from 4.0.0 writes on
+        every page); a page that states none, with no ``export_date``, is
+        dated by the latest ``chainMetadata.checkpointEvidence.evidenceReadAt``
+        the pages state.
+    :param acknowledgements: Acknowledgements of lost history the walk does
+        not carry; see :func:`~agledger.verify.verify_export`.
 
     The key options are :func:`~agledger.verify.verify_export`'s.
 
@@ -237,11 +303,13 @@ def verify_schema_chain_export(
     entry is a failure on the chain, never a raise.
     """
     assert_export_date(_FN, export_date)
+    acknowledgements_given = acknowledgements
     documents_given = read_walk_anchor_documents(_FN, anchor_documents)
     listed = read_checkpoint_pages(_FN, checkpoints)
-    read = read_pages(pages, "schema-chain", _FN)
+    read, given_order = read_pages(pages, "schema-chain", _FN)
     if not read:
         raise TypeError(f"{_FN}: the input holds no page.")
+    assert_walk_read_after_signed(_FN, export_date, read)
     first = read[0]
     first_cm = cast("Mapping[str, Any]", first["chainMetadata"])
     stated_org_raw: object = first_cm.get("orgId")
@@ -255,7 +323,7 @@ def verify_schema_chain_export(
                 f"{_label(stated_org_id)}: verify each chain's walk on its own."
             )
     merged = merge_page_metadata(read)
-    findings: list[ExportWalkFinding] = list(merged.findings)
+    findings: list[ExportWalkFinding] = [*merged.findings, *page_read_time_findings(read)]
     incomplete: list[str] = []
     notes: list[str] = []
 
@@ -374,6 +442,7 @@ def verify_schema_chain_export(
                         f"{js_json(chain_scope)}."
                     )
 
+    incomplete.extend(cursor_link_reasons(read, notes))
     rng = position_range(rows)
     start = rng[0] if rng is not None else 1
     # Any reason but a late start leaves the chain's tip unestablished.
@@ -419,13 +488,19 @@ def verify_schema_chain_export(
     count_option: dict[str, Any] = {"expected_entry_count": expected_entry_count} if expected_entry_count is not None else {}
     chains: list[ExportChainResult] = []
     by_chain, unreadable = group_anchor_documents(documents_given)
-    walk_judged = judged_through_of(read_at)
+    # The caller's read time first: the pages' own, and the block's, are unsigned.
+    read_time_given = export_date is not None
+    walk_judged = judged_through_of(export_date if read_time_given else read_at)
     verdicts: list[AnchorVerdict] = [walk_verdict(v, None) for v in unreadable]
     judged_through_iat = walk_judged
     judged_through_source: Literal["pages", "exportDate", "checkpointEvidence"] | None = (
-        None if walk_judged is None else judged_through_source_of(walk_read.latest_source)
+        None
+        if walk_judged is None
+        else "exportDate"
+        if read_time_given
+        else judged_through_source_of(walk_read.latest_source)
     )
-    acknowledgements = WalkAcknowledgements(
+    walk_acks = WalkAcknowledgements(
         "none",
         "The walk applies no checkpointEvidence block, so no acknowledgement of lost history is in reach and none "
         "accounts for a disagreement.",
@@ -488,18 +563,18 @@ def verify_schema_chain_export(
                 )
             if tip_open:
                 parts.append(
-                    "The walk is not established as complete (see walk.incomplete), so the chain's tip is not "
-                    "established."
+                    "The walk does not end at a null nextCursor, or shows a page missing (see walk.incomplete), so "
+                    "the chain's tip is not established."
                 )
             slice_reason = " ".join(parts)
         evidence: object = meta.get("checkpointEvidence")
         stated_judged = _get(evidence, "anchorsJudgedThroughIat")
         block_judged = safe_int(stated_judged) if isinstance(evidence, Mapping) else None
-        if block_judged is not None:
+        if block_judged is not None and not read_time_given:
             judged_through_iat = block_judged
             judged_through_source = "checkpointEvidence"
         if isinstance(evidence, Mapping):
-            acknowledgements = WalkAcknowledgements(
+            walk_acks = WalkAcknowledgements(
                 "checkpoint-evidence",
                 "The acknowledgements of lost history are the ones the applied checkpointEvidence block lists; "
                 "chains[0].result.acknowledgedRewinds reports each.",
@@ -513,6 +588,7 @@ def verify_schema_chain_export(
             identity=lambda lst: _schema_chain_identity(checkpoint_key, org_for_identity, lst),
             anchors=ExportAnchorsWalkView(
                 judged_through_iat=walk_judged,
+                read_time_given=read_time_given,
                 held_in_part=HeldInPart(
                     slice_reason,
                     first_held if start > 1 else None,
@@ -525,7 +601,11 @@ def verify_schema_chain_export(
             listed_checkpoints=ListedCheckpointsReading(
                 rows_listed,
                 ListedCheckpointView(
-                    first_held, last_held, not tip_open, block_judged if block_judged is not None else walk_judged
+                    first_held,
+                    last_held,
+                    not tip_open,
+                    walk_judged if read_time_given or block_judged is None else block_judged,
+                    read_time_given,
                 ),
                 lambda h: held_to.__setitem__(0, h),
             )
@@ -539,6 +619,8 @@ def verify_schema_chain_export(
             **chain_options,
             **count_option,
             **({"anchor_documents": docs} if docs is not None else {}),
+            **({"acknowledgements": acknowledgements_given} if acknowledgements_given is not None else {}),
+            **({"export_date": export_date} if read_time_given else {}),
         )
         verdicts.extend(walk_verdict(v, checkpoint_key) for v in result.anchors.verdicts)
         # A run from position 1 that reaches a signed checkpoint is whole through it.
@@ -588,7 +670,7 @@ def verify_schema_chain_export(
         WalkParts(
             chains=chains,
             findings=findings,
-            walk=ExportWalkReport(len(read), len(rows), complete, incomplete, notes),
+            walk=ExportWalkReport(len(read), len(rows), complete, incomplete, notes, list(given_order)),
             export_date=read_at,
             read_source=walk_read.source,
             chain_read_times=[
@@ -600,10 +682,18 @@ def verify_schema_chain_export(
                 given=len(documents_given or []) > 0,
                 judged_through_iat=judged_through_iat,
                 judged_through_source=judged_through_source,
-                acknowledgements=acknowledgements,
+                acknowledgements=walk_acks,
                 verdicts=verdicts,
             ),
-            unsigned_fields=merged.unsigned_fields,
+            unsigned_fields=[*merged.unsigned_fields, *_unsigned_payload_fields(rows)],
+            capped=[]
+            if complete
+            else [
+                VerdictCap(
+                    "walk_not_read_to_end",
+                    f"The walk does not end at a null nextCursor, or shows a page missing: {' '.join(incomplete)}",
+                )
+            ],
         )
     )
     integrity: object = first_cm.get("chainIntegrity")
@@ -741,4 +831,12 @@ def _schema_chain_identity(
                 f"The entry signs {_schema_label(org)}, and chainMetadata.orgId states "
                 f"{_schema_label(stated_org_id)}: the unsigned metadata was edited, or the entry is another chain's."
             )
+        payload: object = raw.get("payload")
+        if isinstance(payload, Mapping):
+            extra = _unexpected_payload_keys(cast("str", entry_type), cast("Mapping[str, Any]", payload))
+            if extra:
+                return fail(
+                    f"The entry's payload carries {', '.join(js_json(k) for k in extra)}, which the signed statement "
+                    f"does not carry and the Server does not write on a {entry_type} entry: the payload was edited."
+                )
     return checkpoint_key, None

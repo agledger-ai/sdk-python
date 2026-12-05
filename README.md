@@ -988,9 +988,27 @@ key's window (300 seconds of skew at each edge). Each verdict in
   version 2 anchor document, a SCITT tree-head anchor, a checkpoint of another
   chain, one that is unsigned, under an unknown, unanchored or distrusted key,
   whose signature fails, or outside its key's window. These change no verdict.
-  Nor does an anchor signed after `checkpointEvidence.anchorsJudgedThroughIat`
-  (`signed_after_read`), which may cover entries written since the export was
-  read.
+  Nor does an anchor signed after the read time (`signed_after_read`), which
+  may cover entries written since the export was read.
+
+The read time is `export_date`, the RFC 3339 instant you read the export,
+less one second; without it, the export's own
+`checkpointEvidence.anchorsJudgedThroughIat`. That one is unsigned, so an
+anchor above the last entry that it sets aside, or any such anchor when the
+export states no read time, holds the result at `unanchored` and is named in
+`result.capped` (reason `read_time_not_given`) until you give `export_date`.
+An `export_date` earlier than the signed `iat` of an entry the export holds
+raises `TypeError`, and a stated read time earlier than one fails
+`EXPORT_READ_TIME_INVALID`.
+
+An export of one record carries only the acknowledgements naming its chain.
+Give others as `acknowledgements`: record exports of a record the rewind
+covers, pages of a bulk export walk under a platform key, or lists of
+`acknowledgedRewinds` items. Each is verified from its own envelope, as the
+export's own are, and only its signed `coveredFindings` are read;
+`result.supplied_acknowledgements` reports them. A `GET
+/v1/admin/vault/rewind` response carries no signed entry and raises
+`TypeError`.
 
 Where more than one failure applies, `broken_at` names the first in this
 order: an acknowledgement that does not verify
@@ -1013,7 +1031,8 @@ hold some other way.
 
 `verify_dump` takes `anchor_documents` too, with `as_of`, the RFC 3339 instant
 the dump was taken: anchors signed after it are listed and not judged, and
-without it an anchor above a chain's last entry is listed as `no_read_time`.
+without it an anchor above a chain's last entry is listed as `no_read_time`
+and holds the report at `unanchored` (`report.capped`).
 A dump reads its acknowledgements from its own platform-ops chain, verified
 with their links. A dump scoped to one org holds no platform-ops chain, so no
 acknowledgement accounts for anything there and an anchor of a chain outside
@@ -1050,11 +1069,23 @@ read by their own functions, and handing a page of either to `verify_export`
 raises a `TypeError` naming the one to call. `audit_vault_export_kind(doc)`
 answers `"bulk"`, `"schema-chain"` or `None`.
 
-Both are paged, and the unit they verify is the walk: every page from the
-first to the one whose `nextCursor` is null, in order. Give the pages as
-parsed JSON, as the text of each page (JSON, or NDJSON with `format="ndjson"`),
-or as one NDJSON text holding them all. The Server ends a page's last line
-with no newline, so join page texts with one.
+Both are paged, and the unit they verify is the walk: the pages of one
+query, the last with a null `nextCursor`. Give the pages as parsed JSON, as
+the text of each page (JSON, or NDJSON with `format="ndjson"`), or as one
+NDJSON text holding them all, in any order. The Server ends a page's last
+line with no newline, so join page texts with one.
+
+Each page from Server 4.0.0 states the cursor it was requested with
+(`exportMetadata.cursor`: null on the first page, the previous page's
+`nextCursor` on each later one). Pages that all state it are put in walk
+order by it and must link; `walk.incomplete` names a first page requested
+with a cursor, a cursor that is not the previous page's `nextCursor`, or a
+page that states none beside pages that do. Pages that state none (a Server
+before 4.0.0) are put in walk order by what they hold, and `walk.notes` says
+a page missing between them shows only where a chain shows it.
+`walk.order` gives the order, as indexes into the pages given. The cursors
+are unsigned: a page removed with every cursor rewritten to hide it shows
+where something signed names what it held.
 
 Both exports take an org admin key, and `admin` below is a client built with
 one. A platform key's bulk walk also carries the platform-ops chain, and a
@@ -1084,7 +1115,7 @@ bulk_pages = walk(admin.compliance.export_audit_vault, limit=100)
 # add export_date="<when the last page was read>".
 bulk = verify_bulk_export(bulk_pages, trust_anchors=[pin])
 print(bulk.verdict)    # the worst chain's verdict, or None on a walk that holds no entry
-print(bulk.walk)       # pages, entries, complete, incomplete (reasons), notes
+print(bulk.walk)       # pages, entries, ends_at_null_cursor, incomplete (reasons), notes, order
 print(bulk.read_time)  # export_date, source, chains (chain_key, export_date, source), undated, detail
 for chain in bulk.chains:
     # held_to: the last position verified, held by the page content or a signed checkpoint
@@ -1106,8 +1137,8 @@ A chain the walk holds from position 1, in a walk read to its end, is
 `whole` and gets that verdict. A chain is a `slice` when the walk holds it
 from a later position (a `from` filter, or a walk begun past its first page),
 when the walk does not reach its end (`walk.incomplete` says why: a last page
-with a `nextCursor`, a held-back page, pages out of order or from another
-query), or when the query's `to` bound ends every chain at an instant. The
+with a `nextCursor`, a held-back page, pages that do not link by their
+cursors, overlap, or come from another query), or when the query's `to` bound ends every chain at an instant. The
 walk's cursors carry the bound; a walk of one page carries no cursor, and its
 `bulkExport.queryHash` (the hash of the query's filter) is matched against
 the filters the page makes possible. `query` reports the filter the pages
@@ -1129,18 +1160,32 @@ read time above the last entry of a chain whose tip the walk establishes
 fails `CHECKPOINT_ROW_MISSING`. A slice from position 1 whose last position a
 checkpoint signs is `whole` through that position.
 
+A listed checkpoint or anchor document of a chain the walk holds no entry of
+is held to the walk's query (`chain_set`): one inside it (the walk's org or
+the whole Server, its `recordId` and `agentId` filters, its `from` and `to`
+bounds) signed before the read fails `CHECKPOINT_ROW_MISSING` or
+`ANCHOR_CHAIN_CUT`, since the walk should have held its chain; one outside it
+(another org's or record's chain, a schema chain) is not compared; and one
+the walk cannot place either way holds the result at `unanchored`.
+`chain_set.state` is `pages_only` with nothing given to hold the set to,
+`held_to_listing`, or `undecided`, with the chains `missing`, `undecided` and
+`outside`.
+
 Anchor documents (`anchor_documents`) are compared with the chain each signs,
-as on a record export, judged through the walk's read time (the latest page
-read time, `read_time.export_date`) less one second, and
-`anchors.judged_through_source` says where it came from. With no read time,
-an anchor at or below the last entry the walk holds of its chain is judged
-and one above it is listed, as on a dump. On a slice, an
+as on a record export, judged through `export_date`, else the walk's latest
+page read time, less one second, and `anchors.judged_through_source` says
+where it came from. The pages' read times are unsigned, so an anchor or listed
+checkpoint above a chain's last entry that one sets aside, or any such one
+with no read time at all, holds the result at `unanchored` until you give
+`export_date` (`capped`, reason `read_time_not_given`). On a slice, an
 anchor of a position outside the run the walk holds reads
 `chain_held_in_part`; two anchors of one position over different tips fail
 `ANCHOR_FORK` wherever they sit. The acknowledgements of lost history are the
 RESTORE_EPOCH entries of the platform-ops chain, when the walk holds it whole
-(a walk under a platform key). `anchors` reports every document's verdict and
-where the acknowledgements came from.
+(a walk under a platform key); a bulk page from Server 4.0.0 also carries the
+ones naming its chains (`exportMetadata.acknowledgedRewinds`), and
+`acknowledgements` takes others, as on a record export. `anchors` reports
+every document's verdict and where the acknowledgements came from.
 
 Each page states the instant the Server read it, `exportMetadata.exportDate`
 (on NDJSON, the metadata line's `exportDate`), taken after its entries and
@@ -1155,8 +1200,16 @@ page stated its own). `read_time` reports the latest read time, where the
 read times came from (`source`: `pages`, `option`, or `mixed` when pages
 were dated from both), the same for each chain (`read_time.chains`), and in
 `undated` each batched entry no read time dated, which fails
-`BATCH_UNATTESTED`. `expected_entry_count` holds one chain's length, so
-`verify_bulk_export` refuses it.
+`BATCH_UNATTESTED`. An `export_date` earlier than the signed `iat` of an
+entry the walk holds raises `TypeError` naming the entry, and a page whose
+stated read time is earlier than one fails `EXPORT_READ_TIME_INVALID`.
+`expected_entry_count` holds one chain's length, so `verify_bulk_export`
+refuses it.
+
+A result that would read `trusted` with nothing failed reads `unanchored`
+when something given cannot be judged without more input, and `capped` lists
+each reason (`walk_not_read_to_end`, `chain_set_undecided`,
+`read_time_not_given`).
 
 `verify_schema_chain_export` verifies the schema-registry chain the same way,
 filed under `checkpoint_key` (the uuid `schema_checkpoint_key(org_id)`
@@ -1172,10 +1225,12 @@ above position 1 or stops early is a slice. Each page is read at its own
 `exportDate`, as on a bulk walk; a page that states none, with no
 `export_date` option, is dated by the latest
 `checkpointEvidence.evidenceReadAt` the pages state (source
-`checkpoint_evidence`). Anchor documents
-are judged through the block's `anchorsJudgedThroughIat`, with its
-`acknowledgedRewinds`, when the walk applies the block, and through the read
-time otherwise.
+`checkpoint_evidence`). Anchor documents are judged through `export_date`
+when you give one, else through the block's `anchorsJudgedThroughIat`, with
+its `acknowledgedRewinds`, when the walk applies the block, and through the
+read time otherwise. A row's payload key that its statement does not sign and
+the Server does not write unsigned fails `CHAIN_PAYLOAD_BINDING_MISMATCH`; the
+unsigned ones are listed as `payload.<key>` in `unsigned_projection_fields`.
 
 The Server's own fields (`chainMetadata.hashChainValid` on a bulk page,
 `chainIntegrity` and its reason on a schema page) are reported under
@@ -1294,21 +1349,26 @@ agledger-verify bulk-walk/ --trust-anchor "$PIN"   # every page of the bulk expo
 agledger-verify schema-page-1.json schema-page-2.json --trust-anchor "$PIN"
 ```
 
-The pages of a walk are put in walk order by what they hold (entry id on the
-bulk export, chain position on the schema chain; a page with no entry, as a
-held-back retry can be, where its `nextCursor` resumes), whatever the files
-are named, and verified as "Cross-record exports" above describes. A chain held
+The pages of a walk are put in walk order whatever the files are named or the
+order they are given in (by the cursor each was requested with, or by what
+they hold on pages from a Server before 4.0.0), and verified as
+"Cross-record exports" above describes. The walk line says whether the walk
+ends at a null `nextCursor` and holds together up to it, and the chain set
+line what held the walk's set of chains. A chain held
 only in part reads VERIFIED, NOT ANCHORED at best, exit `3` under a
 `--trust-anchor`, and the report lists each such chain and why.
 `--checkpoints <file>` (repeatable) takes a page of
 `GET /v1/audit-vault/checkpoints` or a JSON array of its pages and holds each
 chain's end to the signed checkpoint of that position. Each page is read at
 its own `exportMetadata.exportDate`; `--as-of` gives the time the last page
-was read, for pages that state no read time (a Server before 4.0.0 serves
-those), `--anchor-doc` compares anchor documents with the
-chains the walk holds, and `--expected-entry-count` applies to a schema-chain
-walk. A walk that holds no entries exits `2`: nothing was verified. JSON output
-is the walk result with the page files under `files`, in walk order.
+was read, `--anchor-doc` compares anchor documents with the chains the walk
+holds, `--acknowledgements` gives acknowledgements of lost history, and
+`--expected-entry-count` applies to a schema-chain walk. A result held at
+not anchored lists each reason under "not anchored because". A walk that
+holds no entries exits `2` as `NO VERDICT [EMPTY_WALK]` (JSON `error.code`
+`EMPTY_WALK`): nothing was verified. Several targets that are not all pages of
+one walk exit `2`, naming each target refused and each one missing. JSON
+output is the walk result with the page files under `files`, in walk order.
 
 `--agent-keys` takes a JSON file of agent certificate keys (ML-DSA-87, ML-DSA-65
 or P-384, or Ed25519 for a cert issued before Server 4.0.0): one JWK, a list, a
@@ -1421,12 +1481,16 @@ pin. A failure is `[FAIL]`. `--expected-entry-count <n>` holds an
 states are unsigned), and `--allow-after-retirement` accepts a peer message
 signed after its key's retirement. `--anchor-doc <file|dir>` (repeatable; a
 directory is walked for `.json` files) compares the anchor bucket's documents
-with a dump, an `/audit-export` or an export walk, `--as-of <instant>` gives
-the time a dump was read, or the last page of a walk whose pages state no
-read time, and `--compliance-record <file>` (repeatable) holds an
+with a dump, an `/audit-export` or an export walk (documents of other chains
+are counted on one line; `--list-anchors` lists each), `--as-of <instant>`
+gives the time the dump, the `/audit-export` or the last page of a walk was
+read, `--acknowledgements <file|dir>` (repeatable) gives acknowledgements of
+lost history to an `/audit-export` or a walk, and `--compliance-record
+<file>` (repeatable) holds an
 `/audit-export`'s compliance record bodies to the entries that sign them (see
 "The anchor bucket" above). A path that cannot be read, a file that is not
-JSON, or a flag given to the wrong kind of target is exit `2`.
+JSON, a directory that holds no `.json` file, or a flag given to the wrong
+kind of target is exit `2`.
 
 The exit code is `0` for a pass with no `--trust-anchor` (read the verdict),
 or one anchored to the pin; `1` for a failed verification; `3` when a

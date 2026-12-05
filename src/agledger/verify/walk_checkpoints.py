@@ -117,6 +117,11 @@ class ListedCheckpointView:
     tip_established: bool
     #: The latest signed iat judged (the walk's read time less one second), or None.
     judged_through_iat: int | None
+    #: Whether ``judged_through_iat`` comes from a read time the caller gave. A
+    #: checkpoint above the last position held that is set aside on the pages'
+    #: own unsigned read time, or on none, holds the verdict at best
+    #: ``unanchored`` (``capped``).
+    read_time_given: bool = False
 
 
 @dataclass(frozen=True)
@@ -130,6 +135,9 @@ class ListedCheckpointFinding:
 class ListedCheckpointsJudgement:
     held_to: ChainHeldTo
     findings: list[ListedCheckpointFinding] = field(default_factory=list[ListedCheckpointFinding])
+    #: One sentence for each checkpoint above the last position held that was
+    #: set aside on no read time, or on one the caller did not give.
+    capped: list[str] = field(default_factory=list[str])
 
 
 def _b64(value: str) -> bytes:
@@ -164,6 +172,7 @@ def judge_listed_checkpoints(
     from agledger.verify.verify_dump import _decode_signed_claim  # pyright: ignore[reportPrivateUsage]
 
     findings: list[ListedCheckpointFinding] = []
+    capped: list[str] = []
     outcomes: list[ListedCheckpointOutcome] = []
     by_position: dict[object, object] = dict(entries)
     best: HeldCheckpoint | None = None
@@ -259,15 +268,35 @@ def judge_listed_checkpoints(
             out(
                 "not_comparable",
                 f"the checkpoint signs position {p}, above position {view.last_held}, the last the walk holds, and "
-                "no read time was given, so entries written after the walk cannot be told from a cut. Give the "
-                "time the last page was read to judge it.",
+                "no read time is known, so entries written after the walk cannot be told from a cut, and the "
+                "verdict reads at best not anchored. Give the time the last page was read as exportDate to judge it.",
+            )
+            capped.append(
+                f"Listed checkpoint {source} signs position {p}, above position {view.last_held}, the last the walk "
+                f"holds of chain {chain_key}, and no read time is known. Give the time the last page was read as "
+                "exportDate to judge it."
             )
         elif iat is None or iat > view.judged_through_iat:
-            out(
-                "not_comparable",
-                f"the checkpoint signs position {p} at iat {js_text(iat)}, after {view.judged_through_iat}, the "
-                "latest iat judged against the walk; it may cover entries written since.",
-            )
+            if view.read_time_given:
+                out(
+                    "not_comparable",
+                    f"the checkpoint signs position {p} at iat {js_text(iat)}, after {view.judged_through_iat}, the "
+                    "latest iat judged against the walk; it may cover entries written since.",
+                )
+            else:
+                out(
+                    "not_comparable",
+                    f"the checkpoint signs position {p}, above position {view.last_held}, the last the walk holds, "
+                    f"at iat {js_text(iat)}, after {view.judged_through_iat}, the latest iat judged against the read "
+                    "time the pages state, which is unsigned: it is either entries written after the walk or a cut, "
+                    "and the verdict reads at best not anchored. Give the time the last page was read as exportDate "
+                    "to judge it.",
+                )
+                capped.append(
+                    f"Listed checkpoint {source} signs position {p}, above position {view.last_held}, the last the "
+                    f"walk holds of chain {chain_key}, after the read time the pages state, which is unsigned. Give "
+                    "the time the last page was read as exportDate to judge it."
+                )
         else:
             detail = (
                 f"the checkpoint signs position {p} at iat {js_text(iat)}, before the walk was read, and the last "
@@ -293,7 +322,7 @@ def judge_listed_checkpoints(
     held_to = ChainHeldTo(
         view.last_held, "signed_checkpoint" if at_tip else "page_content", best, tuple(outcomes), detail
     )
-    return ListedCheckpointsJudgement(held_to, findings)
+    return ListedCheckpointsJudgement(held_to, findings, capped)
 
 
 def listed_envelope_shas(listed: Sequence[tuple[Mapping[str, Any], str]]) -> list[tuple[int, str]]:

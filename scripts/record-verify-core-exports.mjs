@@ -134,6 +134,8 @@ function project(r) {
     checkpointCoverage: r.checkpointCoverage,
     acknowledgedRewinds: r.acknowledgedRewinds,
     anchors: r.anchors,
+    suppliedAcknowledgements: r.suppliedAcknowledgements,
+    capped: r.capped,
     attestations: r.attestations,
     keyTrust: projectKeyTrust(r.keyTrust),
   };
@@ -253,7 +255,13 @@ for (const [id, c] of Object.entries(ANCHOR_INPUTS.cases)) {
   const options = {};
   if (c.anchorDocuments !== null) options.anchorDocuments = c.anchorDocuments;
   if (c.complianceRecords !== null) options.complianceRecords = c.complianceRecords;
-  anchored[id] = { result: project(verifyAuditExport(rebuild(c.export), options)) };
+  Object.assign(options, c.options);
+  try {
+    anchored[id] = { result: project(verifyAuditExport(rebuild(c.export), options)) };
+  } catch (err) {
+    if (!(err instanceof TypeError)) throw err;
+    anchored[id] = { refused: err.message };
+  }
 }
 
 // Walks of the bulk and schema-chain exports: the live Server 4.0.0 pages, or
@@ -261,10 +269,15 @@ for (const [id, c] of Object.entries(ANCHOR_INPUTS.cases)) {
 // tests/walk_parity_inputs.py wrote. The whole walk result is recorded, each
 // chain's result and the key-trust report in the shape above.
 const LIVE = join('tests', 'fixtures', 'live-4.0.0');
-const livePages = (walk) => readdirSync(join(LIVE, walk)).sort().map((f) => {
-  const text = readFileSync(join(LIVE, walk, f), 'utf8');
-  return f.endsWith('.json') ? JSON.parse(text) : text;
-});
+// A walk named corpus:<vector> is a conformance vector's page files.
+const livePages = (walk) => {
+  const corpus = walk.startsWith('corpus:');
+  const dir = corpus ? join('testdata', 'conformance', walk.slice('corpus:'.length)) : join(LIVE, walk);
+  return readdirSync(dir).filter((f) => !corpus || f.startsWith('page-')).sort().map((f) => {
+    const text = readFileSync(join(dir, f), 'utf8');
+    return f.endsWith('.json') ? JSON.parse(text) : text;
+  });
+};
 const WALK_INPUTS = JSON.parse(readFileSync(join('tests', 'fixtures', 'walks-4.0.0', 'inputs.json'), 'utf8'));
 const parentOf = (root, path) => [path.slice(0, -1).reduce((n, step) => n[step], root), path.at(-1)];
 const resolvePath = (pages, path) => structuredClone(typeof path[0] === 'string'
@@ -291,7 +304,14 @@ for (const [id, c] of Object.entries(WALK_INPUTS.cases)) {
   const options = { ...c.options };
   if (options.publicKeys === '@keys') options.publicKeys = liveKeys;
   if (options.checkpoints === '@checkpoints') options.checkpoints = [liveCheckpoints];
-  const r = (c.kind === 'bulk' ? verifyBulkExport : verifySchemaChainExport)(input, options);
+  let r;
+  try {
+    r = (c.kind === 'bulk' ? verifyBulkExport : verifySchemaChainExport)(input, options);
+  } catch (err) {
+    if (!(err instanceof TypeError)) throw err;
+    walks[id] = { refused: err.message };
+    continue;
+  }
   walks[id] = { result: JSON.parse(JSON.stringify({ ...r, keyTrust: r.keyTrust === null ? null : projectKeyTrust(r.keyTrust), chains: r.chains.map((ch) => ({ ...ch, result: project(ch.result) })) })) };
 }
 

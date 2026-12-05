@@ -31,8 +31,10 @@ from agledger.verify.key_statements import KeyTrustReport, Verdict, rfc3339_ms
 from agledger.verify.types import Uncomputable, UncomputableAlgorithm
 from agledger.verify.verify_export import (
     _UNDEFINED,  # pyright: ignore[reportPrivateUsage]
+    VerdictCap,
     VerifyExportResult,
     audit_vault_export_kind,
+    cap_verdict,
     deep_equal,
     host_runtime_of,
     js_text,
@@ -79,24 +81,41 @@ class ExportWalkFinding:
 
 @dataclass
 class ExportWalkReport:
-    """Whether the pages are one walk, read to its end. ``entries``: entries
-    the walk holds, duplicates removed. ``complete``: the pages are one walk
-    from its first page to one that ends it. ``incomplete``: each reason the
-    walk is not established as complete. ``notes``: what was not checked about
-    the walk, and why."""
+    """What the pages establish about the walk. A page from Server 4.0.0
+    states the cursor it was requested with (``exportMetadata.cursor``) and the
+    one it ends at, so a page missing before or between the pages given shows
+    as a break in that link. The cursors are unsigned: they catch a lost or
+    misordered page, not a rewritten one. Pages that state no cursor (a Server
+    before 4.0.0) show a missing page only where a chain does (a chain whose
+    first entry held is above position 1 on a walk with no ``from`` bound).
+
+    ``entries``: entries the walk holds, duplicates removed.
+    ``ends_at_null_cursor``: the last page carries a null nextCursor (and is
+    not held back), and nothing in the pages shows they are not one walk up
+    to it: the first page was requested with no cursor and each later one
+    with the nextCursor of the page before it (where the pages state it), no
+    page overlaps another, each page's nextCursor resumes after its own last
+    entry, and no chain starts above position 1 on a walk with no ``from``
+    bound. A walk for which this is False reads at best ``unanchored``.
+    ``incomplete``: each reason ``ends_at_null_cursor`` is False. ``order``:
+    for each page in walk order, its index among the pages as given (0-based,
+    counting each page a string or list holds); see :func:`walk_order`.
+    ``notes``: what was not checked about the walk, and why."""
 
     pages: int
     entries: int
-    complete: bool
+    ends_at_null_cursor: bool
     incomplete: list[str] = field(default_factory=list[str])
     notes: list[str] = field(default_factory=list[str])
+    order: list[int] = field(default_factory=list[int])
 
     def to_json(self) -> dict[str, Any]:
         return {
             "pages": self.pages,
             "entries": self.entries,
-            "complete": self.complete,
+            "endsAtNullCursor": self.ends_at_null_cursor,
             "incomplete": list(self.incomplete),
+            "order": list(self.order),
             "notes": list(self.notes),
         }
 
@@ -316,6 +335,10 @@ class ExportWalkResult:
     read_time: ExportReadTime
     anchors: WalkAnchorsReport
     unsigned_projection_fields: list[str]
+    #: Each reason the walk reads at best ``unanchored`` although nothing
+    #: failed (:data:`~agledger.verify.VerdictCapReason`), the walk's own and
+    #: those of its chains, each once.
+    capped: list[VerdictCap] = field(default_factory=list[VerdictCap])
 
     def _base_json(self, result_json: Callable[[VerifyExportResult], Any]) -> dict[str, Any]:
         return {
@@ -333,6 +356,7 @@ class ExportWalkResult:
             "readTime": self.read_time.to_json(),
             "anchors": self.anchors.to_json(),
             "unsignedProjectionFields": list(self.unsigned_projection_fields),
+            "capped": [c.to_json() for c in self.capped],
         }
 
 
@@ -418,11 +442,12 @@ def _pages_of_text(text: str, fn: str) -> list[object]:
     return list(_ndjson_pages(text, fn))
 
 
-def read_pages(value: object, kind: ExportKind, fn: str) -> list[Mapping[str, Any]]:
-    """The input as pages, each checked to be a page of ``kind``. Raises
-    ``TypeError`` on anything that is not one: a malformed NDJSON line, a page
-    without ``data``, ``exportMetadata`` or ``chainMetadata``, or a page of
-    the other export."""
+def read_pages(value: object, kind: ExportKind, fn: str) -> tuple[list[Mapping[str, Any]], list[int]]:
+    """The input as pages in walk order (:func:`walk_order`), each checked to
+    be a page of ``kind``, with each one's index among the pages as given.
+    Raises ``TypeError`` on anything that is not one: a malformed NDJSON line,
+    a page without ``data``, ``exportMetadata`` or ``chainMetadata``, or a
+    page of the other export."""
     parts: Sequence[object] = (
         cast("Sequence[object]", value) if isinstance(value, (list, tuple)) else [value]
     )
@@ -456,7 +481,135 @@ def read_pages(value: object, kind: ExportKind, fn: str) -> list[Mapping[str, An
         for j, row in enumerate(cast("list[object]", p["data"])):
             if not isinstance(row, Mapping):
                 raise TypeError(f"{what}: data[{j}] is not an object.")
-    return cast("list[Mapping[str, Any]]", pages)
+    given = cast("list[Mapping[str, Any]]", pages)
+    order = walk_order(given, kind)
+    return [given[i] for i in order], order
+
+
+def walk_order(pages: Sequence[Mapping[str, Any]], kind: ExportKind) -> list[int]:
+    """The walk order of some pages, as indexes into them. Pages that all
+    state the cursor they were requested with (``exportMetadata.cursor``) and
+    link from the one requested with none are put in that order. Otherwise by
+    first entry (the bulk export serves rows in ascending entry id, the
+    schema-chain export in ascending position), a page with no entry right
+    after the page whose nextCursor it carries (a held-back page hands back
+    the cursor it was sent), and a page with no entry and a null nextCursor
+    last. Ties keep the order given. The cursor is compared as a whole
+    string, never decoded. Mirrors verify-core ``walkOrder``."""
+    by_cursor = _cursor_order(pages)
+    if by_cursor is not None:
+        return by_cursor
+
+    def first_of(page: Mapping[str, Any]) -> str | int | None:
+        data = page.get("data")
+        row = cast("list[object]", data)[0] if isinstance(data, list) and data else None
+        if not isinstance(row, Mapping):
+            return None
+        r = cast("Mapping[str, Any]", row)
+        if kind == "bulk":
+            row_id = r.get("id")
+            return row_id.lower() if isinstance(row_id, str) else None
+        return safe_int(r.get("chainPosition"))
+
+    with_rows = [i for i, p in enumerate(pages) if first_of(p) is not None]
+    empty = [i for i, p in enumerate(pages) if first_of(p) is None]
+    # Python's sort is stable, so ties keep the order given.
+    with_rows.sort(key=lambda i: cast("Any", first_of(pages[i])))
+    out = list(with_rows)
+    trailing: list[int] = []
+    for i in empty:
+        cursor = pages[i].get("nextCursor")
+        if not isinstance(cursor, str) or cursor == "":
+            trailing.append(i)
+            continue
+        after = next((k for k in range(len(out) - 1, -1, -1) if pages[out[k]].get("nextCursor") == cursor), -1)
+        if after == -1:
+            trailing.insert(0, i)
+        else:
+            out.insert(after + 1, i)
+    return [*out, *trailing]
+
+
+def request_cursor(page: Mapping[str, Any]) -> str | object | None:
+    """The cursor a page states it was requested with: a string, None, or
+    ``_UNDEFINED`` when it states none."""
+    meta = page.get("exportMetadata")
+    if not isinstance(meta, Mapping) or "cursor" not in meta:
+        return _UNDEFINED
+    cursor = cast("Mapping[str, Any]", meta)["cursor"]
+    if isinstance(cursor, str) and cursor != "":
+        return cursor
+    return None if cursor is None else _UNDEFINED
+
+
+def _cursor_order(pages: Sequence[Mapping[str, Any]]) -> list[int] | None:
+    """The walk order the pages' cursors give, when every page states the
+    cursor it was requested with and they link from the one requested with
+    none, each page's nextCursor naming the next page's cursor, through every
+    page. None when they do not, so the order falls back to what the pages
+    hold and the break is reported by :func:`cursor_link_reasons`."""
+    cursors = [request_cursor(p) for p in pages]
+    if not pages or any(c is _UNDEFINED for c in cursors):
+        return None
+    starts = [i for i, c in enumerate(cursors) if c is None]
+    if len(starts) != 1:
+        return None
+    out = [starts[0]]
+    used = {starts[0]}
+    while len(out) < len(pages):
+        nxt = pages[out[-1]].get("nextCursor")
+        if not isinstance(nxt, str):
+            return None
+        # A held-back page hands back the cursor it was sent, so the next page
+        # may carry the same cursor as the one before: take the first unused.
+        j = next((k for k, c in enumerate(cursors) if c == nxt and k not in used), -1)
+        if j == -1:
+            return None
+        out.append(j)
+        used.add(j)
+    return out
+
+
+def cursor_link_reasons(pages: Sequence[Mapping[str, Any]], notes: list[str]) -> list[str]:
+    """Each reason the pages, in walk order, do not link by their cursors: the
+    first page requested with a cursor (a page before it is missing), or a
+    page requested with a cursor other than the nextCursor of the page before
+    it. Empty when they link, and when no page states its cursor (one note
+    says so); a walk where only some pages state it gets a reason for each
+    that does not."""
+    cursors = [request_cursor(p) for p in pages]
+    if all(c is _UNDEFINED for c in cursors):
+        if pages:
+            notes.append(
+                "No page states the cursor it was requested with (exportMetadata.cursor, from Server 4.0.0), so a "
+                "page missing between two given pages is seen only where a chain shows it."
+            )
+        return []
+    reasons: list[str] = []
+    for i, cursor in enumerate(cursors):
+        n = i + 1
+        if cursor is _UNDEFINED:
+            reasons.append(
+                f"Page {n} states no cursor it was requested with, and other pages do: they are not one walk from "
+                "one Server."
+            )
+            continue
+        if i == 0:
+            if cursor is not None:
+                reasons.append(
+                    "The first page was requested with a cursor (exportMetadata.cursor), so the page or pages before "
+                    "it are missing. Add them, starting from the page requested with none."
+                )
+            continue
+        before = pages[i - 1].get("nextCursor", _UNDEFINED)
+        if cursor is None:
+            reasons.append(f"Page {n} was requested with no cursor, so it starts another walk: the pages are not one walk.")
+        elif cursor != before:
+            reasons.append(
+                f"Page {n} was requested with a cursor other than page {i}'s nextCursor: a page between them is "
+                "missing, or the pages are not one walk."
+            )
+    return reasons
 
 
 def assert_export_date(fn: str, value: object) -> None:
@@ -726,6 +879,8 @@ class WalkParts:
     chain_read_times: list[ChainReadTime]
     anchors: WalkAnchorsReport
     unsigned_fields: list[str]
+    #: The walk's own caps (``walk_not_read_to_end``, ``chain_set_undecided``).
+    capped: list[VerdictCap] = field(default_factory=list[VerdictCap])
 
 
 def walk_result(parts: WalkParts) -> ExportWalkResult:
@@ -742,6 +897,15 @@ def walk_result(parts: WalkParts) -> ExportWalkResult:
             representative = c
     if findings and verdict is not None:
         verdict = "failed"
+    seen: set[str] = set()
+    capped: list[VerdictCap] = []
+    for c in [*parts.capped, *(cap for ch in chains for cap in ch.result.capped)]:
+        if c.detail in seen:
+            continue
+        seen.add(c.detail)
+        capped.append(c)
+    if verdict is not None:
+        verdict = cap_verdict(verdict, capped)
     if empty:
         verdict = None
     valid = not empty and not findings and all(c.result.valid for c in chains)
@@ -823,9 +987,83 @@ def walk_result(parts: WalkParts) -> ExportWalkResult:
         ),
         anchors=parts.anchors,
         unsigned_projection_fields=parts.unsigned_fields,
+        capped=capped,
     )
 
 
 def cap_slice(result: VerifyExportResult) -> VerifyExportResult:
     """Cap a slice's verdict: a run not held to its chain's start or tip is never ``trusted``."""
     return replace(result, held_in_part=True)
+
+
+def row_iat(row: Mapping[str, Any]) -> int | float | None:
+    """The signed iat of a row's envelope, or None."""
+    from agledger.verify.verify_dump import _decode_signed_claim  # pyright: ignore[reportPrivateUsage]
+
+    cose = row.get("coseSign1")
+    if not isinstance(cose, str):
+        return None
+    try:
+        data = base64.b64decode(cose + "=" * (-len(cose) % 4), validate=False)
+    except (binascii.Error, ValueError):
+        return None
+    claim = _decode_signed_claim(data)
+    iat = claim.iat if claim is not None else None
+    if not isinstance(iat, (int, float)) or isinstance(iat, bool) or iat != iat or abs(iat) >= 8.64e12:
+        return None
+    return iat
+
+
+def page_read_time_findings(pages: Sequence[Mapping[str, Any]]) -> list[ExportWalkFinding]:
+    """Hold each page's own read time (``exportMetadata.exportDate``) to the
+    signed iat of the entries served on it: a page read before one of its
+    entries was signed states a time that was moved earlier,
+    EXPORT_READ_TIME_INVALID."""
+    from agledger.verify.verify_export import iso_of_iat
+
+    out: list[ExportWalkFinding] = []
+    for i, page in enumerate(pages):
+        own: object = _get(page.get("exportMetadata"), "exportDate")
+        ms = rfc3339_ms(own) if isinstance(own, str) else None
+        if ms is None:
+            continue
+        for row in cast("list[Mapping[str, Any]]", page.get("data") or []):
+            iat = row_iat(row)
+            if iat is not None and iat * 1000 > ms:
+                out.append(
+                    ExportWalkFinding(
+                        "EXPORT_READ_TIME_INVALID",
+                        i + 1,
+                        f"Page {i + 1} states exportMetadata.exportDate {own}, and its entry {js_text(row.get('id', _UNDEFINED))} "
+                        f"(position {js_text(row.get('chainPosition', _UNDEFINED))}) is signed at iat {js_text(iat)} "
+                        f"({iso_of_iat(iat)}), later: the page's read time was moved earlier than the read, which "
+                        "can set aside an anchor that shows a cut.",
+                    )
+                )
+                break
+    return out
+
+
+def assert_walk_read_after_signed(fn: str, export_date: str | None, pages: Sequence[Mapping[str, Any]]) -> None:
+    """Raise ``TypeError`` when the caller's ``export_date`` is earlier than
+    the signed iat of an entry the pages hold: the walk was read after that
+    entry."""
+    from agledger.verify.verify_export import iso_of_iat
+
+    if export_date is None:
+        return
+    ms = rfc3339_ms(export_date)
+    if ms is None:
+        return
+    for page in pages:
+        for row in cast("list[Mapping[str, Any]]", page.get("data") or []):
+            iat = row_iat(row)
+            if iat is not None and iat * 1000 > ms:
+                record = row.get("recordId")
+                where = "the schema chain" if record is None else f"record {js_text(record)}"
+                raise TypeError(
+                    f"{fn}: export_date {export_date} is earlier than entry {js_text(row.get('id', _UNDEFINED))} "
+                    f"(position {js_text(row.get('chainPosition', _UNDEFINED))} of {where}), signed at iat "
+                    f"{js_text(iat)} ({iso_of_iat(iat)}): the walk was read after that. Give the time the last page "
+                    "was read."
+                )

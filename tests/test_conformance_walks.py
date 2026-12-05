@@ -156,7 +156,7 @@ def _run_walk(v: dict[str, Any], verify: Callable[..., Any]) -> None:
     if "brokenChain" in v:
         assert r.broken_at.chain_key == v["brokenChain"], f"{v['file']}: broken chain {r.broken_at.chain_key}"
     if "expectWalkComplete" in v:
-        assert r.walk.complete is v["expectWalkComplete"], f"{v['file']}: walk {r.walk}"
+        assert r.walk.ends_at_null_cursor is v["expectWalkComplete"], f"{v['file']}: walk {r.walk}"
     held_chains = sorted(
         (c.chain_key, c.first_position, c.last_position, c.result.total_entries) for c in r.chains
     )

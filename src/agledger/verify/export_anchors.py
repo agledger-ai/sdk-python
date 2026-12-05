@@ -172,6 +172,9 @@ class ExportAnchorsWalkView:
     #: The latest signed iat judged when the evidence block states no
     #: ``anchorsJudgedThroughIat``; None for none.
     judged_through_iat: int | None
+    #: ``judged_through_iat`` comes from the caller's read time, and takes
+    #: precedence over the evidence block's.
+    read_time_given: bool = False
     #: The run the walk holds, when it holds the chain in part.
     held_in_part: HeldInPart | None = None
     #: Acknowledgements of lost history read beside the export's own (a
@@ -190,6 +193,7 @@ def verify_export_anchors(
     keys: KeyCache,
     signing_since: str | None,
     walk: ExportAnchorsWalkView | None = None,
+    caller_judged_through_iat: int | None = None,
 ) -> tuple[ExportAnchorsReport, AcknowledgementReport, list[AnchorFinding]]:
     """Verify the acknowledgements ``checkpointEvidence.acknowledgedRewinds``
     lists, then compare the supplied anchor documents with the export's chain,
@@ -197,7 +201,9 @@ def verify_export_anchors(
     on a walk whose block states none, the walk's own judged-through time).
     ``entries`` is each entry's (chain position, payload hash). Returns the
     anchors report, the acknowledgement report and the findings, the
-    acknowledgements' first. Mirrors verify-core ``verifyExportAnchors``."""
+    acknowledgements' first. ``caller_judged_through_iat``, from the read
+    time the caller gave, takes precedence over both, which are unsigned.
+    Mirrors verify-core ``verifyExportAnchors``."""
     ev: Mapping[str, Any] = cast("Mapping[str, Any]", evidence) if isinstance(evidence, Mapping) else {}
     ack_report, acknowledgements, ack_findings = verify_rewind_acknowledgements(
         ev.get("acknowledgedRewinds"),
@@ -206,8 +212,18 @@ def verify_export_anchors(
         signing_since,
     )
     stated = ev.get("anchorsJudgedThroughIat")
+    # The caller's read time first: the block's and the pages' are unsigned.
+    read_time_given = caller_judged_through_iat is not None or (walk is not None and walk.read_time_given)
     judged = (
-        cast("int", stated) if _is_safe_integer(stated) else walk.judged_through_iat if walk is not None else None
+        caller_judged_through_iat
+        if caller_judged_through_iat is not None
+        else walk.judged_through_iat
+        if walk is not None and walk.read_time_given
+        else cast("int", stated)
+        if _is_safe_integer(stated)
+        else walk.judged_through_iat
+        if walk is not None
+        else None
     )
     cp_raw = ev.get("checkpoint")
     cp = cast("Mapping[str, Any]", cp_raw) if isinstance(cp_raw, Mapping) else None
@@ -225,6 +241,7 @@ def verify_export_anchors(
             entries=entries,
             last_entry_position=held,
             judged_through_iat=judged,
+            read_time_given=read_time_given,
             checkpoints=[
                 *([(cp_at, cp_sha)] if cp_at is not None and cp_sha is not None else []),
                 *(walk.checkpoints if walk is not None else ()),
@@ -254,6 +271,7 @@ def verify_export_anchors(
         verdicts=comparison.verdicts,
         counts=comparison.counts,
         findings=comparison.findings,
+        capped=comparison.capped,
         embedded_checkpoint=embedded,
     )
     return report, ack_report, [*ack_findings, *comparison.findings]

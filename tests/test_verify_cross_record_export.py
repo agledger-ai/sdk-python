@@ -56,7 +56,7 @@ def test_the_cli_reads_a_bulk_page_with_no_entries_as_a_walk_that_reaches_no_ver
     out = capsys.readouterr()
     assert out.out == ""
     assert out.err == (
-        f"NO VERDICT: the walk of the bulk export (GET /v1/audit-vault/export) in {target} holds no entries, "
+        f"NO VERDICT [EMPTY_WALK]: the walk of the bulk export (GET /v1/audit-vault/export) in {target} holds no entries, "
         "so nothing was verified.\n"
     )
 

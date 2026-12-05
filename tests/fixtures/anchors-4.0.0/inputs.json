@@ -409,7 +409,7 @@
        "chainPosition": 7,
        "createdAt": "2026-12-03T08:10:04.120Z",
        "signingKeyId": "9caad36f3017de37",
-       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBUBf4E9elxk/Zj5BZd5kAtgYCaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCQxN2Y4MTNkNy1hNWM2LTRmZDktOGY5MC01OTc3OTkwMGI2MDZuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQOa0RfeDLV6PPF+f5+WLRc8eP9TGULId3KGSBL6S80fHdZi1sy6fc9hawu6X6PkvnEn5M2KZjTJisq0UVglhdgM=",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQGY2M3wnZM+kK9hnDFPuNtP/HbhM7FhwKfideUobNc6I1NvDR+UoxyC8aQTRy65a8cYHWTZ0s62bnnNHY9tMtAY=",
        "coveredRanges": [
         {
          "lo": 3,
@@ -468,7 +468,7 @@
        "chainPosition": 7,
        "createdAt": "2026-12-03T08:10:03.120Z",
        "signingKeyId": "9caad36f3017de37",
-       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9s6AAEAAqMBUAfq9CNLy0TCs7ETeBWJmKYCaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowMy4wMDBabmFja25vd2xlZGdlZEJ5eCQwN2VhZjQyMy00YmNiLTQ0YzItYjNiMS0xMzc4MTU4OTk4YTZuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQCWFXNcvjaNROjt8XjwQrSO7qVZav2ZP8lN7sVbJ3nzKYXP2ALRR0Aq7yFsg9aYZZuIpXM7Ye9pVnUvHUWqnagk=",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9s6AAEAAqMBUCR2VCvzVFUGgpGCr+6QtEgCaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowMy4wMDBabmFja25vd2xlZGdlZEJ5eCQyNDc2NTQyYi1mMzU0LTU1MDYtODI5MS04MmFmZWU5MGI0NDhuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQOi78v5eNQbYucEO1Tqz/Ta3hBuDNRUCc0kej8uWzyrdn9QuoKQGNnI+KWZNkKmwJwPwp3fldNAqsxn578ka8AQ=",
        "coveredRanges": [
         {
          "lo": 3,
@@ -527,7 +527,7 @@
        "chainPosition": 7,
        "createdAt": "2026-12-03T08:10:04.120Z",
        "signingKeyId": "9caad36f3017de37",
-       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBUKbVsmxvbU07sDjXWxEF3SYCaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRhNmQ1YjI2Yy02ZjZkLTRkM2ItYjAzOC1kNzViMTEwNWRkMjZuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpCWJsbwRnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQECZSjzBXii0hHHVTMj8Gx4+A64zXoAOlLThroNE4oUkkCGBk9zqJZN2hphih1J/VOY+gtbSudjIvryD4jcF9w4=",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpCWJsbwRnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQEJJPyGv7Ag07a/DDKcQ+Awya1dLE3h3jWOAwwsMagR66WCX6vJPn2Avzb0jrVkzkD5sazdR6Ynffxa77eRfLwM=",
        "coveredRanges": [
         {
          "lo": 4,
@@ -586,7 +586,7 @@
        "chainPosition": 7,
        "createdAt": "2026-12-03T08:10:04.120Z",
        "signingKeyId": "9caad36f3017de37",
-       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBUNZcc9+8FEyVmwkQ6LHePe0CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRkNjVjNzNkZi1iYzE0LTRjOTUtOWIwOS0xMGU4YjFkZTNkZWRuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ5YTEwZjRmOS0wYjZiLTRiN2UtOWI4YS02YzdiMGJkNDRmN2JpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQOBPFPAEO5Y5ovsOWhHKuMUipw4U9MF1zai61mLjr7Xv5iKGheDdR4idUS+eTTvOxuGUB99Ekmo6jMYqa/dGwwk=",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ5YTEwZjRmOS0wYjZiLTRiN2UtOWI4YS02YzdiMGJkNDRmN2JpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQPnm725U4Qn1B262ACo3ua3B+RAKNhY/6LQ1ZmHkUUGp2H56q5in9lLl9vAvrfx5AnAofLsTxlIgFlwu4qb4tgQ=",
        "coveredRanges": []
       }
      ]
@@ -639,7 +639,7 @@
        "chainPosition": 7,
        "createdAt": "2026-12-03T08:10:04.120Z",
        "signingKeyId": "9caad36f3017de37",
-       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBUOfPnAkQEE5fhbcLhzBLgDsCaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRlN2NmOWMwOS0xMDEwLTRlNWYtODViNy0wYjg3MzA0YjgwM2Juc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpAmJsbwFnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQP5a3VFDMHZr1YZ92NNGsvjicqe/H2B+V0cj9ZfWXETK10zTCAm0/SfLhejRidcoafHoyrbxZaaViouo/DK8Ag4=",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpAmJsbwFnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQDF8P6isqc1Aul/+CsaN6EjSkaA/7HH6kc9CSp3f0LLCw6zyPNxVDDqDggpIsojhbctVPRI028v5+HMw6Q1tlwY=",
        "coveredRanges": [
         {
          "lo": 1,
@@ -698,7 +698,7 @@
        "chainPosition": 7,
        "createdAt": "2026-12-03T08:11:33.120Z",
        "signingKeyId": "9caad36f3017de37",
-       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRJDU6AAEAAqMBUBk7CEMa7kYTrhhACGkXvf8CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMTozMy4wMDBabmFja25vd2xlZGdlZEJ5eCQxOTNiMDg0My0xYWVlLTQ2MTMtYWUxOC00MDA4NjkxN2JkZmZuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpAmJsbwFnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQIP1SJWLZxby9VDv38ozJ6sGVvM7vnGycgmGSjQNoXHXcxIBpYlUahUOYQm3NH0Ifpyqvi7IaU+IC+k7ZHe18Ag=",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRJDU6AAEAAqMBUHaqfl4Cj1qunT/QCIkMXaQCaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMTozMy4wMDBabmFja25vd2xlZGdlZEJ5eCQ3NmFhN2U1ZS0wMjhmLTVhYWUtOWQzZi1kMDA4ODkwYzVkYTRuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpAmJsbwFnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQN/0arUYF0/KKq7wJ6Dmbwo37+1FP4jL33MtVtknagEwBoAk7MTjRiHy0M5DaSOCRbdJhaXJ5LS7Q4F0kDiAjQc=",
        "coveredRanges": [
         {
          "lo": 1,
@@ -708,6 +708,109 @@
        ]
       }
      ]
+    },
+    "chainIntegrity": true,
+    "chainIntegrityReason": null,
+    "chainIntegrityDetail": null,
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "total": 3
+    },
+    "integrityLevel": "hash_chain_and_signatures",
+    "exportFormatVersion": "2.0",
+    "canonicalization": "RFC8949-CDE",
+    "signingPublicKey": "MCowBQYDK2VwAyEAsRUegebUyHRO0C3kCEYOfsZkx/qZD1SDdR6WxvjZ1CI=",
+    "signingPublicKeys": {
+     "9caad36f3017de37": "MCowBQYDK2VwAyEAz06dzfIxrOH7Dp0es/i+b587PKENCJgiWoF59tSQwo8="
+    },
+    "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   }
+  },
+  "ack carried": {
+   "from": "base",
+   "exportMetadata": {
+    "recordId": "611beb82-9c8f-4d75-9288-444f15ff73a3",
+    "orgId": "7d40b11b-93e1-4237-8f86-94e21e8b1b29",
+    "type": "test-generic-v1",
+    "schemaRef": null,
+    "schemaBinding": "not_signed",
+    "operatingMode": "cleartext",
+    "exportDate": "2026-12-03T08:11:44.366Z",
+    "totalEntries": 3,
+    "expectedEntries": null,
+    "checkpointEvidence": {
+     "version": 1,
+     "chainKey": "611beb82-9c8f-4d75-9288-444f15ff73a3",
+     "evidenceReadAt": "2026-12-03T08:11:44.341Z",
+     "anchorsJudgedThroughIat": 1796285503,
+     "coverage": "no_checkpoint",
+     "uncoveredFromPosition": 1,
+     "uncoveredEntries": 3,
+     "lastEntryPosition": 3,
+     "coveredThroughPosition": null,
+     "checkpoint": null,
+     "anchor": null,
+     "acknowledgedRewinds": [
+      {
+       "entryId": "a8adab99-2d0d-5b3c-9fab-32d4f0cb5257",
+       "chainPosition": 7,
+       "createdAt": "2026-12-03T08:10:04.120Z",
+       "signingKeyId": "9caad36f3017de37",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQGY2M3wnZM+kK9hnDFPuNtP/HbhM7FhwKfideUobNc6I1NvDR+UoxyC8aQTRy65a8cYHWTZ0s62bnnNHY9tMtAY=",
+       "coveredRanges": [
+        {
+         "lo": 3,
+         "hi": 5,
+         "finding": "rewound"
+        }
+       ]
+      }
+     ]
+    },
+    "chainIntegrity": true,
+    "chainIntegrityReason": null,
+    "chainIntegrityDetail": null,
+    "signatureCoverage": {
+     "signed": 3,
+     "unsigned": 0,
+     "total": 3
+    },
+    "integrityLevel": "hash_chain_and_signatures",
+    "exportFormatVersion": "2.0",
+    "canonicalization": "RFC8949-CDE",
+    "signingPublicKey": "MCowBQYDK2VwAyEAsRUegebUyHRO0C3kCEYOfsZkx/qZD1SDdR6WxvjZ1CI=",
+    "signingPublicKeys": {
+     "9caad36f3017de37": "MCowBQYDK2VwAyEAz06dzfIxrOH7Dp0es/i+b587PKENCJgiWoF59tSQwo8="
+    },
+    "anchoredFrom": "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
+   }
+  },
+  "stated read time early": {
+   "from": "base",
+   "exportMetadata": {
+    "recordId": "611beb82-9c8f-4d75-9288-444f15ff73a3",
+    "orgId": "7d40b11b-93e1-4237-8f86-94e21e8b1b29",
+    "type": "test-generic-v1",
+    "schemaRef": null,
+    "schemaBinding": "not_signed",
+    "operatingMode": "cleartext",
+    "exportDate": "2020-01-01T00:00:00.000Z",
+    "totalEntries": 3,
+    "expectedEntries": null,
+    "checkpointEvidence": {
+     "version": 1,
+     "chainKey": "611beb82-9c8f-4d75-9288-444f15ff73a3",
+     "evidenceReadAt": "2026-12-03T08:11:44.341Z",
+     "anchorsJudgedThroughIat": 1000,
+     "coverage": "no_checkpoint",
+     "uncoveredFromPosition": 1,
+     "uncoveredEntries": 3,
+     "lastEntryPosition": 3,
+     "coveredThroughPosition": null,
+     "checkpoint": null,
+     "anchor": null,
+     "acknowledgedRewinds": []
     },
     "chainIntegrity": true,
     "chainIntegrityReason": null,
@@ -757,7 +860,7 @@
        "chainPosition": 7,
        "createdAt": "2026-12-03T08:10:04.120Z",
        "signingKeyId": "9caad36f3017de37",
-       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBUCpyCXd/f0xdixqEo73D4B0CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCQyYTcyMDk3Ny03ZjdmLTRjNWQtOGIxYS04NGEzYmRjM2UwMWRuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQPYKdNpzkZUJ2N0KlEHShX+N1qezPyZ5ipVyoCJBJL5b/0gl9UNt7kZ1WXJKMmfuKiUE/JDunuFkrhAZ5habCAs=",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQGY2M3wnZM+kK9hnDFPuNtP/HbhM7FhwKfideUobNc6I1NvDR+UoxyC8aQTRy65a8cYHWTZ0s62bnnNHY9tMtAY=",
        "coveredRanges": [
         {
          "lo": 3,
@@ -816,7 +919,7 @@
        "chainPosition": 8,
        "createdAt": "2026-12-03T08:10:04.120Z",
        "signingKeyId": "9caad36f3017de37",
-       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBUPyZi5/XyU7goYvSJUcUOQUCaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRmYzk5OGI5Zi1kN2M5LTRlZTAtYTE4Yi1kMjI1NDcxNDM5MDVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQClo3ER123B7935KfkRQaGoVq96GSEmSBj6wFXQyTf809Y5tvRL2jvsSbOVESfLaSJWjY+sPFFfmUtZjNhKyKgI=",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQGY2M3wnZM+kK9hnDFPuNtP/HbhM7FhwKfideUobNc6I1NvDR+UoxyC8aQTRy65a8cYHWTZ0s62bnnNHY9tMtAY=",
        "coveredRanges": [
         {
          "lo": 3,
@@ -875,7 +978,7 @@
        "chainPosition": 7,
        "createdAt": "2026-12-03T08:10:04.120Z",
        "signingKeyId": "9caad36f3017de37",
-       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBUJJruXJPo0HOiX4CBU4oN/8CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCQ5MjZiYjk3Mi00ZmEzLTQxY2UtODk3ZS0wMjA1NGUyODM3ZmZuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQF2GOQKFUExd39HGUvmrXlkLQ6hdX2IQnff4EE9P3UFF/V6OIOr/uD8x/sv93rxLynLv8aD/sbdsy2yEXMWWeAk=",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQGY2M3wnZM+kK9hnDFPuNtP/HbhM7FhwKfideUobNc6I1NvDR+UoxyC8aQTRy65a8cYHWTZ0s62bnnNHY9tMtAc=",
        "coveredRanges": [
         {
          "lo": 3,
@@ -934,7 +1037,7 @@
        "chainPosition": 7,
        "createdAt": "2026-12-03T08:10:04.120Z",
        "signingKeyId": "eb0f5d8bdf7cb8e0",
-       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESOsPXYvffLjgD6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBUKrxNW+JmkuBn29qlGi5cxwCaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRhYWYxMzU2Zi04OTlhLTRiODEtOWY2Zi02YTk0NjhiOTczMWNuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQHmHWzEYF4Z1olotXxuH/wncK38WJBDRiE2D4QAKA1mNVP2F0TOwhRd4lvd2ozkA9ru02tIJRjA1Qc2zPebCtwQ=",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESOsPXYvffLjgD6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQCjp9mJvzX/mp9LRrofvdVNSqODGoUPxmhurlgnPeU6FPQ486ZSs6Cm6YvvUmOGG51fbl+cvAaZEG+MlcU/RHwc=",
        "coveredRanges": [
         {
          "lo": 3,
@@ -1052,7 +1155,7 @@
        "chainPosition": 7,
        "createdAt": "2026-12-03T08:10:04.120Z",
        "signingKeyId": "9caad36f3017de37",
-       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBUIzgIbErukezpWHVGGxNdjoCaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCQ4Y2UwMjFiMS0yYmJhLTQ3YjMtYTU2MS1kNTE4NmM0ZDc2M2Fuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQFDYBbXv0Y8yx62GB02lQoi5pLaBjYeZ5qFmAD4fe59KWKNY96CpBOiHVVPMQC1LS3QnMIg3CT8FqEPHlQKjRwc="
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQGY2M3wnZM+kK9hnDFPuNtP/HbhM7FhwKfideUobNc6I1NvDR+UoxyC8aQTRy65a8cYHWTZ0s62bnnNHY9tMtAY="
       }
      ]
     },
@@ -2203,7 +2306,8 @@
   "no documents": {
    "export": "base",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "agree same_tip": {
    "export": "base",
@@ -2223,7 +2327,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/2.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "cut": {
    "export": "base",
@@ -2243,7 +2348,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "rewritten": {
    "export": "base",
@@ -2263,7 +2369,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/2.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "fork": {
    "export": "base",
@@ -2297,7 +2404,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/2.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "fork past the read time": {
    "export": "base",
@@ -2331,7 +2439,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/2.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "unsigned fields differ": {
    "export": "base",
@@ -2350,7 +2459,8 @@
      }
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "stored rewrite hidden in the unsigned copy": {
    "export": "base",
@@ -2369,7 +2479,8 @@
      }
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "not an anchor document": {
    "export": "base",
@@ -2388,7 +2499,8 @@
      ]
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "unsupported document version": {
    "export": "base",
@@ -2408,7 +2520,8 @@
      }
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "scitt head document": {
    "export": "base",
@@ -2423,7 +2536,8 @@
      }
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "key mismatch": {
    "export": "base",
@@ -2457,7 +2571,8 @@
      "objectKey": "vault-anchors/other-instance/611beb82-9c8f-4d75-9288-444f15ff73a3/2.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "not a checkpoint": {
    "export": "base",
@@ -2490,7 +2605,8 @@
      }
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "other chain": {
    "export": "base",
@@ -2510,7 +2626,8 @@
      "objectKey": "vault-anchors/default/9a10f4f9-0b6b-4b7e-9b8a-6c7b0bd44f7b/2.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "unsigned checkpoint": {
    "export": "base",
@@ -2530,7 +2647,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/2.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "key unknown": {
    "export": "base",
@@ -2550,7 +2668,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/2.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "signature invalid": {
    "export": "base",
@@ -2569,7 +2688,8 @@
      }
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "signed after read": {
    "export": "base",
@@ -2589,7 +2709,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "outside key window": {
    "export": "windowed",
@@ -2623,7 +2744,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/2.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "ack accounts for a cut": {
    "export": "ack 3-5",
@@ -2643,7 +2765,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "ack in the anchor's second": {
    "export": "ack same second",
@@ -2663,7 +2786,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "ack outside the range": {
    "export": "ack 4-9",
@@ -2683,7 +2807,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "ack for another chain": {
    "export": "ack other chain",
@@ -2703,7 +2828,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "ack accounts for a rewrite": {
    "export": "ack 1-2",
@@ -2723,7 +2849,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/2.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "ack accounts for a fork": {
    "export": "ack 1-2 late",
@@ -2757,7 +2884,256 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/2.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
+  },
+  "cut, read time given": {
+   "export": "base",
+   "anchorDocuments": [
+    {
+     "source": "anchor-5.json",
+     "document": {
+      "version": 2,
+      "instanceId": "default",
+      "recordId": "611beb82-9c8f-4d75-9288-444f15ff73a3",
+      "chainPosition": 5,
+      "payloadHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTMGGmsRI9s6AAEAAqMBUAAAAAAAAAAAAAAAAAAAAAACaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQUC9qBZATGkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggZoszj0givA5Ue9NLV83Gho51c8QLW7yQFEWvN2QAJz1pcHJlZGljYXRlo2Vjb3VudAVlcmFuZ2WiY2VuZAVlc3RhcnQBbmNoYWluX3RpcF9oYXNoeEdzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYW1wcmVkaWNhdGVUeXBleDJodHRwczovL2FnbGVkZ2VyLmFpL3ByZWRpY2F0ZXMvdmF1bHQtY2hlY2twb2ludC92MVhA+sy2fR1sAeNUUr59Sli0urdqFRDmLQUQ+tWZiy/zklIwqNFJMhgHVOS79cLImlWN5HBYKfQt6d/WJKyqyaNDCQ==",
+      "signingKeyId": "9caad36f3017de37",
+      "anchoredAt": "2026-12-03T08:10:05.000Z"
+     },
+     "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
+    }
+   ],
+   "complianceRecords": null,
+   "options": {
+    "exportDate": "2026-12-03T08:21:43.000Z"
+   }
+  },
+  "cut signed after the given read time": {
+   "export": "base",
+   "anchorDocuments": [
+    {
+     "source": "anchor-5.json",
+     "document": {
+      "version": 2,
+      "instanceId": "default",
+      "recordId": "611beb82-9c8f-4d75-9288-444f15ff73a3",
+      "chainPosition": 5,
+      "payloadHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTMGGmsRJWs6AAEAAqMBUAAAAAAAAAAAAAAAAAAAAAACaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQUC9qBZATGkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggZoszj0givA5Ue9NLV83Gho51c8QLW7yQFEWvN2QAJz1pcHJlZGljYXRlo2Vjb3VudAVlcmFuZ2WiY2VuZAVlc3RhcnQBbmNoYWluX3RpcF9oYXNoeEdzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYW1wcmVkaWNhdGVUeXBleDJodHRwczovL2FnbGVkZ2VyLmFpL3ByZWRpY2F0ZXMvdmF1bHQtY2hlY2twb2ludC92MVhA5EWcTnNI0LuhgxSr/MpS8nX8JKd9gjCzwNO6Jkk+mrWAvIfk0TxoSuWDtAYGoo4TsX95Cg37RicL9O4tZ2VfDQ==",
+      "signingKeyId": "9caad36f3017de37",
+      "anchoredAt": "2026-12-03T08:16:45.000Z"
+     },
+     "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
+    }
+   ],
+   "complianceRecords": null,
+   "options": {
+    "exportDate": "2026-12-03T08:11:44.000Z"
+   }
+  },
+  "cut, acknowledgement given as items": {
+   "export": "base",
+   "anchorDocuments": [
+    {
+     "source": "anchor-5.json",
+     "document": {
+      "version": 2,
+      "instanceId": "default",
+      "recordId": "611beb82-9c8f-4d75-9288-444f15ff73a3",
+      "chainPosition": 5,
+      "payloadHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTMGGmsRI9s6AAEAAqMBUAAAAAAAAAAAAAAAAAAAAAACaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQUC9qBZATGkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggZoszj0givA5Ue9NLV83Gho51c8QLW7yQFEWvN2QAJz1pcHJlZGljYXRlo2Vjb3VudAVlcmFuZ2WiY2VuZAVlc3RhcnQBbmNoYWluX3RpcF9oYXNoeEdzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYW1wcmVkaWNhdGVUeXBleDJodHRwczovL2FnbGVkZ2VyLmFpL3ByZWRpY2F0ZXMvdmF1bHQtY2hlY2twb2ludC92MVhA+sy2fR1sAeNUUr59Sli0urdqFRDmLQUQ+tWZiy/zklIwqNFJMhgHVOS79cLImlWN5HBYKfQt6d/WJKyqyaNDCQ==",
+      "signingKeyId": "9caad36f3017de37",
+      "anchoredAt": "2026-12-03T08:10:05.000Z"
+     },
+     "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
+    }
+   ],
+   "complianceRecords": null,
+   "options": {
+    "acknowledgements": [
+     [
+      {
+       "entryId": "929d8f86-28a5-5491-aff3-b80f986e33d8",
+       "chainPosition": 7,
+       "createdAt": "2026-12-03T08:10:04.120Z",
+       "signingKeyId": "9caad36f3017de37",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQGY2M3wnZM+kK9hnDFPuNtP/HbhM7FhwKfideUobNc6I1NvDR+UoxyC8aQTRy65a8cYHWTZ0s62bnnNHY9tMtAY=",
+       "coveredRanges": [
+        {
+         "lo": 3,
+         "hi": 5,
+         "finding": "rewound"
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  "cut, acknowledgement given as an export": {
+   "export": "base",
+   "anchorDocuments": [
+    {
+     "source": "anchor-5.json",
+     "document": {
+      "version": 2,
+      "instanceId": "default",
+      "recordId": "611beb82-9c8f-4d75-9288-444f15ff73a3",
+      "chainPosition": 5,
+      "payloadHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTMGGmsRI9s6AAEAAqMBUAAAAAAAAAAAAAAAAAAAAAACaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQUC9qBZATGkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggZoszj0givA5Ue9NLV83Gho51c8QLW7yQFEWvN2QAJz1pcHJlZGljYXRlo2Vjb3VudAVlcmFuZ2WiY2VuZAVlc3RhcnQBbmNoYWluX3RpcF9oYXNoeEdzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYW1wcmVkaWNhdGVUeXBleDJodHRwczovL2FnbGVkZ2VyLmFpL3ByZWRpY2F0ZXMvdmF1bHQtY2hlY2twb2ludC92MVhA+sy2fR1sAeNUUr59Sli0urdqFRDmLQUQ+tWZiy/zklIwqNFJMhgHVOS79cLImlWN5HBYKfQt6d/WJKyqyaNDCQ==",
+      "signingKeyId": "9caad36f3017de37",
+      "anchoredAt": "2026-12-03T08:10:05.000Z"
+     },
+     "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
+    }
+   ],
+   "complianceRecords": null,
+   "options": {
+    "acknowledgements": [
+     {
+      "exportMetadata": {
+       "checkpointEvidence": {
+        "acknowledgedRewinds": [
+         {
+          "entryId": "929d8f86-28a5-5491-aff3-b80f986e33d8",
+          "chainPosition": 7,
+          "createdAt": "2026-12-03T08:10:04.120Z",
+          "signingKeyId": "9caad36f3017de37",
+          "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQGY2M3wnZM+kK9hnDFPuNtP/HbhM7FhwKfideUobNc6I1NvDR+UoxyC8aQTRy65a8cYHWTZ0s62bnnNHY9tMtAY=",
+          "coveredRanges": [
+           {
+            "lo": 3,
+            "hi": 5,
+            "finding": "rewound"
+           }
+          ]
+         }
+        ]
+       }
+      },
+      "entries": []
+     }
+    ]
+   }
+  },
+  "cut, acknowledgement given and carried": {
+   "export": "ack carried",
+   "anchorDocuments": [
+    {
+     "source": "anchor-5.json",
+     "document": {
+      "version": 2,
+      "instanceId": "default",
+      "recordId": "611beb82-9c8f-4d75-9288-444f15ff73a3",
+      "chainPosition": 5,
+      "payloadHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTMGGmsRI9s6AAEAAqMBUAAAAAAAAAAAAAAAAAAAAAACaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQUC9qBZATGkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggZoszj0givA5Ue9NLV83Gho51c8QLW7yQFEWvN2QAJz1pcHJlZGljYXRlo2Vjb3VudAVlcmFuZ2WiY2VuZAVlc3RhcnQBbmNoYWluX3RpcF9oYXNoeEdzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYW1wcmVkaWNhdGVUeXBleDJodHRwczovL2FnbGVkZ2VyLmFpL3ByZWRpY2F0ZXMvdmF1bHQtY2hlY2twb2ludC92MVhA+sy2fR1sAeNUUr59Sli0urdqFRDmLQUQ+tWZiy/zklIwqNFJMhgHVOS79cLImlWN5HBYKfQt6d/WJKyqyaNDCQ==",
+      "signingKeyId": "9caad36f3017de37",
+      "anchoredAt": "2026-12-03T08:10:05.000Z"
+     },
+     "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
+    }
+   ],
+   "complianceRecords": null,
+   "options": {
+    "acknowledgements": [
+     [
+      {
+       "entryId": "929d8f86-28a5-5491-aff3-b80f986e33d8",
+       "chainPosition": 7,
+       "createdAt": "2026-12-03T08:10:04.120Z",
+       "signingKeyId": "9caad36f3017de37",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBULjGgig0iFYlgSdYfA2J/U4CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQcC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRiOGM2ODIyOC0zNDg4LTU2MjUtODEyNy01ODdjMGQ4OWZkNGVuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTNpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQGY2M3wnZM+kK9hnDFPuNtP/HbhM7FhwKfideUobNc6I1NvDR+UoxyC8aQTRy65a8cYHWTZ0s62bnnNHY9tMtAY=",
+       "coveredRanges": [
+        {
+         "lo": 3,
+         "hi": 5,
+         "finding": "rewound"
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  "cut, given acknowledgement for another chain": {
+   "export": "base",
+   "anchorDocuments": [
+    {
+     "source": "anchor-5.json",
+     "document": {
+      "version": 2,
+      "instanceId": "default",
+      "recordId": "611beb82-9c8f-4d75-9288-444f15ff73a3",
+      "chainPosition": 5,
+      "payloadHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQ2MTFiZWI4Mi05YzhmLTRkNzUtOTI4OC00NDRmMTVmZjczYTMGGmsRI9s6AAEAAqMBUAAAAAAAAAAAAAAAAAAAAAACaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQUC9qBZATGkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggZoszj0givA5Ue9NLV83Gho51c8QLW7yQFEWvN2QAJz1pcHJlZGljYXRlo2Vjb3VudAVlcmFuZ2WiY2VuZAVlc3RhcnQBbmNoYWluX3RpcF9oYXNoeEdzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYW1wcmVkaWNhdGVUeXBleDJodHRwczovL2FnbGVkZ2VyLmFpL3ByZWRpY2F0ZXMvdmF1bHQtY2hlY2twb2ludC92MVhA+sy2fR1sAeNUUr59Sli0urdqFRDmLQUQ+tWZiy/zklIwqNFJMhgHVOS79cLImlWN5HBYKfQt6d/WJKyqyaNDCQ==",
+      "signingKeyId": "9caad36f3017de37",
+      "anchoredAt": "2026-12-03T08:10:05.000Z"
+     },
+     "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
+    }
+   ],
+   "complianceRecords": null,
+   "options": {
+    "acknowledgements": [
+     [
+      {
+       "entryId": "3798a323-04a1-5591-806f-f5869a07cd43",
+       "chainPosition": 8,
+       "createdAt": "2026-12-03T08:10:04.120Z",
+       "signingKeyId": "9caad36f3017de37",
+       "coseSign1": "0oRYsaUBJwN4HGFwcGxpY2F0aW9uL3ZuZC5pbi10b3RvK2Nib3IESJyq028wF943D6QBdmh0dHBzOi8vYWdsZWRnZXIubG9jYWwCeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDAGGmsRI9w6AAEAAqMBUNciM2QJEF78kAxUJWsq6h8CaHBsYXRmb3JtA1AAAAAAAAAAAAAAAAAAAAAAOgABAACiAQgC9qBZAgqkZV90eXBleB9odHRwczovL2luLXRvdG8uaW8vU3RhdGVtZW50L3YxZ3N1YmplY3SBomRuYW1laXJlY29yZF9pZGZkaWdlc3ShZnNoYTI1NlggErk3fL5+XJTopw2dI5KVI9FK+pVHkxMPijlZx7hJrKhpcHJlZGljYXRlo2dwYXlsb2FkpmZyZWFzb25zcmV3aW5kX2Fja25vd2xlZGdlZGhldmlkZW5jZaFmc291cmNlbWFuY2hvcl92ZXJpZnlqZGV0ZWN0ZWRBdHgYMjAyNi0xMi0wM1QwODowMDowNC4wMDBabmFja25vd2xlZGdlZEJ5eCRkNzIyMzM2NC0wOTEwLTVlZmMtOTAwYy01NDI1NmIyYWVhMWZuc2NpdHRUcmVlU2l6ZXOAb2NvdmVyZWRGaW5kaW5nc4GkYmhpBWJsbwNnZmluZGluZ2dyZXdvdW5kaHJlY29yZElkeCQ5YTEwZjRmOS0wYjZiLTRiN2UtOWI4YS02YzdiMGJkNDRmN2JpcmVjb3JkX2lkeCQwMDAwMDAwMC0wMDAwLTAwMDAtMDAwMC0wMDAwMDAwMDAwMDBqZW50cnlfdHlwZW1SRVNUT1JFX0VQT0NIbXByZWRpY2F0ZVR5cGV4Lmh0dHBzOi8vYWdsZWRnZXIuYWkvcHJlZGljYXRlcy9yZWNvcmQtc3RhdGUvdjFYQGk944EZre0Vg0bQNB0Dqi7xuDfmIt5CdxILffyHreF+wlfXR2ZIwoCtWoP6pFi+xSeIf9xNWbxSP2moDwkYMw8=",
+       "coveredRanges": [
+        {
+         "lo": 3,
+         "hi": 5,
+         "finding": "rewound"
+        }
+       ]
+      }
+     ]
+    ]
+   }
+  },
+  "read time given before an entry": {
+   "export": "base",
+   "anchorDocuments": null,
+   "complianceRecords": null,
+   "options": {
+    "exportDate": "2020-01-01T00:00:00Z"
+   }
+  },
+  "read time given, not RFC 3339": {
+   "export": "base",
+   "anchorDocuments": null,
+   "complianceRecords": null,
+   "options": {
+    "exportDate": "yesterday"
+   }
+  },
+  "acknowledgements given a rewind status": {
+   "export": "base",
+   "anchorDocuments": null,
+   "complianceRecords": null,
+   "options": {
+    "acknowledgements": [
+     {
+      "blocked": true,
+      "openFindings": []
+     }
+    ]
+   }
+  },
+  "stated read time before an entry": {
+   "export": "stated read time early",
+   "anchorDocuments": null,
+   "complianceRecords": null,
+   "options": {}
   },
   "ack unsigned copy differs": {
    "export": "ack widened",
@@ -2777,12 +3153,14 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "ack unsigned copy differs, no documents": {
    "export": "ack widened",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "ack names another position": {
    "export": "ack moved",
@@ -2802,7 +3180,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "ack signature forged": {
    "export": "ack flipped",
@@ -2822,7 +3201,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "ack by a foreign key": {
    "export": "ack stranger",
@@ -2842,7 +3222,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "ack is no restore epoch": {
    "export": "ack entry",
@@ -2862,7 +3243,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "ack without coveredRanges": {
    "export": "ack bare",
@@ -2882,7 +3264,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/5.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "embedded checkpoint held same_bytes": {
    "export": "embedded",
@@ -2902,7 +3285,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/3.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "embedded checkpoint held same_tip": {
    "export": "embedded",
@@ -2922,7 +3306,8 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/3.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "embedded checkpoint absent": {
    "export": "embedded",
@@ -2942,67 +3327,80 @@
      "objectKey": "vault-anchors/default/611beb82-9c8f-4d75-9288-444f15ff73a3/2.json"
     }
    ],
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "embedded checkpoint, edited createdAt": {
    "export": "embedded old createdAt",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "embedded checkpoint inside the skew": {
    "export": "embedded skew edge",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "embedded checkpoint before activation": {
    "export": "embedded too early",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "embedded checkpoint count mismatch": {
    "export": "embedded count",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "coverage stated wrong": {
    "export": "embedded uncovered",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "coverage uncoveredEntries edited": {
    "export": "coverage uncoveredEntries",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "coverage uncoveredFromPosition edited": {
    "export": "coverage uncoveredFromPosition",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "coverage coveredThroughPosition edited": {
    "export": "coverage coveredThroughPosition",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "coverage lastEntryPosition edited": {
    "export": "coverage lastEntryPosition",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "tail cut": {
    "export": "tail cut",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "coverage none stated": {
    "export": "coverage none stated",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "attestation, no body": {
    "export": "attestation",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "attestation matched": {
    "export": "attestation",
@@ -3028,7 +3426,8 @@
     "attestedAt": "2026-12-03T08:11:44.300Z",
     "createdAt": "2026-12-03T08:11:44.300Z",
     "nextSteps": []
-   }
+   },
+   "options": {}
   },
   "attestation matched, list body": {
    "export": "attestation",
@@ -3058,7 +3457,8 @@
       "nextSteps": []
      }
     ]
-   }
+   },
+   "options": {}
   },
   "attestation matched, keys reordered": {
    "export": "attestation",
@@ -3084,7 +3484,8 @@
     "attestedAt": "2026-12-03T08:11:44.300Z",
     "createdAt": "2026-12-03T08:11:44.300Z",
     "nextSteps": []
-   }
+   },
+   "options": {}
   },
   "attestation body edited": {
    "export": "attestation",
@@ -3110,7 +3511,8 @@
     "attestedAt": "2026-12-03T08:11:44.300Z",
     "createdAt": "2026-12-03T08:11:44.300Z",
     "nextSteps": []
-   }
+   },
+   "options": {}
   },
   "attestation recordType drift": {
    "export": "attestation",
@@ -3136,7 +3538,8 @@
     "attestedAt": "2026-12-03T08:11:44.300Z",
     "createdAt": "2026-12-03T08:11:44.300Z",
     "nextSteps": []
-   }
+   },
+   "options": {}
   },
   "attestation attestedBy drift": {
    "export": "attestation",
@@ -3162,7 +3565,8 @@
     "attestedAt": "2026-12-03T08:11:44.300Z",
     "createdAt": "2026-12-03T08:11:44.300Z",
     "nextSteps": []
-   }
+   },
+   "options": {}
   },
   "attestation attestedAt drift": {
    "export": "attestation",
@@ -3188,7 +3592,8 @@
     "attestedAt": "2026-12-03T08:11:45.300Z",
     "createdAt": "2026-12-03T08:11:44.300Z",
     "nextSteps": []
-   }
+   },
+   "options": {}
   },
   "attestation recordId drift": {
    "export": "attestation",
@@ -3214,7 +3619,8 @@
     "attestedAt": "2026-12-03T08:11:44.300Z",
     "createdAt": "2026-12-03T08:11:44.300Z",
     "nextSteps": []
-   }
+   },
+   "options": {}
   },
   "attestation attestedAt same instant": {
    "export": "attestation",
@@ -3240,7 +3646,8 @@
     "attestedAt": "2026-12-03T08:11:44.300+00:00",
     "createdAt": "2026-12-03T08:11:44.300Z",
     "nextSteps": []
-   }
+   },
+   "options": {}
   },
   "attestation row unsigned": {
    "export": "attestation",
@@ -3290,7 +3697,8 @@
      "createdAt": "2026-12-03T08:11:44.300Z",
      "nextSteps": []
     }
-   ]
+   ],
+   "options": {}
   },
   "attestation other record": {
    "export": "attestation",
@@ -3318,32 +3726,38 @@
      "createdAt": "2026-12-03T08:11:44.300Z",
      "nextSteps": []
     }
-   ]
+   ],
+   "options": {}
   },
   "attestation malformed, contentHash uppercase": {
    "export": "attestation contentHash uppercase",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "attestation malformed, contentHash sha512": {
    "export": "attestation contentHash sha512",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "attestation malformed, attestedAt not an instant": {
    "export": "attestation attestedAt not an instant",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "attestation malformed, attestedAt a number": {
    "export": "attestation attestedAt a number",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   },
   "attestation unbound": {
    "export": "attestation unbound",
    "anchorDocuments": null,
-   "complianceRecords": null
+   "complianceRecords": null,
+   "options": {}
   }
  }
 }

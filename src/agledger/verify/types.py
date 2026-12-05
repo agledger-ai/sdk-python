@@ -28,6 +28,11 @@ DumpRow = dict[str, Any]
 
 if TYPE_CHECKING:
     from agledger.verify.dump_anchors import DumpAnchorsReport
+    from agledger.verify.verify_export import VerdictCap
+
+
+def _no_caps() -> list[VerdictCap]:
+    return []
 
 
 @dataclass
@@ -578,11 +583,18 @@ class VerifyReport:
     that refuses an algorithm cannot hide the real break behind its own
     refusals. Otherwise the first failure found."""
 
+    capped: list[VerdictCap] = field(default_factory=lambda: _no_caps())
+    """Each reason a dump that would read ``trusted`` reads ``unanchored``
+    with nothing failed: an anchor above the last entry held of its chain
+    with no ``as_of`` given (reason ``read_time_not_given``). Empty when none
+    applies."""
+
     def to_json(self) -> dict[str, Any]:
         return {
             "ok": self.ok,
             "verdict": self.verdict,
             "brokenAt": None if self.broken_at is None else self.broken_at.to_json(),
+            "capped": [c.to_json() for c in self.capped],
             "uncomputable": self.uncomputable.to_json(),
             "keyTrust": self.key_trust.to_json(),
             "vault": self.vault.to_json(),

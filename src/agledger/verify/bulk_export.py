@@ -30,18 +30,26 @@ checkpoint signs is whole through it. Mirrors verify-core's
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import json
 import re
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
+from agledger.verify.acknowledgements import read_acknowledgement_sources
 from agledger.verify.anchors import (
+    AcknowledgementReport,
+    AnchorChainView,
     AnchorDocumentInput,
     AnchorVerdict,
     HeldInPart,
     RewindAcknowledgement,
+    anchor_document_iat,
+    compare_checkpoint_anchors,
+    verify_rewind_acknowledgements,
 )
 from agledger.verify.export_anchors import ExportAnchorsWalkView
 from agledger.verify.export_pages import (
@@ -54,11 +62,14 @@ from agledger.verify.export_pages import (
     PageReadTime,
     WalkParts,
     assert_export_date,
+    assert_walk_read_after_signed,
     cap_slice,
+    cursor_link_reasons,
     decode_cursor,
     entry_of_row,
     latest_read_time,
     merge_page_metadata,
+    page_read_time_findings,
     page_read_times,
     position_of,
     position_range,
@@ -67,12 +78,14 @@ from agledger.verify.export_pages import (
     walk_result,
 )
 from agledger.verify.history_seal import PLATFORM_OPS_CHAIN_KEY
-from agledger.verify.key_statements import DistrustedKey
+from agledger.verify.key_statements import DistrustedKey, rfc3339_ms
 from agledger.verify.verify_export import (
     BrokenAt,
     ChainReading,
     ChainSlice,
+    KeyCache,
     ListedCheckpointsReading,
+    VerdictCap,
     VerifyExportResult,
     _signed_record_id,  # pyright: ignore[reportPrivateUsage]
     deep_equal,
@@ -82,7 +95,6 @@ from agledger.verify.verify_export import (
 from agledger.verify.walk_anchors import (
     AcknowledgementItem,
     WalkAcknowledgements,
-    chain_not_held_verdict,
     group_anchor_documents,
     judged_through_of,
     judged_through_source_of,
@@ -96,10 +108,11 @@ from agledger.verify.walk_checkpoints import (
     ChainHeldTo,
     ListedCheckpointView,
     held_by_pages,
+    judge_listed_checkpoints,
     listed_envelope_shas,
 )
 
-__all__ = ["BulkQueryFilter", "BulkWalkQuery", "VerifyBulkExportResult", "verify_bulk_export"]
+__all__ = ["BulkQueryFilter", "BulkWalkChainSet", "BulkWalkQuery", "VerifyBulkExportResult", "verify_bulk_export"]
 
 _FN = "verify_bulk_export"
 
@@ -158,16 +171,57 @@ class BulkWalkQuery:
         }
 
 
-@dataclass
+@dataclass(frozen=True)
+class BulkWalkChainSet:
+    """Whether the set of chains a bulk walk holds was held to anything
+    signed. The pages state where each ends and nothing about where it began,
+    so the chains of the walk are the ones these pages hold, unless a listed
+    checkpoint (``checkpoints``) or an anchor document of another chain shows
+    one missing.
+
+    ``state``: ``pages_only``, nothing was given to hold the set to;
+    ``held_to_listing``, every listed checkpoint and anchor document of a
+    chain the walk holds no entry of was placed inside or outside the walk's
+    query, and one inside it that was signed before the read is a failure
+    (``missing``); ``undecided``, some could not be placed (``undecided``),
+    and the verdict reads at best ``unanchored``. ``missing``: chains a signed
+    checkpoint inside the walk's query names that the walk holds no entry
+    of. ``undecided`` and ``outside``: ``(chain_key, reason)`` of the chains
+    the walk holds no entry of whose checkpoints could not be placed, or are
+    outside its query."""
+
+    state: Literal["pages_only", "held_to_listing", "undecided"]
+    detail: str
+    missing: tuple[str, ...] = ()
+    undecided: tuple[tuple[str, str], ...] = ()
+    outside: tuple[tuple[str, str], ...] = ()
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "state": self.state,
+            "detail": self.detail,
+            "missing": list(self.missing),
+            "undecided": [{"chainKey": k, "reason": r} for k, r in self.undecided],
+            "outside": [{"chainKey": k, "reason": r} for k, r in self.outside],
+        }
+
+
+@dataclass(kw_only=True)
 class VerifyBulkExportResult(ExportWalkResult):
     """The result of :func:`verify_bulk_export`. ``server_statement_hash_chain_valid``:
-    what the Server stated about each page, in page order (its check of the
+    what the Server stated about each page, in walk order (its check of the
     links between rows of one record that sit next to each other on the page,
     ``chainMetadata.hashChainValid``; None where a page states none).
-    Unsigned, and no part of the verdict. JSON ``serverStatement.hashChainValid``."""
+    Unsigned, and no part of the verdict. JSON ``serverStatement.hashChainValid``.
+    ``chain_set``: whether the set of chains the walk holds was held to
+    anything signed (:class:`BulkWalkChainSet`). ``supplied_acknowledgements``:
+    the acknowledgements the pages carry and ``acknowledgements`` gave, each
+    verified from its own envelope."""
 
     server_statement_hash_chain_valid: list[bool | None]
     query: BulkWalkQuery
+    chain_set: BulkWalkChainSet
+    supplied_acknowledgements: AcknowledgementReport = field(default_factory=AcknowledgementReport)
     kind: Literal["bulk"] = "bulk"
 
     def to_json(self, result_json: Callable[[VerifyExportResult], Any]) -> dict[str, Any]:
@@ -175,6 +229,8 @@ class VerifyBulkExportResult(ExportWalkResult):
         return {
             "kind": self.kind,
             **self._base_json(result_json),
+            "chainSet": self.chain_set.to_json(),
+            "suppliedAcknowledgements": self.supplied_acknowledgements.to_json(),
             "serverStatement": {"hashChainValid": list(self.server_statement_hash_chain_valid)},
             "query": self.query.to_json(),
         }
@@ -210,6 +266,7 @@ def verify_bulk_export(
     anchor_documents: Sequence[AnchorDocumentInput | Mapping[str, Any]] | None = None,
     checkpoints: Sequence[Mapping[str, Any]] | None = None,
     export_date: str | None = None,
+    acknowledgements: Sequence[object] | None = None,
     **unknown: object,
 ) -> VerifyBulkExportResult:
     """Verify a walk of the bulk export offline.
@@ -228,21 +285,43 @@ def verify_bulk_export(
         listed. On a chain the walk holds in part, an anchor outside the run
         it holds reads ``chain_held_in_part``. Acknowledgements of lost history
         are the RESTORE_EPOCH entries of the platform-ops chain, when the walk
-        holds that chain whole (a walk under a platform key); otherwise none is
-        in reach.
+        holds that chain whole (a walk under a platform key), those the pages
+        carry (``exportMetadata.acknowledgedRewinds``, Server 4.0.0), and those
+        ``acknowledgements`` gives. A document of a chain the walk holds no
+        entry of is held to the walk's query as a listed checkpoint is
+        (``chain_set``): inside it, one that verifies under a trusted key and
+        was signed before the read fails ANCHOR_CHAIN_CUT unless an
+        acknowledgement accounts for it.
+    :param acknowledgements: Acknowledgements of lost history the walk does
+        not carry, as :func:`~agledger.verify.verify_export` takes them:
+        record exports, pages of a walk under a platform key, or
+        ``acknowledgedRewinds`` items. An org admin's walk leaves out the
+        platform-ops chain that holds them.
     :param checkpoints: Pages of ``GET /v1/audit-vault/checkpoints``. Each
         listed checkpoint filed under a chain the walk holds is verified
         (claim, key, signature, key window) and held to the entry at its
         position; one at the last position the walk holds holds the chain's
         end there (``chains[].held_to``). A disagreement fails the chain:
         CHECKPOINT_HASH_MISMATCH, or CHECKPOINT_ROW_MISSING for one signed
-        before ``export_date`` above the last entry of a chain whose tip the
-        walk establishes.
-    :param export_date: When the last page of the walk was read (RFC 3339),
-        for pages that state no read time (a Server before 4.0.0). A page
-        that states its own ``exportMetadata.exportDate`` (on NDJSON, the
-        metadata line's ``exportDate``) is read at it, and this option dates
-        only the pages that state none. A batched entry that carries no
+        before the read time above the last entry of a chain whose tip the
+        walk establishes. A listed checkpoint of a chain the walk holds no
+        entry of is held to the walk's query (``chain_set``): one inside it
+        that verifies under a trusted key and was signed before the read
+        fails CHECKPOINT_ROW_MISSING (the walk left out a chain it serves);
+        one outside it (another org's chain on an org admin's walk, a schema
+        chain, another record under a recordId filter, a checkpoint signed
+        after the caller's read time) is not compared; one the pages cannot
+        place either way holds the verdict at best ``unanchored``.
+    :param export_date: When the last page of the walk was read (RFC 3339).
+        Anchors and listed checkpoints are judged through it, less one
+        second, in place of the pages' own ``exportMetadata.exportDate``,
+        which nothing signs: one above the last entry held of its chain that
+        is set aside as signed after the read on the pages' own read time, or
+        on none, holds the verdict at best ``unanchored`` (``capped``). A time
+        earlier than the signed iat of an entry the pages hold raises
+        ``TypeError`` naming the entry. For batched entries, a page that
+        states its own read time is read at it, whatever this says; this
+        dates the pages that state none (a Server before 4.0.0). A batched entry that carries no
         inclusion proof is read as waiting for its batch head when it was
         written within ``BATCH_PENDING_GRACE_SECONDS`` before its page's read
         time, and fails BATCH_UNATTESTED when written earlier. An entry on a
@@ -268,11 +347,27 @@ def verify_bulk_export(
     assert_export_date(_FN, export_date)
     documents_given = read_walk_anchor_documents(_FN, anchor_documents)
     listed = read_checkpoint_pages(_FN, checkpoints)
-    read = read_pages(pages, "bulk", _FN)
+    given_sources = read_acknowledgement_sources(_FN, acknowledgements)
+    read, given_order = read_pages(pages, "bulk", _FN)
+    # The acknowledgements the pages carry (Server 4.0.0, to every caller),
+    # then those the caller gave, each once by entryId.
+    carried: list[object] = []
+    for page in read:
+        ack: object = cast("Mapping[str, Any]", page["exportMetadata"]).get("acknowledgedRewinds")
+        if isinstance(ack, list):
+            carried.append(cast("list[object]", ack))
+    page_sources = read_acknowledgement_sources(_FN, carried)
+    page_ack_ids = {str(item.get("entryId")).lower() for item, _ in page_sources}
+    supplied_sources = [
+        *page_sources,
+        *((item, src) for item, src in given_sources if str(item.get("entryId")).lower() not in page_ack_ids),
+    ]
+    given_count = len(supplied_sources) - len(page_sources)
     if not read:
         raise TypeError(f"{_FN}: the input holds no page.")
+    assert_walk_read_after_signed(_FN, export_date, read)
     merged = merge_page_metadata(read)
-    findings: list[ExportWalkFinding] = list(merged.findings)
+    findings: list[ExportWalkFinding] = [*merged.findings, *page_read_time_findings(read)]
     incomplete: list[str] = []
     notes: list[str] = []
 
@@ -399,6 +494,24 @@ def verify_bulk_export(
                         f"Page {n}'s nextCursor was issued for another query than page {cursor_scope[0]}'s: the "
                         "pages are not one walk."
                     )
+    incomplete.extend(cursor_link_reasons(read, notes))
+    query = _walk_query(read, groups)
+    # Whether the walk reaches its end as one walk: what establishes each
+    # chain's tip.
+    tail_complete = not incomplete
+    # A chain that starts above position 1 on a walk with no from bound shows
+    # a page missing before the one it starts on. That leaves the tips of the
+    # other chains where they were, and the walk is still not every page.
+    if query.established and query.filter is not None and query.filter.from_ is None:
+        for chain_key, group in groups.items():
+            rng0 = position_range(list(group.values()))
+            first = rng0[0] if rng0 is not None else 1
+            if first > 1:
+                incomplete.append(
+                    f"Chain {chain_key} starts at position {first} on a walk with no from bound: the "
+                    f"page{'' if first == 2 else 's'} holding position{'' if first == 2 else 's'} 1"
+                    f"{'' if first == 2 else f' to {first - 1}'} of it {'is' if first == 2 else 'are'} missing."
+                )
     complete = not incomplete
     entries = sum(len(g) for g in groups.values())
     read_times = page_read_times(read, export_date, notes)
@@ -412,7 +525,6 @@ def verify_bulk_export(
             out.append(read_times[at] if at is not None else PageReadTime(None, None))
         return out
 
-    query = _walk_query(read, groups)
     if query.filter is not None and query.filter.to is not None:
         up_to = query.filter.to
 
@@ -423,8 +535,9 @@ def verify_bulk_export(
         rng = position_range(rows)
         start = rng[0] if rng is not None else 1
         tip = (
-            "The walk is not established as complete (see walk.incomplete), so the chain's tip is not established."
-            if not complete
+            "The walk does not end at a null nextCursor, or shows a page missing (see walk.incomplete), so the "
+            "chain's tip is not established."
+            if not tail_complete
             else f"The query reads entries written up to {up_to} (its to filter), so the chain's tip is not "
             "established."
             if up_to is not None
@@ -473,7 +586,14 @@ def verify_bulk_export(
         )
 
     by_chain, unreadable = group_anchor_documents(documents_given)
-    judged_through_iat = judged_through_of(walk_read.export_date)
+    # The caller's read time first: the pages' own is unsigned.
+    read_time_given = export_date is not None
+    judged_through_iat = judged_through_of(export_date if read_time_given else walk_read.export_date)
+    registry: list[tuple[KeyCache, str | None]] = []
+
+    def capture_keys(keys: KeyCache, signing_since: str | None) -> None:
+        if not registry:
+            registry.append((keys, signing_since))
     chain_options: dict[str, Any] = {
         "public_keys": public_keys,
         "require_key_id": require_key_id,
@@ -493,8 +613,10 @@ def verify_bulk_export(
             slice=plan.slice,
             entry_read_times=[t.export_date for t in row_read_times(plan.rows)],
             identity=lambda lst: _record_chain_identity(plan.record_id, lst),
+            keys=capture_keys,
             anchors=ExportAnchorsWalkView(
                 judged_through_iat=judged_through_iat,
+                read_time_given=read_time_given,
                 held_in_part=HeldInPart(
                     plan.slice_reason,
                     plan.first if plan.first > 1 else None,
@@ -507,7 +629,7 @@ def verify_bulk_export(
             ),
             listed_checkpoints=ListedCheckpointsReading(
                 rows_listed,
-                ListedCheckpointView(plan.first, plan.last, not plan.tip_open, judged_through_iat),
+                ListedCheckpointView(plan.first, plan.last, not plan.tip_open, judged_through_iat, read_time_given),
                 lambda h: held.__setitem__(0, h),
             )
             if rows_listed
@@ -521,8 +643,19 @@ def verify_bulk_export(
     # The platform-ops chain first: a walk that holds it whole holds the
     # acknowledgements of lost history every other chain's anchors are read with.
     results: dict[str, tuple[VerifyExportResult, ChainHeldTo]] = {}
-    acknowledgements: list[RewindAcknowledgement] = []
+    chain_acks: list[RewindAcknowledgement] = []
     ops = next((p for p in plans if p.chain_key == PLATFORM_OPS_CHAIN_KEY), None)
+    # Acknowledgements the pages carry or the caller gave, verified once under the walk's keys.
+    supplied_report = AcknowledgementReport()
+    supplied_acks: list[RewindAcknowledgement] = []
+    supplied_findings: list[Any] = []
+    if supplied_sources and plans:
+        if not registry:
+            verify_plan(plans[0], [])
+        if registry:
+            supplied_report, supplied_acks, supplied_findings = verify_rewind_acknowledgements(
+                [item for item, _ in supplied_sources], PLATFORM_OPS_CHAIN_KEY, registry[0][0], registry[0][1], True
+            )
     if ops is None:
         ack_source = WalkAcknowledgements(
             "none",
@@ -540,24 +673,52 @@ def verify_bulk_export(
             )
             results[ops.chain_key] = first_run
         else:
-            acknowledgements = platform_ops_acknowledgements(ops.rows, first_run[0])
+            chain_acks = platform_ops_acknowledgements(ops.rows, first_run[0])
             ack_source = WalkAcknowledgements(
                 "platform-ops-chain",
                 f"The walk holds the platform-ops chain whole (positions 1 to {ops.last}); its RESTORE_EPOCH entries "
                 "that verified with their links are the acknowledgements of lost history "
-                f"({len(acknowledgements)}).",
-                tuple(AcknowledgementItem(a.entry_id, a.chain_position, a.state, a.iat) for a in acknowledgements),
+                f"({len(chain_acks)}).",
+                tuple(AcknowledgementItem(a.entry_id, a.chain_position, a.state, a.iat) for a in chain_acks),
             )
             results[ops.chain_key] = (
-                verify_plan(ops, acknowledgements)
-                if ops.chain_key in by_chain and acknowledgements
+                verify_plan(ops, chain_acks)
+                if ops.chain_key in by_chain and chain_acks
                 else first_run
             )
+
+    held_ids = {str(a.entry_id).lower() for a in chain_acks}
+    extra = [a for a in supplied_acks if str(a.entry_id).lower() not in held_ids]
+    if extra:
+        chain_acks = [*chain_acks, *extra]
+        from_pages = len(page_sources) > 0
+        what = (
+            "carried on the pages (exportMetadata.acknowledgedRewinds) or given (acknowledgements)"
+            if from_pages and given_count > 0
+            else "carried on the pages (exportMetadata.acknowledgedRewinds)"
+            if from_pages
+            else "given (acknowledgements)"
+        )
+        n_extra = len(extra)
+        given_text = (
+            f"{n_extra} acknowledgement{'' if n_extra == 1 else 's'} {what}, each verified from its own envelope; "
+            f"{'its' if n_extra == 1 else 'their'} link in the platform-ops chain is established only by a dump of "
+            "that chain."
+        )
+        ack_source = WalkAcknowledgements(
+            ("pages" if from_pages else "given") if ack_source.source == "none" else ack_source.source,
+            given_text if ack_source.source == "none" else f"{ack_source.detail} {given_text}",
+            (
+                *ack_source.items,
+                *(AcknowledgementItem(a.entry_id, a.chain_position, a.state, a.iat) for a in extra),
+            ),
+        )
+    findings.extend(ExportWalkFinding(f.code, 0, f.detail) for f in supplied_findings)
 
     chains: list[ExportChainResult] = []
     verdicts: list[AnchorVerdict] = [walk_verdict(v, None) for v in unreadable]
     for plan in plans:
-        result, held_to = results.get(plan.chain_key) or verify_plan(plan, acknowledgements)
+        result, held_to = results.get(plan.chain_key) or verify_plan(plan, chain_acks)
         # A run from position 1 that reaches a signed checkpoint is whole through it.
         whole_through = plan.first == 1 and plan.tip_open and held_to.by == "signed_checkpoint"
         reason = None if whole_through else plan.slice_reason
@@ -574,22 +735,29 @@ def verify_bulk_export(
                 slice_reason=reason,
             )
         )
-    for chain_key, docs in by_chain.items():
-        if chain_key in groups:
-            continue
-        what = (
-            "The walk holds no platform-ops chain, so it is a walk of one org's chains or of part of the vault."
-            if ops is None
-            else "The walk read no entry of it."
-        )
-        verdicts.extend(chain_not_held_verdict(chain_key, d, what) for d in docs)
-    if listed is not None:
-        other_count = sum(len(lst) for key, lst in listed.items() if key not in groups)
-        if other_count > 0:
-            notes.append(
-                f"{other_count} listed checkpoint{' is' if other_count == 1 else 's are'} filed under chains the "
-                f"walk holds no entry of, and {'was' if other_count == 1 else 'were'} not compared."
+    walk_caps: list[VerdictCap] = []
+    if not complete:
+        walk_caps.append(
+            VerdictCap(
+                "walk_not_read_to_end",
+                f"The walk does not end at a null nextCursor, or shows a page missing: {' '.join(incomplete)}",
             )
+        )
+    chain_set = _judge_unheld_chains(
+        pages=read,
+        groups=groups,
+        listed=listed,
+        documents=by_chain,
+        query=query,
+        registry=registry[0] if registry else None,
+        judged_through_iat=judged_through_iat,
+        read_time_given=read_time_given,
+        acknowledgements=chain_acks,
+        holds_platform_ops=ops is not None,
+    )
+    findings.extend(chain_set.findings)
+    verdicts.extend(chain_set.verdicts)
+    walk_caps.extend(chain_set.caps)
     # Options are refused the same way whether or not the walk holds an entry.
     if not chains:
         verify_export_chain(
@@ -609,7 +777,7 @@ def verify_bulk_export(
         WalkParts(
             chains=chains,
             findings=findings,
-            walk=ExportWalkReport(len(read), entries, complete, incomplete, notes),
+            walk=ExportWalkReport(len(read), entries, complete, incomplete, notes, list(given_order)),
             export_date=walk_read.export_date,
             read_source=walk_read.source,
             chain_read_times=[
@@ -622,11 +790,14 @@ def verify_bulk_export(
                 judged_through_iat=judged_through_iat,
                 judged_through_source=None
                 if judged_through_iat is None
+                else "exportDate"
+                if read_time_given
                 else judged_through_source_of(walk_read.latest_source),
                 acknowledgements=ack_source,
                 verdicts=verdicts,
             ),
             unsigned_fields=merged.unsigned_fields,
+            capped=walk_caps,
         )
     )
     return VerifyBulkExportResult(
@@ -636,6 +807,369 @@ def verify_bulk_export(
             for p in read
         ],
         query=query,
+        chain_set=chain_set.report,
+        supplied_acknowledgements=supplied_report,
+    )
+
+
+#: The window either side of a key's validity the Server's clock may stray
+#: by; a checkpoint signed this close to a to bound may cover entries after it.
+_TO_BOUND_SKEW_SECONDS = 300
+
+_SCHEMA_KEY = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-8", re.IGNORECASE)
+
+
+def _chain_kind_of(chain_key: str) -> Literal["platform-ops", "schema", "record"]:
+    """A chain key's kind, from the uuid the checkpoints sign: a version-8
+    uuid is a derived schema-chain key (record ids are UUIDv7)."""
+    if chain_key == PLATFORM_OPS_CHAIN_KEY:
+        return "platform-ops"
+    return "schema" if _SCHEMA_KEY.match(chain_key) else "record"
+
+
+@dataclass
+class _UnheldJudgement:
+    report: BulkWalkChainSet
+    findings: list[ExportWalkFinding]
+    verdicts: list[AnchorVerdict]
+    caps: list[VerdictCap]
+
+
+def _not_held(chain_key: str, v_source: str, object_key: str | None, detail: str, *, position: object = None,
+              iat: object = None, key_id: str | None = None, unsigned: Sequence[str] = ()) -> AnchorVerdict:
+    return AnchorVerdict(
+        kind="not_comparable",
+        reason="chain_not_held",
+        source=v_source,
+        object_key=object_key,
+        position=cast("int | float | None", position),
+        iat=cast("int | float | None", iat),
+        key_id=key_id,
+        unsigned_disagreements=list(unsigned),
+        detail=detail,
+        chain_key=chain_key,
+        chain_key_first=True,
+    )
+
+
+def _judge_unheld_chains(
+    *,
+    pages: Sequence[Mapping[str, Any]],
+    groups: Mapping[str, object],
+    listed: Mapping[str, list[tuple[Mapping[str, Any], str]]] | None,
+    documents: Mapping[str, list[AnchorDocumentInput]],
+    query: BulkWalkQuery,
+    registry: tuple[KeyCache, str | None] | None,
+    judged_through_iat: int | None,
+    read_time_given: bool,
+    acknowledgements: Sequence[RewindAcknowledgement],
+    holds_platform_ops: bool,
+) -> _UnheldJudgement:
+    """Hold the listed checkpoints and anchor documents of chains the walk
+    holds no entry of to the walk's query.
+
+    Whose chains the walk serves: a walk under a platform key (its pages
+    carry ``bulkExports``, or it holds the platform-ops chain) serves every
+    record chain and the platform-ops chain; a walk under an org admin key
+    (``bulkExport``) serves that org's record chains, which an org admin's
+    listing of ``GET /v1/audit-vault/checkpoints`` names (a listing naming no
+    platform-ops checkpoint and one schema chain); schema chains are never in
+    the bulk export. A ``recordId`` filter serves that chain alone. Then each
+    checkpoint: under a ``to`` bound, one signed more than
+    ``_TO_BOUND_SKEW_SECONDS`` before it is inside the query, one signed later
+    cannot be placed; an ``agentId`` or ``from`` filter, or a query the pages
+    do not establish, places none.
+
+    Inside the query, a listed checkpoint is judged as one above the last
+    position of a chain the walk holds whole would be (at last position 0),
+    and an anchor document is compared as with a chain of which nothing is
+    held. One the walk cannot place: an acknowledgement that accounts for it
+    still does; otherwise the verdict reads at best ``unanchored``. A check
+    this host refused to compute is one it cannot place. Mirrors verify-core
+    ``judgeUnheldChains``."""
+    from agledger.verify.schema_chain_export import schema_checkpoint_key
+    from agledger.verify.verify_dump import _decode_signed_claim  # pyright: ignore[reportPrivateUsage]
+
+    findings: list[ExportWalkFinding] = []
+    verdicts: list[AnchorVerdict] = []
+    caps: list[VerdictCap] = []
+    missing: dict[str, None] = {}
+    undecided: dict[str, str] = {}
+    outside: dict[str, str] = {}
+    keys: dict[str, None] = {}
+    listed_keys: list[str] = list(listed) if listed is not None else []
+    for k in [*listed_keys, *documents]:
+        if k != "" and k not in groups:
+            keys[k] = None
+    if listed is None and len(documents) == 0:
+        return _UnheldJudgement(
+            BulkWalkChainSet(
+                "pages_only",
+                "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these "
+                "pages hold: a page states the cursor it ends at and nothing about where it began.",
+            ),
+            findings,
+            verdicts,
+            caps,
+        )
+
+    # Whose chains the walk serves.
+    platform_walk = holds_platform_ops or any(isinstance(p.get("bulkExports"), list) for p in pages)
+    org_walk = not platform_walk and any(isinstance(p.get("bulkExport"), Mapping) for p in pages)
+    listing_rows = list(listed.items()) if listed is not None else []
+    schema_keys = {k for k, _ in listing_rows if _chain_kind_of(k) == "schema"}
+    platform_listing = (
+        any(k == PLATFORM_OPS_CHAIN_KEY or any(r.get("chain") == "admin" for r, _ in rows) for k, rows in listing_rows)
+        or len(schema_keys) > 1
+    )
+    org_listing = listed is not None and not platform_listing
+    walk_org: str | None = None
+    for p in pages:
+        c = decode_cursor(p.get("nextCursor"))
+        if c is not None and isinstance(c.get("_org"), str):
+            walk_org = cast("str", c["_org"])
+            break
+    listing_of_another_org = (
+        org_listing
+        and walk_org is not None
+        and len(schema_keys) == 1
+        and schema_checkpoint_key(walk_org).lower() not in schema_keys
+    )
+    flt = query.filter
+    to_ms = rfc3339_ms(flt.to) if flt is not None and flt.to is not None else None
+
+    def chain_place(chain_key: str) -> tuple[Literal["in", "out", "undecided"], str]:
+        """Where one chain stands before any one checkpoint's time is read."""
+        kind = _chain_kind_of(chain_key)
+        if kind == "schema":
+            return "out", "a schema chain, which the bulk export does not serve"
+        if not query.established or flt is None:
+            return "undecided", "the pages do not establish the walk's query"
+        if flt.record_id is not None:
+            return (
+                ("in", "")
+                if chain_key == flt.record_id.lower()
+                else ("out", f"the walk's query reads record {flt.record_id} alone")
+            )
+        if kind == "platform-ops":
+            if platform_walk:
+                return "in", ""
+            return (
+                ("out", "the platform-ops chain, which a walk under an org admin key does not serve")
+                if org_walk
+                else (
+                    "undecided",
+                    ("the pages do not show whether the walk was read under a platform key, which serves the "
+                    "platform-ops chain"),
+                )
+            )
+        if not platform_walk:
+            if not org_listing:
+                return (
+                    "undecided",
+                    ("the walk is not shown to be under a platform key, and the listing given is not one org's, so "
+                    "whether the walk serves this chain is not established"),
+                )
+            if listing_of_another_org:
+                return "undecided", "the listing given is of another org than the walk"
+            if listed is None or chain_key not in listed:
+                return (
+                    "undecided",
+                    "an anchor document of a chain the org listing does not name, which may be another org's",
+                )
+        if flt.agent_id is not None:
+            return (
+                "undecided",
+                (f"the walk's query reads entries of agent {flt.agent_id} alone, and the pages do not show whose this "
+                "chain's are"),
+            )
+        if flt.from_ is not None:
+            return (
+                "undecided",
+                (f"the walk's query reads entries written from {flt.from_}, and a checkpoint does not say when the "
+                "entries it signs were written"),
+            )
+        return "in", ""
+
+    def time_place(iat: int | float | None) -> tuple[Literal["in", "undecided"], str]:
+        """One checkpoint, by its signed iat, under a to bound."""
+        if to_ms is None:
+            return "in", ""
+        if iat is not None and (iat + _TO_BOUND_SKEW_SECONDS) * 1000 < to_ms:
+            return "in", ""
+        return (
+            "undecided",
+            (f"the walk's query reads entries written before {js_text(flt.to if flt is not None else None)}, and the "
+            f"checkpoint was signed at iat {js_text(iat)}, too close to it or after it to tell whether it signs "
+            "entries the query leaves out"),
+        )
+
+    def listed_iat(item: tuple[Mapping[str, Any], str]) -> int | float | None:
+        cose = item[0].get("coseSign1")
+        if not isinstance(cose, str):
+            return None
+        try:
+            data = base64.b64decode(cose + "=" * (-len(cose) % 4), validate=False)
+        except (binascii.Error, ValueError):
+            return None
+        claim = _decode_signed_claim(data)
+        return claim.iat if claim is not None else None
+
+    def refused(code: str) -> bool:
+        return code == "CHAIN_UNSUPPORTED_ALGORITHM"
+
+    def missing_detail(detail: str, chain_key: str) -> str:
+        return f"{detail} The walk holds no entry of chain {chain_key}, and its query serves it."
+
+    for chain_key in keys:
+        place, place_why = chain_place(chain_key)
+        rows = listed.get(chain_key, []) if listed is not None else []
+        docs = documents.get(chain_key, [])
+        if place == "out":
+            outside[chain_key] = place_why
+            verdicts.extend(
+                _not_held(
+                    chain_key,
+                    d.source,
+                    d.object_key,
+                    f"{d.source}: a checkpoint of chain {chain_key}, which the walk holds no entry of: {place_why}.",
+                )
+                for d in docs
+            )
+            continue
+        if registry is None:
+            undecided[chain_key] = "the walk holds no entry, so no key was read to verify its checkpoints under"
+            continue
+
+        def split(items: Sequence[Any], iat_of: Callable[[Any], int | float | None]) -> tuple[list[Any], list[Any], str]:
+            inside: list[Any] = []
+            unplaced: list[Any] = []
+            why = place_why
+            for it in items:
+                t = time_place(iat_of(it)) if place == "in" else ("undecided", place_why)
+                if t[0] == "in":
+                    inside.append(it)
+                else:
+                    unplaced.append(it)
+                    why = t[1]
+            return inside, unplaced, why
+
+        row_in, row_out, row_why = split(rows, listed_iat)
+        doc_in, doc_out, doc_why = split(docs, anchor_document_iat)
+        view = ListedCheckpointView(1, 0, True, judged_through_iat, read_time_given)
+        unplaced_here = False
+
+        # Listed checkpoints.
+        for part, lst in (("in", row_in), ("undecided", row_out)):
+            if not lst:
+                continue
+            judged = judge_listed_checkpoints(chain_key, lst, [], registry[0], registry[1], view)
+            if part == "in":
+                caps.extend(VerdictCap("read_time_not_given", c) for c in judged.capped)
+            elif judged.capped:
+                unplaced_here = True
+            for f in judged.findings:
+                if part == "in" and not refused(f.code):
+                    if f.code in ("CHECKPOINT_ROW_MISSING", "ANCHOR_CHAIN_CUT"):
+                        missing[chain_key] = None
+                    findings.append(ExportWalkFinding(f.code, 0, missing_detail(f.detail, chain_key)))
+                else:
+                    unplaced_here = True
+        # Anchor documents.
+        for part, lst in (("in", doc_in), ("undecided", doc_out)):
+            if not lst:
+                continue
+            cmp = compare_checkpoint_anchors(
+                lst,
+                AnchorChainView(
+                    chain_key=chain_key,
+                    entries=[],
+                    last_entry_position=None,
+                    judged_through_iat=judged_through_iat,
+                    read_time_given=read_time_given,
+                ),
+                registry[0],
+                acknowledgements,
+            )
+            # On a chain the walk cannot place, what holds the verdict is that, not the read time.
+            if part == "in":
+                caps.extend(VerdictCap("read_time_not_given", c) for c in cmp.capped)
+            for v in cmp.verdicts:
+                unplaced = v.kind == "disagree" or (
+                    v.kind == "not_comparable"
+                    and (v.reason == "no_read_time" or (v.reason == "signed_after_read" and not read_time_given))
+                )
+                if unplaced and part == "undecided":
+                    unplaced_here = True
+                    rest = re.sub(r"^[^:]*: ", "", v.detail, count=1)
+                    verdicts.append(
+                        _not_held(
+                            chain_key,
+                            v.source,
+                            v.object_key,
+                            f"{v.source}: a checkpoint of chain {chain_key}, which the walk holds no entry of, and "
+                            f"which the walk cannot place inside or outside its query ({doc_why}); were it inside, "
+                            f"{rest}",
+                            position=v.position,
+                            iat=v.iat,
+                            key_id=v.key_id,
+                            unsigned=v.unsigned_disagreements,
+                        )
+                    )
+                else:
+                    verdicts.append(walk_verdict(v, chain_key))
+            for f in cmp.findings:
+                if part == "in" and not refused(f.code):
+                    if f.code in ("CHECKPOINT_ROW_MISSING", "ANCHOR_CHAIN_CUT"):
+                        missing[chain_key] = None
+                    findings.append(ExportWalkFinding(f.code, 0, missing_detail(f.detail, chain_key)))
+                else:
+                    unplaced_here = True
+        if unplaced_here:
+            undecided[chain_key] = (
+                row_why if row_out else doc_why if doc_out else "a check of its checkpoint this host could not compute"
+            )
+    for chain_key, why in undecided.items():
+        caps.append(
+            VerdictCap(
+                "chain_set_undecided",
+                f"The walk holds no entry of chain {chain_key}, and a checkpoint signs entries of it that the walk "
+                f"cannot place inside or outside its query: {why}.",
+            )
+        )
+    state: Literal["pages_only", "held_to_listing", "undecided"] = "undecided" if undecided else "held_to_listing"
+    counted = len(keys)
+    n_missing = len(missing)
+    if state == "undecided":
+        detail = (
+            f"{len(undecided)} of the {counted} chain{'' if counted == 1 else 's'} named by a listed checkpoint or "
+            "anchor document that the walk holds no entry of could not be placed inside or outside the walk's query, "
+            "so the set of chains the walk holds is not established."
+        )
+    elif n_missing > 0:
+        detail = (
+            f"{n_missing} chain{'' if n_missing == 1 else 's'} inside the walk's query "
+            f"{'has' if n_missing == 1 else 'have'} a signed checkpoint and no entry in the walk: the walk left "
+            f"{'it' if n_missing == 1 else 'them'} out."
+        )
+    elif counted == 0:
+        detail = "Every chain named by a listed checkpoint or anchor document is one the walk holds."
+    else:
+        detail = (
+            "Every chain named by a listed checkpoint or anchor document that the walk holds no entry of is outside "
+            f"its query, or has no checkpoint signed before the read ({counted} chain{'' if counted == 1 else 's'})."
+        )
+    return _UnheldJudgement(
+        BulkWalkChainSet(
+            state,
+            detail,
+            tuple(missing),
+            tuple(undecided.items()),
+            tuple(outside.items()),
+        ),
+        findings,
+        verdicts,
+        caps,
     )
 
 

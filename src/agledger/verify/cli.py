@@ -77,6 +77,7 @@ from agledger.verify.verify_export import (
     EntryCount,
     EvidenceBindingCounts,
     ReceiptCounts,
+    VerdictCap,
     VerifyExportResult,
     audit_vault_export_kind,
     build_agent_key_registry,
@@ -130,7 +131,11 @@ class ParsedArgs:
     anchor_docs: list[str] = field(default_factory=list[str])
     """``--anchor-doc`` paths, each an anchor document file or a directory of them."""
     as_of: str | None = None
-    """``--as-of``: when a dump, or the last page of an export walk, was read, RFC 3339."""
+    """``--as-of``: when the dump, export or last page of a walk was read, RFC 3339."""
+    acknowledgements: list[str] = field(default_factory=list[str])
+    """``--acknowledgements`` paths, each a file or directory holding acknowledgements of lost history."""
+    list_anchors: bool = False
+    """``--list-anchors``: list every anchor document's line, those of other chains included."""
     checkpoints: list[str] = field(default_factory=list[str])
     """``--checkpoints`` paths, each a GET /v1/audit-vault/checkpoints page or an array of pages."""
     compliance_records: list[str] = field(default_factory=list[str])
@@ -254,8 +259,10 @@ def parse_args(argv: Sequence[str]) -> ParsedArgs:
             i += 1
         elif arg.startswith("--expected-entry-count="):
             out.expected_entry_count = entry_count(arg[len("--expected-entry-count=") :])
-        elif arg in ("--anchor-doc", "--as-of", "--compliance-record", "--checkpoints") or arg.startswith(
-            ("--anchor-doc=", "--as-of=", "--compliance-record=", "--checkpoints=")
+        elif arg == "--list-anchors":
+            out.list_anchors = True
+        elif arg in ("--anchor-doc", "--as-of", "--compliance-record", "--checkpoints", "--acknowledgements") or arg.startswith(
+            ("--anchor-doc=", "--as-of=", "--compliance-record=", "--checkpoints=", "--acknowledgements=")
         ):
             name, eq, inline = arg.partition("=")
             if eq:
@@ -271,6 +278,8 @@ def parse_args(argv: Sequence[str]) -> ParsedArgs:
                 out.as_of = value
             elif name == "--checkpoints":
                 out.checkpoints.append(value)
+            elif name == "--acknowledgements":
+                out.acknowledgements.append(value)
             else:
                 out.compliance_records.append(value)
         elif arg in ("--proof", "--leaf", "--cosign-key") or arg.startswith(("--proof=", "--leaf=", "--cosign-key=")):
@@ -318,6 +327,7 @@ Usage:
                   [--allow-after-retirement]
                   [--expected-entry-count <n>]
                   [--anchor-doc <file|dir>]... [--as-of <instant>]
+                  [--acknowledgements <file|dir>]... [--list-anchors]
                   [--checkpoints <file>]...
                   [--compliance-record <file>]...
                   [--report-format text|json]
@@ -338,14 +348,15 @@ Usage:
   - the pages of a walk of GET /v1/audit-vault/export (the bulk export) or
     GET /v1/audit-vault/schema-chain/export: one or more page files, JSON or
     NDJSON (?format=ndjson), or a directory holding them and no
-    audit_vault.ndjson. A walk is every page from the first to the one whose
-    nextCursor is null; save each page to its own file. The pages are put
-    in walk order by what they hold (entry id on the bulk export, chain
-    position on the schema chain; a page with no entry, as a held-back
-    retry can be, where its nextCursor resumes), whatever the files are
-    named.
+    audit_vault.ndjson. A walk is the pages of one query, the last with a
+    null nextCursor; save each page to its own file. The pages are put in
+    walk order whatever the files are named or the order they are given in
+    (see below).
   - the org-read log, as GET /v1/audit/org-reads and its checkpoints serve
     it (see "The org-read log" below).
+Several targets are read only as the pages of one walk. Record exports and
+dumps are verified one per run; a run given several of them, or a mix, is
+exit 2 naming every target it refuses and every one that is missing.
 
 A walk is verified chain by chain, each chain as a per-record export of its
 entries would be, with the keys every page carries merged; bytes that differ
@@ -355,14 +366,44 @@ holds from a later position (a from filter, or a walk begun past its first
 page), one in a walk that stops before its end (a last page with a
 nextCursor, a held-back page, pages missing or from another query), and
 every chain of a query with a to bound, is held in part: its entries and
-links are verified and it reads VERIFIED, NOT ANCHORED at best. The schema
+links are verified and it reads VERIFIED, NOT ANCHORED at best.
+
+Each page from Server 4.0.0 states the cursor it was requested with
+(exportMetadata.cursor: null on the first page, page N's nextCursor on page
+N+1), and pages that all state it are put in walk order by it. Pages that
+state none (a Server before 4.0.0) are put in walk order by what they hold
+(entry id on the bulk export, chain position on the schema chain; a page
+with no entry, as a held-back retry can be, after the page whose nextCursor
+it carries). The walk line says whether the walk ends at a null nextCursor
+and holds together up to it: the first page requested with no cursor, each
+later one with the nextCursor of the page before it, no page overlapping
+another, no chain starting above position 1 on a walk with no from bound.
+One that does not reads VERIFIED, NOT ANCHORED at best, whatever holds its
+chains, and each reason is listed. The cursors are unsigned: a page removed
+with every cursor rewritten to hide it shows where something signed names
+what it held: a chain that starts above position 1, a gap inside a chain,
+or a --checkpoints listing or --anchor-doc document of a chain the walk
+holds no entry of. On a bulk walk such a checkpoint is held to the walk's
+query (the chain set line): inside it and signed before the read, it fails
+CHECKPOINT_ROW_MISSING or ANCHOR_CHAIN_CUT; outside it (another org's or
+record's chain, a schema chain) it is not compared; one the walk cannot
+place either way holds it at VERIFIED, NOT ANCHORED. The schema
 chain is also held to the org id its entries sign and to the checkpoint key
 derived from it, and a whole walk to its first page's total and checkpoint.
 Each page states when the Server read it (exportMetadata.exportDate): a
 batched entry served on a page without its inclusion proof reads as waiting
 for its batch head when written within 300 seconds before that page's read
-time, and fails BATCH_UNATTESTED when written earlier. The verdict is the
-worst chain's. A walk that holds no entries is exit 2.
+time, and fails BATCH_UNATTESTED when written earlier. A schema-chain row's
+payload key that its statement does not sign and the Server does not write
+unsigned fails CHAIN_PAYLOAD_BINDING_MISMATCH; the unsigned ones are listed
+in a note. The verdict is the worst chain's. A walk that holds no entries is
+exit 2 (EMPTY_WALK).
+
+A result that would read trusted with nothing failed reads VERIFIED, NOT
+ANCHORED when something given cannot be judged without more input; the
+report lists each reason under "not anchored because" (JSON capped):
+walk_not_read_to_end, chain_set_undecided, or read_time_not_given (an
+anchor or listed checkpoint above the last entry held, with no --as-of).
 
 The org-read log (every read an org admin makes of another party's record,
 a leaf of a per-org RFC 9162 Merkle tree under signed tree heads):
@@ -511,40 +552,72 @@ Options:
                               platform-ops chain, signed after the anchor)
                               covers it. Every other document is listed as
                               not comparable with its reason and changes no
-                              verdict. An export judges only anchors signed at
-                              or before its anchorsJudgedThroughIat. An export
-                              walk judges through its latest page's read time
-                              less one second (a schema-chain walk through its
-                              checkpoint block when it applies one; --as-of
-                              for pages that state no read time), judges a
-                              chain it holds in part only at
-                              the positions it holds (chain_held_in_part),
-                              and reads acknowledgements from the platform-ops
-                              chain when it holds that chain whole. The
+                              verdict; those of other chains are counted on
+                              one line (--list-anchors lists each). Anchors
+                              are judged through --as-of less one second,
+                              else the artifact's own read time (an export's
+                              anchorsJudgedThroughIat, a walk's latest page
+                              read time), which is unsigned: an anchor above
+                              the last entry held that is set aside on it, or
+                              with no read time, reads VERIFIED, NOT ANCHORED
+                              at best until --as-of is given. A walk judges a
+                              chain it holds in part only at the positions it
+                              holds (chain_held_in_part), reads
+                              acknowledgements from the platform-ops chain
+                              when it holds that chain whole, and holds a
+                              document of a chain it holds no entry of to its
+                              query. A directory that holds no .json file is
+                              exit 2. The
                               bucket key a document was stored under is read
                               from its path, and the document must name it. A
                               plain sync copies the current version of each
                               key; fetch every object version to see a fork.
                               A path that cannot be read, or a file that is
                               not JSON, is exit 2.
-  --as-of <instant>           When a dump was read, as RFC 3339. Anchors
-                              signed after it are listed and not judged.
-                              Without it, an anchor above a chain's last
-                              entry is listed as not comparable. On an
-                              export walk, each page is read at its own
-                              exportMetadata.exportDate, and --as-of is
-                              when the last page was read, for pages that
-                              state no read time (a Server before 4.0.0
-                              serves those). A batched entry with no
+  --as-of <instant>           When you read the dump, the /audit-export, or
+                              the last page of a walk, as RFC 3339. Anchors
+                              and listed checkpoints signed after it are
+                              listed and not judged; one signed before it
+                              above a chain's last entry fails unless an
+                              acknowledgement accounts for it. It takes
+                              precedence over the read time the artifact
+                              states about itself, which is unsigned; without
+                              it, such an anchor holds the result at
+                              VERIFIED, NOT ANCHORED (read_time_not_given). A
+                              time
+                              earlier than the signed iat of an entry the
+                              artifact holds is exit 2, naming the entry. On
+                              an export walk, a page that states its own
+                              exportMetadata.exportDate dates its batched
+                              entries by it, and --as-of dates the pages
+                              that state none (a Server before 4.0.0 serves
+                              those). A batched entry with no
                               inclusion proof on such a page, written within
                               300 seconds before it, reads as waiting for its
                               batch head; with neither, every such entry
                               fails BATCH_UNATTESTED, and the report lists
                               them. A schema-chain page that states no read
                               time is dated by the pages' checkpoint blocks
-                              when --as-of is not given. Dump directories
-                              and export walks: an /audit-export carries its
-                              own read time.
+                              when --as-of is not given.
+  --acknowledgements <file|dir>
+                              Acknowledgements of lost history the artifact
+                              does not carry: a record export (its
+                              checkpointEvidence.acknowledgedRewinds, for a
+                              record the rewind covers), the pages of a bulk
+                              export walk under a platform key (the
+                              RESTORE_EPOCH entries of its platform-ops
+                              chain), or a JSON array of acknowledgedRewinds
+                              items; a directory is read for .json files.
+                              Repeatable. Each is verified from its own
+                              envelope, as an export's own are, and only its
+                              signed coveredFindings are read, and each is
+                              counted once beside those the artifact carries
+                              (a bulk page from Server 4.0.0 carries the ones
+                              naming its chains). A GET /v1/admin/vault/rewind
+                              response carries no signed entry and is exit 2.
+                              /audit-export files and export walks.
+  --list-anchors              List every anchor document's line, those of
+                              chains other than the artifact's included.
   --checkpoints <file>        A page of GET /v1/audit-vault/checkpoints, or a
                               JSON array of its pages. Repeatable. Export
                               walks only. Each signed checkpoint filed under a
@@ -554,7 +627,9 @@ Options:
                               CHECKPOINT_HASH_MISMATCH, and one signed before
                               the walk's read time above the last entry of a
                               chain the walk holds to its tip fails
-                              CHECKPOINT_ROW_MISSING. A
+                              CHECKPOINT_ROW_MISSING. One of a chain the walk
+                              holds no entry of is held to the walk's query
+                              (see the walk paragraph above). A
                               walk verifies each chain through the last
                               position it holds; a checkpoint of that position
                               holds the chain's end there, and a chain held
@@ -655,7 +730,10 @@ Exit codes:
      and none is evidence of tampering: confirm the current pin with the
      operator and run again with it), or entries rest on an Ed25519, ES256 or
      ES384 key no history seal covers, or an export walk holds a chain only
-     in part (the report lists each such chain and why)
+     in part (the report lists each such chain and why), or a result is held
+     at not anchored for a reason it lists under "not anchored because" (a
+     walk not read to its end, a chain set it cannot place, an anchor above
+     the last entry held with no --as-of)
   4  COULD NOT VERIFY: the input was read, this host refused to compute
      some of its signatures, and it would be valid if the checks this host
      refused had verified; no entry was refuted (JSON verdict
@@ -845,7 +923,9 @@ def attach_federation_key_histories(keys: list[dict[str, Any]], paths: Sequence[
 _COUNTED_ON_SOUND_ENTRIES = ", counted on the entries that passed every other check"
 
 
-def _entry_count_summary(count: EntryCount, held: int, supplied: int | None = None) -> str:
+def _entry_count_summary(
+    count: EntryCount, held: int, supplied: int | None = None, checkpoint: CheckpointEvidenceReport | None = None
+) -> str:
     """What the export's entry count was held to. A chain cut from the end
     still verifies entry by entry, so the reader is told which stated count, if
     any, stood behind the number above. Mirrors ``entryCountSummary`` in
@@ -854,16 +934,30 @@ def _entry_count_summary(count: EntryCount, held: int, supplied: int | None = No
         if held == supplied:
             return f"held to the {supplied} given with --expected-entry-count"
         return f"{held} where --expected-entry-count gives {supplied}"
+    # Only a signed checkpoint holds a count; the export's own expectedEntries is unsigned.
+    if checkpoint is not None and checkpoint.state == "verified" and checkpoint.position is not None:
+        at = checkpoint.position
+        if held < at:
+            return f"{held} where the signed checkpoint at position {at} anchors {at}"
+        return f"held to the signed checkpoint at position {at}; {held - at} newer than it"
     if count.expected_entries is not None:
         expected = count.expected_entries
         if held < expected:
-            return f"{held} where the checkpoint at position {expected} anchors {expected}"
-        return f"held to the checkpoint at position {expected}; {held - expected} newer than it"
+            return f"{held} where the export states expectedEntries {expected}, unsigned: no signed checkpoint here holds it"
+        return (
+            f"{held}; the export states expectedEntries {expected}, unsigned: no signed checkpoint here holds the count, "
+            "so a chain cut from the end with it edited would pass. Hold it to a count you took out of band with "
+            "--expected-entry-count"
+        )
     if count.stated_entries is not None:
         stated = count.stated_entries
         if held < stated:
             return f"{held} where the export states {stated}; it names no checkpoint for this record yet"
-        return f"held to the {stated} the export states; it names no checkpoint for this record yet"
+        return (
+            f"{held}, as the export states, unsigned; it names no checkpoint for this record yet, so a chain cut from "
+            "the end with the count edited would pass. Hold it to a count you took out of band with "
+            "--expected-entry-count"
+        )
     return (
         "the file's own; the export states no count and names no checkpoint, so a chain cut from the end "
         "would pass. Hold it to a count you took out of band with --expected-entry-count"
@@ -899,7 +993,9 @@ def load_anchor_documents(paths: Sequence[str]) -> list[AnchorDocumentInput] | s
     (``.../vault-anchors/<instanceId>/<chainKey>/<P>.json``, or
     ``<instanceId>/<chainKey>/<P>.json`` under a copy of the
     ``vault-anchors/`` prefix). Returns the usage-error message for a path
-    that cannot be read or a file that is not JSON. Mirrors
+    that cannot be read, a file that is not JSON, or a directory that holds
+    no ``.json`` file: a directory given and holding no document is not
+    "none given". Mirrors
     ``@agledger/verify``'s ``loadAnchorDocuments``."""
     out: list[AnchorDocumentInput] = []
     for path in paths:
@@ -911,6 +1007,12 @@ def load_anchor_documents(paths: Sequence[str]) -> list[AnchorDocumentInput] | s
                 files = [(path, anchor_object_key_of_path(path))]
         except OSError as err:
             return f"Cannot read --anchor-doc {path}: {_fs_op_message(err, path, 'stat')}"
+        if not files:
+            return (
+                f"--anchor-doc {path} is a directory that holds no .json file, so no anchor document was read. Give a "
+                "copy of the anchor bucket's vault-anchors/ prefix (aws s3 cp --recursive s3://<bucket>/vault-anchors/ "
+                "<dir>) or an anchor document file."
+            )
         for file, key in files:
             try:
                 with open(file, encoding="utf-8") as fh:
@@ -921,6 +1023,54 @@ def load_anchor_documents(paths: Sequence[str]) -> list[AnchorDocumentInput] | s
                 return f"Cannot read --anchor-doc {file}: {err}"
             out.append(AnchorDocumentInput(file, document, key))
     return out
+
+
+@dataclass
+class AcknowledgementFiles:
+    """The ``--acknowledgements`` documents, read, and the file each came from."""
+
+    documents: list[Any] = field(default_factory=list[Any])
+    files: list[str] = field(default_factory=list[str])
+
+
+def load_acknowledgements(paths: Sequence[str]) -> AcknowledgementFiles | str:
+    """Read each ``--acknowledgements`` path: a JSON file, or a directory
+    walked for ``.json`` files, each parsed whole (a record export, a bulk
+    export page, or an array of ``acknowledgedRewinds`` items). The library
+    judges what each holds; this only reads them. Returns the usage-error
+    message for a path that cannot be read, a file that is not JSON, or a
+    directory with none. Mirrors ``@agledger/verify``'s ``loadAcknowledgements``."""
+    out = AcknowledgementFiles()
+    for path in paths:
+        try:
+            files = _json_files_under(path) if os.path.isdir(path) else [path]
+            if not os.path.isdir(path):
+                os.stat(path)
+        except OSError as err:
+            return f"Cannot read --acknowledgements {path}: {_fs_op_message(err, path, 'stat')}"
+        if not files:
+            return f"--acknowledgements {path} is a directory that holds no .json file, so no acknowledgement was read."
+        for file in files:
+            try:
+                with open(file, encoding="utf-8") as fh:
+                    out.documents.append(json.load(fh))
+            except OSError as err:
+                return f"Cannot read --acknowledgements {file}: {_fs_message(err, file)}"
+            except ValueError as err:
+                return f"Cannot read --acknowledgements {file}: {err}"
+            out.files.append(file)
+    return out
+
+
+def acknowledgement_refusal(message: str, files: Sequence[str] | None) -> str | None:
+    """The library's refusal of an acknowledgements source, naming the file it
+    came from: ``<fn>: acknowledgements[i]...`` reads ``--acknowledgements
+    <file>...``. None when the message is about something else."""
+    m = re.match(r"^\w+: acknowledgements\[(\d+)\](.*)$", message, re.DOTALL)
+    if m is None or files is None:
+        return None
+    i = int(m.group(1))
+    return None if i >= len(files) else f"--acknowledgements {files[i]}{m.group(2)}"
 
 
 def load_compliance_records(paths: Sequence[str]) -> list[Mapping[str, Any]] | str:
@@ -968,21 +1118,43 @@ def _verdict_line(v: AnchorVerdict, indent: str, chain_key: str | None = None) -
         tag = f"accounted, {v.code}"
     else:
         tag = f"not comparable, {v.reason}"
-    flag = " Give --as-of to judge it." if v.kind == "not_comparable" and v.reason == "no_read_time" else ""
     unsigned = (
         " Unsigned fields that differ from the signed checkpoint (listed, not judged): "
         f"{'; '.join(v.unsigned_disagreements)}."
         if v.unsigned_disagreements
         else ""
     )
-    return f"{indent}[{tag}] {where}{v.detail}{flag}{unsigned}"
+    return f"{indent}[{tag}] {where}{_flag_wording(v.detail)}{unsigned}"
 
 
 def _counted(agree: int, disagree: int, accounted: int, not_comparable: int) -> str:
     return f"agree {agree}, disagree {disagree}, accounted {accounted}, not comparable {not_comparable}"
 
 
-def _dump_anchor_lines(anchors: DumpAnchorsReport | None) -> list[str]:
+def _elsewhere(v: AnchorVerdict) -> bool:
+    """A document of another chain, which only ``--list-anchors`` lists one by one."""
+    return v.kind == "not_comparable" and v.reason == "other_chain"
+
+
+def _anchor_verdict_lines(verdicts: Sequence[AnchorVerdict], indent: str, list_all: bool) -> list[str]:
+    """The verdict lines, with the documents of other chains counted on one
+    line unless ``list_all``. A bucket copy holds a document for every chain,
+    so one line each would bury the ones about this chain."""
+    other = [] if list_all else [v for v in verdicts if _elsewhere(v)]
+    lines = [_verdict_line(v, indent, v.chain_key) for v in verdicts if list_all or not _elsewhere(v)]
+    if other:
+        chains = len({
+            (m.group(1) if (m := re.search(r"a checkpoint of chain ([0-9a-f-]{36})", v.detail, re.IGNORECASE)) else v.source)
+            for v in other
+        })
+        lines.append(
+            f"{indent}[not comparable, other_chain] {len(other)} document(s) are checkpoints of {chains} other chain(s), "
+            "not compared with this one (--list-anchors lists each)"
+        )
+    return lines
+
+
+def _dump_anchor_lines(anchors: DumpAnchorsReport | None, list_all: bool = False) -> list[str]:
     """The anchor-bucket section of a dump's text report; empty when no ``--anchor-doc`` was given."""
     if anchors is None:
         return []
@@ -991,8 +1163,8 @@ def _dump_anchor_lines(anchors: DumpAnchorsReport | None) -> list[str]:
     if c.agree + c.disagree + c.accounted == 0:
         lines.append("  compared    : none: no document was compared with a chain, so this run holds nothing to the bucket")
     lines.append(
-        "  read time   : none given; an anchor at or below a chain's last entry is judged, one above it is listed as "
-        "not comparable (give --as-of to judge it)"
+        "  read time   : none given; an anchor at or below a chain's last entry is judged, and one above it holds the "
+        "verdict at not anchored (give --as-of, the time the dump was read, to judge it)"
         if anchors.as_of is None
         else f"  read time   : --as-of {anchors.as_of}; anchors signed after {_iat_iso(anchors.judged_through_iat)} "
         "are listed and not judged"
@@ -1009,11 +1181,11 @@ def _dump_anchor_lines(anchors: DumpAnchorsReport | None) -> list[str]:
             "acknowledgement of lost history accounts for anything here, and anchors of chains outside the dump are "
             "not compared"
         )
-    lines.extend(_verdict_line(v, "    ", v.chain_key) for v in anchors.verdicts)
+    lines.extend(_anchor_verdict_lines(anchors.verdicts, "    ", list_all))
     return lines
 
 
-def _export_evidence_lines(result: VerifyExportResult) -> list[str]:
+def _export_evidence_lines(result: VerifyExportResult, list_all: bool = False) -> list[str]:
     """The checkpoint-coverage, acknowledgement, anchor and attestation lines of an export's text report."""
     lines: list[str] = []
     cov = result.checkpoint_coverage
@@ -1032,6 +1204,13 @@ def _export_evidence_lines(result: VerifyExportResult) -> list[str]:
             "an acknowledgement's link in the platform-ops chain is established only by a dump of that chain"
         )
         lines.extend(f"    [{a.state}] {a.detail}" for a in acks.items)
+    given = result.supplied_acknowledgements
+    if given.present > 0:
+        lines.append(
+            f"  acknowledgements  : {given.verified}/{given.present} given with --acknowledgements verified from their own "
+            "envelopes; an acknowledgement's link in the platform-ops chain is established only by a dump of that chain"
+        )
+        lines.extend(f"    [{a.state}] {a.detail}" for a in given.items)
     anchors = result.anchors
     if anchors.applicability == "skipped_no_input":
         lines.append("  anchors           : none given (--anchor-doc reads documents from the anchor bucket)")
@@ -1054,7 +1233,13 @@ def _export_evidence_lines(result: VerifyExportResult) -> list[str]:
             )
             hint = "" if e.object_key is None else f"; the Server's unsigned hint names {e.object_key}"
             lines.append(f"    embedded checkpoint at pos {e.position}: {held}{hint}")
-        lines.extend(_verdict_line(v, "    ") for v in anchors.verdicts)
+        lines.extend(_anchor_verdict_lines(anchors.verdicts, "    ", list_all))
+        if anchors.counts.disagree > 0 and acks.present == 0 and given.present == 0:
+            lines.append(
+                "    lost history: no acknowledgement is in reach. A rewind the operator acknowledged is a RESTORE_EPOCH "
+                "entry on the platform-ops chain: give --acknowledgements with an /audit-export of a record the rewind "
+                "covers (its checkpointEvidence lists it) or the pages of a bulk export walk under a platform key."
+            )
     att = result.attestations
     if att.entries or att.other_records:
         held_count = sum(1 for e in att.entries if e.body == "matched")
@@ -1072,6 +1257,11 @@ def _export_evidence_lines(result: VerifyExportResult) -> list[str]:
                 f"{entry.server_content_binding}."
             )
             lines.append(f"    [{entry.body}] {entry.detail}{server}")
+        if att.other_records:
+            lines.append(
+                f"    {len(att.other_records)} compliance record(s) given with --compliance-record belong to another "
+                "record, and were not held to this one:"
+            )
         lines.extend(
             f"    [other record] compliance record {o['id']} belongs to record {o['recordId']}; not judged here"
             for o in att.other_records
@@ -1369,6 +1559,7 @@ def headline(
     unsealed_key_count: int = 0,
     pin_predates: bool = False,
     uncomputable: Uncomputable | None = None,
+    capped: Sequence[VerdictCap] = (),
 ) -> list[str]:
     """The headline and the lines saying what it means, as ``@agledger/verify``
     prints them. ``unanchored`` gets its own words so that a run which found
@@ -1421,6 +1612,16 @@ def headline(
             "  from another Server than the one pinned, and equally for one re-signed wholesale under",
             "  keys of its own. NOT a trusted verdict. Check that the pin is this Server's vault key.",
         ]
+    if capped and key_trust is not None and key_trust.status == "walked":
+        return [
+            f"[VERIFIED, NOT ANCHORED] AGLedger offline verification ({kind})",
+            *_wrapped(
+                "Nothing failed, and every signature checked here verified under a key the --trust-anchor reaches, "
+                f"but this is NOT a trusted verdict: {cap_summary(capped)} Each is listed under \"not anchored "
+                "because\" below.",
+                "  ",
+            ),
+        ]
     if unsealed_key_count > 0:
         keys = (
             "an Ed25519, ES256 or ES384 key"
@@ -1449,6 +1650,55 @@ def headline(
         "  key (the installer prints it; signing-key-digest.js derives it from any key) and",
         "  re-run with --trust-anchor sha256:<hex>.",
     ]
+
+
+def cap_summary(capped: Sequence[VerdictCap]) -> str:
+    """One sentence naming what holds a result at not anchored."""
+    by = {c.reason for c in capped}
+    parts = [
+        p
+        for p in (
+            "the walk does not end at a null nextCursor, or shows a page missing"
+            if "walk_not_read_to_end" in by
+            else None,
+            "a checkpoint names a chain the walk holds no entry of, and the walk cannot place it inside or outside "
+            "its query"
+            if "chain_set_undecided" in by
+            else None,
+            "an anchor or listed checkpoint signs a position above the last entry held, and only the time you read "
+            "the artifact (--as-of) tells entries written since from a cut"
+            if "read_time_not_given" in by
+            else None,
+        )
+        if p is not None
+    ]
+    return f"{'; and '.join(parts)}."
+
+
+def _hanging(text: str, indent: str, width: int = 96) -> list[str]:
+    """A list item wrapped with a hanging indent: continuation lines sit under its text."""
+    first, *rest = _wrapped(text, indent, width) or [""]
+    if not rest:
+        return [first]
+    return [first, *_wrapped(" ".join(line.strip() for line in rest), f"{indent}  ", width)]
+
+
+def cap_lines(capped: Sequence[VerdictCap], indent: str = "  ") -> list[str]:
+    """The "not anchored because" lines of a report: each cap's sentence.
+    Callers pass none unless the verdict is unanchored."""
+    if not capped:
+        return []
+    shown = capped[:20]
+    out = [
+        (
+            f"{indent}not anchored because: "
+            f"{'1 reason holds' if len(capped) == 1 else f'{len(capped)} reasons hold'} this result at VERIFIED, NOT ANCHORED"
+        ),
+        *(line for c in shown for line in _hanging(f"- [{c.reason}] {_flag_wording(c.detail)}", f"{indent}  ")),
+    ]
+    if len(capped) > len(shown):
+        out.append(f"{indent}  ... and {len(capped) - len(shown)} more not shown (--report-format json lists every one)")
+    return out
 
 
 _TAMPER_ADVICE = (
@@ -1543,7 +1793,7 @@ def _dump_broken_at_line(broken: Failure, mark: str | None) -> str:
 
 
 def _format_dump_text(
-    report: VerifyReport, keys_given: bool = False, federation_keys_given: bool = False
+    report: VerifyReport, keys_given: bool = False, federation_keys_given: bool = False, list_anchors: bool = False
 ) -> str:
     lines: list[str] = [
         *headline(
@@ -1554,7 +1804,9 @@ def _format_dump_text(
             len(report.vault.unsealed_keys),
             report.pin_predates_successors,
             report.uncomputable,
+            report.capped,
         ),
+        *cap_lines(report.capped if report.verdict == "unanchored" else []),
     ]
     stale = report.pin_predates_successors
     mark = _consequence_mark(report.verdict, stale, report.uncomputable)
@@ -1620,7 +1872,7 @@ def _format_dump_text(
             f"    [{a.code}] {_chain_name(a)} checkpoint pos {a.position} key {a.key_id}: {a.detail}"
             for a in report.vault.accounted_checkpoints
         )
-    lines.extend(_dump_anchor_lines(report.vault.anchors))
+    lines.extend(_dump_anchor_lines(report.vault.anchors, list_anchors))
     lines.append("")
     lines.append("org_admin_reads chain")
     lines.append(f"  orgs             : {report.org_admin_reads.org_count}")
@@ -1703,6 +1955,8 @@ def _export_to_json(result: VerifyExportResult) -> dict[str, Any]:
         "checkpointCoverage": result.checkpoint_coverage.to_json(),
         "acknowledgedRewinds": result.acknowledged_rewinds.to_json(),
         "anchors": result.anchors.to_json(),
+        "suppliedAcknowledgements": result.supplied_acknowledgements.to_json(),
+        "capped": [c.to_json() for c in result.capped],
         "attestations": result.attestations.to_json(),
         "uncomputable": result.uncomputable.to_json(),
     }
@@ -1735,6 +1989,7 @@ def _format_export_text(
     keys_given: bool = False,
     federation_keys_given: bool = False,
     expected_entry_count: int | None = None,
+    list_anchors: bool = False,
 ) -> str:
     lines: list[str] = [
         *headline(
@@ -1745,6 +2000,7 @@ def _format_export_text(
             len(result.history_seal.unsealed_keys),
             result.pin_predates_successors,
             result.uncomputable,
+            result.capped,
         ),
         "",
     ]
@@ -1752,10 +2008,14 @@ def _format_export_text(
     lines.append(
         f"  entries           : {result.verified_entries}/{result.total_entries} verified"
     )
-    lines.append(f"  entry count       : {_entry_count_summary(result.entry_count, result.total_entries, expected_entry_count)}")
+    lines.append(
+        "  entry count       : "
+        f"{_entry_count_summary(result.entry_count, result.total_entries, expected_entry_count, result.checkpoint_evidence)}"
+    )
     lines.append(f"  checkpoint        : {_checkpoint_summary(result.checkpoint_evidence)}")
     lines.append(f"  receipts          : {_receipts_summary(result.receipts)}")
-    lines.extend(_export_evidence_lines(result))
+    lines.extend(_export_evidence_lines(result, list_anchors))
+    lines.extend(cap_lines(result.capped if result.verdict == "unanchored" else []))
     cov = result.signature_coverage
     lines.append(
         f"  signature coverage: signed={cov.signed} unsigned={cov.unsigned} "
@@ -1891,6 +2151,11 @@ _OPTION_FLAGS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
         (r"\bexpected_entry_count\b", "--expected-entry-count"),
         (r"\banchorDocuments\b", "--anchor-doc"),
         (r"\banchor_documents\b", "--anchor-doc"),
+        (r"\bas exportDate\b", "with --as-of"),
+        (r"(?<![.\w])exportDate\b", "--as-of"),
+        (r"\bas export_date\b", "with --as-of"),
+        (r"(?<![.\w])export_date\b", "--as-of"),
+        (r"\(acknowledgements\)", "(--acknowledgements)"),
         (r"\bcomplianceRecords\b", "--compliance-record"),
         (r"\bcompliance_records\b", "--compliance-record"),
     )
@@ -1945,6 +2210,20 @@ def _export_result_with_flags(result: VerifyExportResult) -> VerifyExportResult:
             for e in result.entries
         ],
         key_trust=_key_trust_with_flags(result.key_trust),
+        capped=[dataclasses.replace(c, detail=_flag_wording(c.detail)) for c in result.capped],
+        anchors=dataclasses.replace(
+            result.anchors,
+            verdicts=[dataclasses.replace(v, detail=_flag_wording(v.detail)) for v in result.anchors.verdicts],
+            findings=[dataclasses.replace(f, detail=_flag_wording(f.detail)) for f in result.anchors.findings],
+        ),
+        acknowledged_rewinds=dataclasses.replace(
+            result.acknowledged_rewinds,
+            items=[dataclasses.replace(a, detail=_flag_wording(a.detail)) for a in result.acknowledged_rewinds.items],
+        ),
+        supplied_acknowledgements=dataclasses.replace(
+            result.supplied_acknowledgements,
+            items=[dataclasses.replace(a, detail=_flag_wording(a.detail)) for a in result.supplied_acknowledgements.items],
+        ),
     )
 
 
@@ -1954,8 +2233,16 @@ def _dump_report_with_flags(report: VerifyReport) -> VerifyReport:
     return dataclasses.replace(
         report,
         key_trust=_key_trust_with_flags(report.key_trust),
+        capped=[dataclasses.replace(c, detail=_flag_wording(c.detail)) for c in report.capped],
         vault=dataclasses.replace(
             report.vault,
+            anchors=None
+            if report.vault.anchors is None
+            else dataclasses.replace(
+                report.vault.anchors,
+                verdicts=[dataclasses.replace(v, detail=_flag_wording(v.detail)) for v in report.vault.anchors.verdicts],
+                capped=[_flag_wording(c) for c in report.vault.anchors.capped],
+            ),
             failures=[
                 dataclasses.replace(f, message=_flag_wording(f.message))
                 for f in report.vault.failures
@@ -1986,12 +2273,14 @@ def _dump_report_with_flags(report: VerifyReport) -> VerifyReport:
     )
 
 
-def _cannot_verify(message: str, report_format: str) -> int:
+def _cannot_verify(message: str, report_format: str, code: Literal["EMPTY_WALK"] | None = None) -> int:
     """Report "no verdict was reached" in the format the caller asked for:
     under ``--report-format json`` it is still JSON, so a machine consumer can
-    tell an unreadable target from a broken chain."""
+    tell an unreadable target from a broken chain. ``code`` names the reason
+    where it has one: ``EMPTY_WALK`` for an export walk that holds no entries."""
     if report_format == "json":
-        print(json.dumps({"ok": False, "error": {"kind": "input", "message": message}}, indent=2))
+        error: dict[str, Any] = {"kind": "input", **({"code": code} if code is not None else {}), "message": message}
+        print(json.dumps({"ok": False, "error": error}, indent=2))
     else:
         print(message, file=sys.stderr)
     return _EXIT_USAGE
@@ -2088,6 +2377,13 @@ def run_cli(argv: Sequence[str]) -> int:
             return _cannot_verify(loaded_docs, report_format)
         anchor_documents = loaded_docs
 
+    acknowledgements: AcknowledgementFiles | None = None
+    if args.acknowledgements:
+        loaded_acks = load_acknowledgements(args.acknowledgements)
+        if isinstance(loaded_acks, str):
+            return _cannot_verify(loaded_acks, report_format)
+        acknowledgements = loaded_acks
+
     # The org-read log: a tree head, an inclusion proof against one, or pages
     # of its two listings.
     from agledger.verify._read_log_cli import (
@@ -2117,7 +2413,7 @@ def run_cli(argv: Sequence[str]) -> int:
         return verify_walk_cli(
             walk,
             args,
-            WalkInputs(trust_anchors, distrusted_keys, agent_keys, federation_keys, anchor_documents),
+            WalkInputs(trust_anchors, distrusted_keys, agent_keys, federation_keys, anchor_documents, acknowledgements),
         )
     if args.checkpoints:
         return _cannot_verify(
@@ -2144,6 +2440,12 @@ def run_cli(argv: Sequence[str]) -> int:
         as_of_error = None if args.as_of is None else check_as_of(args.as_of)
         if as_of_error is not None:
             return _cannot_verify(as_of_error, report_format)
+        if args.acknowledgements:
+            return _cannot_verify(
+                "--acknowledgements applies to /audit-export files and export walks; a dump holds the platform-ops "
+                "chain whose RESTORE_EPOCH entries are the acknowledgements, verified with their links.",
+                report_format,
+            )
         # A dump carries its own key registry, so a supplied key set has
         # nothing to override and a silent no-op would read as an audit that
         # honoured the policy.
@@ -2177,15 +2479,12 @@ def run_cli(argv: Sequence[str]) -> int:
         if report_format == "json":
             print(json.dumps(report.to_json(), indent=2))
         else:
-            print(_format_dump_text(report, agent_keys is not None, federation_keys is not None))
+            print(_format_dump_text(report, agent_keys is not None, federation_keys is not None, args.list_anchors))
         return _exit_code_for(report.verdict, bool(trust_anchors))
 
-    if args.as_of is not None:
-        return _cannot_verify(
-            "--as-of applies to dump directories and export walks; an /audit-export carries its own read time "
-            "(checkpointEvidence.anchorsJudgedThroughIat).",
-            report_format,
-        )
+    export_as_of_error = None if args.as_of is None else check_as_of(args.as_of)
+    if export_as_of_error is not None:
+        return _cannot_verify(export_as_of_error, report_format)
     compliance_records: list[Mapping[str, Any]] | None = None
     if args.compliance_records:
         loaded_records = load_compliance_records(args.compliance_records)
@@ -2245,12 +2544,21 @@ def run_cli(argv: Sequence[str]) -> int:
             expected_entry_count=args.expected_entry_count,
             anchor_documents=anchor_documents,
             compliance_records=compliance_records,
+            export_date=args.as_of,
+            acknowledgements=None if acknowledgements is None else acknowledgements.documents,
         )
     except TypeError as err:
         message = _federation_flag_message(str(err))
         if message != str(err):
             return _cannot_verify(message, report_format)
-        return _cannot_verify(f"{err}\n{_KEYS_SHAPE}", report_format)
+        if public_keys is not None and str(err).startswith("verify_export: public_keys"):
+            return _cannot_verify(f"{err}\n{_KEYS_SHAPE}", report_format)
+        refusal = acknowledgement_refusal(str(err), None if acknowledgements is None else acknowledgements.files)
+        if refusal is not None:
+            return _cannot_verify(refusal, report_format)
+        return _cannot_verify(
+            f"{target}: {re.sub(r'^verify_export: ', '', _flag_wording(_flag_message(str(err))))}", report_format
+        )
     verdict = result.verdict
     # verify_export's result, with its advice naming the flags.
     result = _export_result_with_flags(result)
@@ -2258,7 +2566,9 @@ def run_cli(argv: Sequence[str]) -> int:
         print(json.dumps(_export_to_json(result), indent=2))
     else:
         print(
-            _format_export_text(result, agent_keys is not None, federation_keys is not None, args.expected_entry_count)
+            _format_export_text(
+                result, agent_keys is not None, federation_keys is not None, args.expected_entry_count, args.list_anchors
+            )
         )
     return _exit_code_for(verdict, bool(trust_anchors))
 

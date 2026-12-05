@@ -72,6 +72,8 @@ def _project(r: VerifyExportResult) -> dict[str, Any]:
         "checkpointCoverage": r.checkpoint_coverage.to_json(),
         "acknowledgedRewinds": r.acknowledged_rewinds.to_json(),
         "anchors": r.anchors.to_json(),
+        "suppliedAcknowledgements": r.supplied_acknowledgements.to_json(),
+        "capped": [c.to_json() for c in r.capped],
         "attestations": r.attestations.to_json(),
         "keyTrust": trust,
     }
@@ -192,9 +194,21 @@ def test_verify_export_gives_verify_core_s_result_on_anchors_acknowledgements_co
     from .anchor_parity_inputs import rebuild
 
     c = _ANCHOR_INPUTS["cases"][case_id]
-    result = verify_export(
-        rebuild(_ANCHOR_INPUTS["exports"], c["export"]),
-        anchor_documents=c["anchorDocuments"],
-        compliance_records=c["complianceRecords"],
-    )
-    assert _project(result) == _RECORDED["anchored"][case_id]["result"]
+    options = c["options"]
+    recorded = _RECORDED["anchored"][case_id]
+
+    def run() -> Any:
+        return verify_export(
+            rebuild(_ANCHOR_INPUTS["exports"], c["export"]),
+            anchor_documents=c["anchorDocuments"],
+            compliance_records=c["complianceRecords"],
+            export_date=options.get("exportDate"),
+            acknowledgements=options.get("acknowledgements"),
+        )
+
+    if "refused" in recorded:
+        with pytest.raises(TypeError) as refused:
+            run()
+        assert str(refused.value).replace("verify_export", "verifyAuditExport").replace("export_date", "exportDate") == recorded["refused"]
+        return
+    assert _project(run()) == recorded["result"]

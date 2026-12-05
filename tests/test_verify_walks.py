@@ -77,6 +77,12 @@ def walk() -> list[dict[str, Any]]:
     return live_pages("bulk-json")
 
 
+NO_CURSOR_NOTE = (
+    "No page states the cursor it was requested with (exportMetadata.cursor, from Server 4.0.0), so a page missing "
+    "between two given pages is seen only where a chain shows it."
+)
+
+
 def schema_walk() -> list[dict[str, Any]]:
     return live_pages("schema-json")
 
@@ -92,7 +98,9 @@ def test_a_whole_walk_reads_trusted_under_the_vault_key_s_pin_every_chain_whole(
     r = verify_bulk_export(walk(), **PINNED)
     assert r.kind == "bulk"
     assert (r.verdict, r.valid, r.empty) == ("trusted", True, False)
-    assert r.walk.to_json() == {"pages": 8, "entries": 69, "complete": True, "incomplete": [], "notes": []}
+    assert r.walk.to_json() == {
+        "pages": 8, "entries": 69, "endsAtNullCursor": True, "incomplete": [], "notes": [NO_CURSOR_NOTE], "order": list(range(8)),
+    }
     assert (r.total_entries, r.verified_entries, len(r.chains)) == (69, 69, 26)
     assert all(c.extent == "whole" and c.result.verdict == "trusted" and c.chain == "record" for c in r.chains)
     assert r.findings == []
@@ -126,7 +134,7 @@ def test_the_ndjson_pages_read_the_same_separately_or_as_one_text() -> None:
     for walk_input in (nd, "\n".join(nd)):
         r = verify_bulk_export(walk_input, **PINNED)
         assert r.verdict == "trusted"
-        assert (r.walk.pages, r.walk.entries, r.walk.complete) == (2, 69, True)
+        assert (r.walk.pages, r.walk.entries, r.walk.ends_at_null_cursor) == (2, 69, True)
         assert [(c.chain_key, c.extent, c.result.verdict) for c in r.chains] == [
             (c.chain_key, c.extent, c.result.verdict) for c in whole.chains
         ]
@@ -134,7 +142,7 @@ def test_the_ndjson_pages_read_the_same_separately_or_as_one_text() -> None:
 
 def test_a_single_page_is_a_walk_of_one() -> None:
     r = verify_bulk_export(walk()[-1], **PINNED)
-    assert (r.walk.pages, r.walk.complete) == (1, True)
+    assert (r.walk.pages, r.walk.ends_at_null_cursor) == (1, True)
 
 
 # --- verify_bulk_export: chains the walk holds part of ---
@@ -142,7 +150,7 @@ def test_a_single_page_is_a_walk_of_one() -> None:
 
 def test_a_walk_that_stops_on_a_page_with_a_next_cursor_holds_every_chain_as_a_slice() -> None:
     r = verify_bulk_export(walk()[:1], **PINNED)
-    assert r.walk.complete is False
+    assert r.walk.ends_at_null_cursor is False
     assert r.walk.incomplete == [
         "The last page has a nextCursor: more entries follow it. Request the pages that follow and verify the whole walk."
     ]
@@ -151,7 +159,8 @@ def test_a_walk_that_stops_on_a_page_with_a_next_cursor_holds_every_chain_as_a_s
     c = chain_of(r, FIRST)
     assert (c.extent, c.first_position, c.last_position, c.result.verdict) == ("slice", 1, 7, "unanchored")
     assert c.slice_reason == (
-        "The walk is not established as complete (see walk.incomplete), so the chain's tip is not established."
+        "The walk does not end at a null nextCursor, or shows a page missing (see walk.incomplete), so the chain's tip "
+        "is not established."
     )
 
 
@@ -165,7 +174,7 @@ def test_a_held_back_last_page_is_incomplete_and_names_the_wait() -> None:
         nextCursor=bulk_cursor(last["data"][-1]["id"], {"_org": ORG, "agentId": "01a23f96-542a-7f2e-b7cc-dbb31732ca15"}),
     )
     r = verify_bulk_export(pages, **PINNED)
-    assert r.walk.complete is False
+    assert r.walk.ends_at_null_cursor is False
     assert r.walk.incomplete[0].startswith("The last page was held back: ")
     assert " after 2 seconds" in r.walk.incomplete[0]
     assert r.verdict == "unanchored"
@@ -181,7 +190,7 @@ def test_a_page_that_states_has_more_with_no_cursor_is_incomplete() -> None:
 
 def test_a_from_filtered_walk_holds_the_chain_that_starts_above_position_1_as_a_slice() -> None:
     r = verify_bulk_export(live_pages("bulk-from"), **PINNED)
-    assert r.walk.complete is True
+    assert r.walk.ends_at_null_cursor is True
     slices = [c for c in r.chains if c.extent == "slice"]
     assert [(c.chain_key, c.first_position, c.last_position) for c in slices] == [(SPLIT, 2, 5)]
     assert slices[0].slice_reason == (
@@ -212,7 +221,7 @@ def test_a_slice_whose_first_entry_names_no_entry_before_it_fails_chain_link_bro
 
 def test_a_to_filtered_walk_holds_slices_the_cursors_carry_the_bound() -> None:
     r = verify_bulk_export(live_pages("bulk-to"), **PINNED)
-    assert r.walk.complete is True
+    assert r.walk.ends_at_null_cursor is True
     assert all(c.extent == "slice" for c in r.chains)
     assert r.chains[0].slice_reason == (
         "The query reads entries written up to 2026-12-04T06:09:29.200Z (its to filter), so the chain's tip is not "
@@ -236,7 +245,7 @@ def test_the_query_a_walk_was_served_under_comes_from_the_pages_query_hash() -> 
 def test_a_page_with_no_cursor_whose_query_hash_names_no_unbounded_filter_holds_slices() -> None:
     # The last page of the to-filtered walk, on its own: it was served under a to bound and carries no cursor.
     r = verify_bulk_export(live_pages("bulk-to")[-1:], **PINNED)
-    assert r.walk.complete is True
+    assert r.walk.ends_at_null_cursor is True
     assert (r.query.established, r.query.source, r.query.filter) == (False, None, None)
     assert all(c.extent == "slice" and "do not establish the query" in (c.slice_reason or "") for c in r.chains)
     assert r.verdict == "unanchored"
@@ -269,13 +278,12 @@ def test_a_missing_position_inside_a_chain_fails_chain_position_gap() -> None:
     assert r.broken_at is not None and (r.broken_at.chain_key, r.broken_at.code) == (FIRST, "CHAIN_POSITION_GAP")
 
 
-def test_pages_out_of_order_are_not_one_walk() -> None:
+def test_pages_given_out_of_order_are_read_in_walk_order() -> None:
     pages = walk()
     pages[2], pages[3] = pages[3], pages[2]
     r = verify_bulk_export(pages, **PINNED)
-    assert r.walk.complete is False
-    assert any("not in the order the Server serves them" in s for s in r.walk.incomplete)
-    assert r.verdict != "trusted"
+    assert (r.walk.ends_at_null_cursor, r.walk.incomplete, r.walk.order) == (True, [], [0, 1, 3, 2, 4, 5, 6, 7])
+    assert r.verdict == "trusted"
 
 
 def test_a_page_given_twice_is_an_overlap_not_a_conflict() -> None:
@@ -287,7 +295,7 @@ def test_a_page_given_twice_is_an_overlap_not_a_conflict() -> None:
 
 def test_pages_of_two_different_queries_are_not_one_walk() -> None:
     r = verify_bulk_export([walk()[0], live_pages("bulk-to")[0]], **PINNED)
-    assert r.walk.complete is False
+    assert r.walk.ends_at_null_cursor is False
 
 
 # --- verify_bulk_export: tampering ---
@@ -450,7 +458,7 @@ def test_each_page_s_own_read_time_judges_the_entries_on_it_with_no_option_given
         int(datetime.fromisoformat("2026-12-04T17:26:00Z").timestamp()) - 1,
         "pages",
     )
-    assert r.walk.notes == []
+    assert r.walk.notes == [NO_CURSOR_NOTE]
 
 
 def test_a_page_read_past_the_grace_fails_its_proofless_entries_whatever_the_option_says() -> None:
@@ -533,7 +541,9 @@ def test_the_schema_checkpoint_key_is_the_one_the_server_files_the_chain_under()
 def test_a_whole_schema_walk_reads_trusted_held_to_the_first_page_s_count_and_checkpoint() -> None:
     r = verify_schema_chain_export(schema_walk(), **PINNED)
     assert (r.kind, r.verdict, r.valid) == ("schema-chain", "trusted", True)
-    assert r.walk.to_json() == {"pages": 3, "entries": 8, "complete": True, "incomplete": [], "notes": []}
+    assert r.walk.to_json() == {
+        "pages": 3, "entries": 8, "endsAtNullCursor": True, "incomplete": [], "notes": [NO_CURSOR_NOTE], "order": [0, 1, 2],
+    }
     assert (r.org_id, r.org_id_source, r.checkpoint_key, r.total_entries, r.verified_entries) == (ORG, "signed", KEY, 8, 8)
     [chain] = r.chains
     assert (chain.chain_key, chain.chain, chain.extent, chain.first_position, chain.last_position) == (KEY, "schema", "whole", 1, 8)
@@ -548,7 +558,7 @@ def test_a_schema_walk_reads_unanchored_with_no_pin_and_the_same_from_its_ndjson
     assert verify_schema_chain_export(schema_walk()).verdict == "unanchored"
     r = verify_schema_chain_export(live_pages("schema-ndjson"), **PINNED)
     assert r.verdict == "trusted"
-    assert (r.walk.pages, r.walk.entries, r.walk.complete) == (1, 8, True)
+    assert (r.walk.pages, r.walk.entries, r.walk.ends_at_null_cursor) == (1, 8, True)
 
 
 def test_the_read_time_the_caller_gives_is_taken_over_the_pages_own() -> None:
@@ -564,9 +574,9 @@ def test_the_schema_chain_is_held_to_expected_entry_count() -> None:
 
 def test_a_schema_walk_that_starts_above_position_1_is_a_slice_held_to_the_checkpoint_inside_it() -> None:
     r = verify_schema_chain_export(schema_walk()[1:], expected_entry_count=8, **PINNED)
-    assert r.walk.complete is False
+    assert r.walk.ends_at_null_cursor is False
     assert r.walk.incomplete == ["The walk starts at position 4, not at the chain's first entry: the pages before it are not here."]
-    assert r.walk.notes == ["expectedEntryCount was not applied: the walk holds a slice of the chain, not the whole chain."]
+    assert r.walk.notes == [NO_CURSOR_NOTE, "expectedEntryCount was not applied: the walk holds a slice of the chain, not the whole chain."]
     c = r.chains[0]
     assert (c.extent, c.first_position, c.last_position) == ("slice", 4, 8)
     assert c.slice_reason == "The walk holds positions 4 to 8; positions 1 to 3 are not in it."
@@ -580,6 +590,7 @@ def test_a_schema_walk_that_stops_on_a_page_with_a_next_cursor_is_a_slice() -> N
         "The last page has a nextCursor: more entries follow it. Request the pages that follow and verify the whole walk."
     ]
     assert r.walk.notes == [
+        NO_CURSOR_NOTE,
         ("chainMetadata.checkpointEvidence was not applied: the walk holds a slice of the chain that does not reach "
         "both the checkpoint's position and the tip the block was read at.")
     ]
@@ -597,7 +608,7 @@ def ended_at_six() -> list[dict[str, Any]]:
 
 def test_a_schema_walk_that_ends_short_of_the_count_its_first_page_states_fails() -> None:
     r = verify_schema_chain_export(ended_at_six(), **PINNED)
-    assert (r.walk.complete, r.verdict) == (True, "failed")
+    assert (r.walk.ends_at_null_cursor, r.verdict) == (True, "failed")
     assert r.broken_at is not None
     assert (r.broken_at.chain_key, r.broken_at.position, r.broken_at.code) == (KEY, 7, "CHAIN_POSITION_GAP")
 
@@ -624,7 +635,7 @@ def test_a_schema_cursor_that_resumes_elsewhere_is_not_one_walk() -> None:
     pages = schema_walk()
     pages.insert(1, copy.deepcopy(pages[0]))
     r = verify_schema_chain_export(pages, **PINNED)
-    assert r.walk.complete is False
+    assert r.walk.ends_at_null_cursor is False
     assert any("the pages overlap" in s for s in r.walk.incomplete)
 
 
@@ -964,10 +975,14 @@ def test_a_listed_checkpoint_whose_signature_does_not_verify_fails() -> None:
     assert r.chains[0].held_to.by == "page_content"
 
 
-def test_checkpoints_of_chains_the_walk_does_not_hold_are_noted_and_a_malformed_option_refused() -> None:
-    r = verify_bulk_export([page(record_rows())], checkpoints=listed(listed_row(spec(chain_key="7b0c1d9e-1111-4222-8333-944455556666"))))
-    assert r.valid is True
-    assert "1 listed checkpoint is filed under chains the walk holds no entry of" in " ".join(r.walk.notes)
+def test_checkpoints_of_chains_the_walk_does_not_hold_are_held_to_its_query_and_a_malformed_option_refused() -> None:
+    other = "7b0c1d9e-1111-4222-8333-944455556666"
+    r = verify_bulk_export([page(record_rows())], checkpoints=listed(listed_row(spec(chain_key=other))))
+    assert (r.valid, r.verdict) == (True, "unanchored")
+    assert r.chain_set.state == "held_to_listing"
+    # With no read time, a checkpoint above anything the walk holds of its chain cannot be told from a cut.
+    assert [c.reason for c in r.capped] == ["read_time_not_given"]
+    assert other in r.capped[0].detail
     with pytest.raises(TypeError, match="checkpoints must be a list"):
         verify_bulk_export([page(record_rows())], checkpoints={})  # pyright: ignore[reportArgumentType]
     with pytest.raises(TypeError, match=r"checkpoints\[0\] is not"):
@@ -986,18 +1001,29 @@ def test_the_live_checkpoints_hold_nine_chain_ends_and_an_edited_one_fails() -> 
 def test_a_schema_walk_judges_by_its_checkpoint_block_and_reads_another_chain_s_document_as_not_held() -> None:
     pages = schema_walk()
     block = pages[0]["chainMetadata"]["checkpointEvidence"]
-    r = verify_schema_chain_export(pages, anchor_documents=[doc(spec())], export_date="2026-12-04T18:00:00Z")
+    r = verify_schema_chain_export(pages, anchor_documents=[doc(spec())])
     assert (r.anchors.judged_through_iat, r.anchors.judged_through_source) == (block["anchorsJudgedThroughIat"], "checkpointEvidence")
     assert r.anchors.acknowledgements.source == "checkpoint-evidence"
     assert (r.anchors.verdicts[0].chain_key, r.anchors.verdicts[0].reason) == (RECORD, "chain_not_held")
     assert (r.chains[0].held_to.by, r.chains[0].held_to.position) == ("page_content", 8)
 
 
+def test_the_read_time_the_caller_gives_beats_the_schema_checkpoint_block() -> None:
+    r = verify_schema_chain_export(schema_walk(), anchor_documents=[doc(spec())], export_date="2026-12-04T18:00:00Z")
+    assert (r.anchors.judged_through_iat, r.anchors.judged_through_source) == (
+        int(datetime.fromisoformat("2026-12-04T18:00:00Z").timestamp()) - 1,
+        "exportDate",
+    )
+
+
 def test_a_schema_slice_that_does_not_apply_the_block_is_judged_by_the_walk_s_read_time() -> None:
     # The first page alone holds positions 1 to 3, short of the checkpoint the block embeds at 6.
-    r = verify_schema_chain_export(schema_walk()[:1], anchor_documents=[doc(spec())], export_date=READ_AT)
+    r = verify_schema_chain_export(schema_walk()[:1], anchor_documents=[doc(spec())], export_date="2026-12-04T18:00:00Z")
     assert r.chains[0].extent == "slice"
-    assert (r.anchors.judged_through_iat, r.anchors.judged_through_source) == (JUDGED_THROUGH, "exportDate")
+    assert (r.anchors.judged_through_iat, r.anchors.judged_through_source) == (
+        int(datetime.fromisoformat("2026-12-04T18:00:00Z").timestamp()) - 1,
+        "exportDate",
+    )
     assert r.anchors.acknowledgements.source == "none"
 
 

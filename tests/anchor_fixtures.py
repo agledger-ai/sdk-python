@@ -142,7 +142,7 @@ def restore_epoch_envelope(
 ) -> tuple[str, dict[str, Any]]:
     """A RESTORE_EPOCH entry envelope on the platform-ops chain acknowledging
     ``spec.covered_findings``, signed by ``key``: (coseSign1, payload)."""
-    by = acknowledged_by or str(uuid.uuid4())
+    by = acknowledged_by or str(uuid.uuid5(uuid.NAMESPACE_URL, f"acknowledged-by {spec.position} {spec.iat}"))
     header, statement = _decoded(PLATFORM_ROW)
     header[4] = bytes.fromhex(key.kid)
     cwt = header[15]
@@ -158,7 +158,7 @@ def acknowledged_rewind(key: TestKey, spec: EpochSpec, chain_key: str) -> dict[s
     """One ``checkpointEvidence.acknowledgedRewinds`` item for ``chain_key``, as the export lists it."""
     cose, _payload = restore_epoch_envelope(key, spec)
     return {
-        "entryId": str(uuid.uuid4()),
+        "entryId": str(uuid.uuid5(uuid.NAMESPACE_URL, f"acknowledgement {spec.position} {spec.iat} {chain_key}")),
         "chainPosition": spec.position,
         "createdAt": iso(spec.iat + 0.12),
         "signingKeyId": key.kid,

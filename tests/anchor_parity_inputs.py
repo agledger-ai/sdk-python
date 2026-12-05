@@ -28,6 +28,7 @@ from .anchor_fixtures import (
     epoch,
     export_under,
     flip_last_byte,
+    iso,
     object_key_of,
 )
 from .key_statement_helpers import TestKey
@@ -65,8 +66,8 @@ def build() -> dict[str, Any]:
     exports: dict[str, Any] = {"base": base}
     cases: dict[str, Any] = {}
 
-    def case(name: str, export: str, docs: list[dict[str, Any]] | None = None, records: Any = None) -> None:
-        cases[name] = {"export": export, "anchorDocuments": docs, "complianceRecords": records}
+    def case(name: str, export: str, docs: list[dict[str, Any]] | None = None, records: Any = None, **options: Any) -> None:
+        cases[name] = {"export": export, "anchorDocuments": docs, "complianceRecords": records, "options": options}
 
     # Anchors compared with the chain.
     case("no documents", "base")
@@ -116,6 +117,25 @@ def build() -> dict[str, Any]:
     case("ack for another chain", acked("ack other chain", 3, 5, cut.iat + 1, "9a10f4f9-0b6b-4b7e-9b8a-6c7b0bd44f7b"), [doc(cut)])
     case("ack accounts for a rewrite", acked("ack 1-2", 1, 2, cut.iat + 1), [doc(spec(tip=_hex("b")))])
     case("ack accounts for a fork", acked("ack 1-2 late", 1, 2, JUDGED_THROUGH - 10), [doc(spec(), key, "a.json"), doc(spec(tip=_hex("c"), iat=JUDGED_THROUGH - 20), key, "b.json")])
+
+    # The caller's read time and acknowledgements given beside the export.
+    given = acknowledged_rewind(key, EpochSpec(7, cut.iat + 1, [{"recordId": record, "lo": 3, "hi": 5, "finding": "rewound"}]), record)
+    given["entryId"] = str(uuid.uuid5(uuid.NAMESPACE_URL, "ack given"))
+    later = iso(JUDGED_THROUGH + 600)
+    case("cut, read time given", "base", [doc(cut)], exportDate=later)
+    case("cut signed after the given read time", "base", [doc(spec(position=5, tip=_hex("a"), iat=JUDGED_THROUGH + 300))], exportDate=iso(JUDGED_THROUGH + 1))
+    case("cut, acknowledgement given as items", "base", [doc(cut)], acknowledgements=[[given]])
+    case("cut, acknowledgement given as an export", "base", [doc(cut)], acknowledgements=[{"exportMetadata": {"checkpointEvidence": {"acknowledgedRewinds": [given]}}, "entries": []}])
+    case("cut, acknowledgement given and carried", acked("ack carried", 3, 5, cut.iat + 1), [doc(cut)], acknowledgements=[[given]])
+    case("cut, given acknowledgement for another chain", "base", [doc(cut)], acknowledgements=[[acknowledged_rewind(key, EpochSpec(8, cut.iat + 1, [{"recordId": "9a10f4f9-0b6b-4b7e-9b8a-6c7b0bd44f7b", "lo": 3, "hi": 5, "finding": "rewound"}]), "9a10f4f9-0b6b-4b7e-9b8a-6c7b0bd44f7b") | {"entryId": str(uuid.uuid5(uuid.NAMESPACE_URL, "ack given other"))}]])
+    case("read time given before an entry", "base", exportDate="2020-01-01T00:00:00Z")
+    case("read time given, not RFC 3339", "base", exportDate="yesterday")
+    case("acknowledgements given a rewind status", "base", acknowledgements=[{"blocked": True, "openFindings": []}])
+    stated_early = copy.deepcopy(base)
+    stated_early["exportMetadata"]["checkpointEvidence"]["anchorsJudgedThroughIat"] = 1000
+    stated_early["exportMetadata"]["exportDate"] = "2020-01-01T00:00:00.000Z"
+    exports["stated read time early"] = stated_early
+    case("stated read time before an entry", "stated read time early")
 
     def widen(i: dict[str, Any]) -> None:
         i["coveredRanges"][0]["hi"] = 9

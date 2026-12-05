@@ -89,6 +89,11 @@ class DumpAnchorsReport:
     #: Each verdict carries the chain it was compared with (``chain_key``).
     verdicts: list[AnchorVerdict] = field(default_factory=list[AnchorVerdict])
     counts: AnchorCounts = field(default_factory=AnchorCounts)
+    #: One sentence for each anchor that verifies and signs a position above
+    #: the last entry the dump holds of its chain while no read time was given
+    #: (``as_of``): entries written after the dump cannot be told from a cut,
+    #: so the dump's verdict reads at best ``unanchored`` (``VerifyReport.capped``).
+    capped: list[str] = field(default_factory=list[str])
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -99,6 +104,7 @@ class DumpAnchorsReport:
             "acknowledgements": [a.to_json() for a in self.acknowledgements],
             "verdicts": [v.to_json() for v in self.verdicts],
             "counts": self.counts.to_json(),
+            "capped": list(self.capped),
         }
 
 
@@ -277,11 +283,13 @@ class DumpAnchors:
                     entries=chain.entries if chain is not None else [],
                     last_entry_position=chain.last_entry_position if chain is not None else None,
                     judged_through_iat=r.judged_through_iat,
+                    read_time_given=r.as_of is not None,
                     checkpoints=chain.checkpoints if chain is not None else [],
                 ),
                 keys,
                 self._acks,
             )
+            r.capped.extend(comparison.capped)
             label = uuid if chain is None else chain.dump_chain_key
             for v in comparison.verdicts:
                 v.on_dump = True

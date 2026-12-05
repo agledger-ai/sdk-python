@@ -34,6 +34,7 @@ _OPTION_NAMES = {
     "anchorDocuments": "anchor_documents",
     "checkpoints": "checkpoints",
     "expectedEntryCount": "expected_entry_count",
+    "acknowledgements": "acknowledgements",
 }
 
 
@@ -60,5 +61,19 @@ def test_a_walk_reads_as_verify_core_reads_it(case_id: str) -> None:
     pages = apply_edits(built if built is not None else live_pages(c["walk"]), c["edits"])
     walk_input: Any = "\n".join(pages) if c["form"] == "joined" else pages
     verify = verify_bulk_export if c["kind"] == "bulk" else verify_schema_chain_export
+    recorded = _RECORDED["walks"][case_id]
+    if "refused" in recorded:
+        with pytest.raises(TypeError) as refused:
+            verify(walk_input, **_options(c["options"]))
+        assert _ts_names(str(refused.value)) == recorded["refused"]
+        return
     result = verify(walk_input, **_options(c["options"]))
-    assert result.to_json(_project) == _RECORDED["walks"][case_id]["result"]
+    assert result.to_json(_project) == recorded["result"]
+
+
+def _ts_names(message: str) -> str:
+    """A refusal with the Python function and option names verify-core's spell differently."""
+    for py, ts in (("verify_bulk_export", "verifyBulkExport"), ("verify_schema_chain_export", "verifySchemaChainExport"),
+                   ("verify_export", "verifyAuditExport"), ("export_date", "exportDate")):
+        message = message.replace(py, ts)
+    return message

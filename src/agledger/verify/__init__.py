@@ -89,6 +89,7 @@ from agledger.verify.batch_head import (
 )
 from agledger.verify.bulk_export import (
     BulkQueryFilter,
+    BulkWalkChainSet,
     BulkWalkQuery,
     VerifyBulkExportResult,
     verify_bulk_export,
@@ -117,6 +118,7 @@ from agledger.verify.export_pages import (
     ReadTimeSource,
     UndatedEntry,
     WalkBrokenAt,
+    walk_order,
 )
 from agledger.verify.failures import FailureCode, suggestion
 from agledger.verify.federation_wire import (
@@ -254,11 +256,14 @@ from agledger.verify.verify_export import (
     KeyWindowPlacement,
     ReceiptCounts,
     SignatureCoverage,
+    VerdictCap,
+    VerdictCapReason,
     VerifyExportResult,
     agent_jwk_thumbprint,
     agent_jwk_to_spki,
     agent_key_algorithm,
     audit_vault_export_kind,
+    cap_verdict,
     distrust_accounts,
     earliest_key_activation,
     ed25519_jwk_thumbprint,
@@ -339,6 +344,7 @@ __all__ = [
     "BatchProofInput",
     "BrokenAt",
     "BulkQueryFilter",
+    "BulkWalkChainSet",
     "BulkWalkQuery",
     "ChainHeldTo",
     "ChainReadTime",
@@ -420,6 +426,8 @@ __all__ = [
     "UnsealedKey",
     "VaultChainsReport",
     "Verdict",
+    "VerdictCap",
+    "VerdictCapReason",
     "VerifyBulkExportResult",
     "VerifyExportResult",
     "VerifyOrgReadCheckpointResult",
@@ -443,6 +451,7 @@ __all__ = [
     "build_batch_head_registry",
     "build_federation_key_registry",
     "canonicalize_json",
+    "cap_verdict",
     "chain_of_scope",
     "check_batch_proof",
     "check_federation_wire",
@@ -506,5 +515,6 @@ __all__ = [
     "verify_org_read_proof",
     "verify_rewind_acknowledgements",
     "verify_schema_chain_export",
+    "walk_order",
     "written_while_signing",
 ]
