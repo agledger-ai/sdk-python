@@ -8,6 +8,9 @@ from __future__ import annotations
 from typing import Any, ClassVar, Generic, Literal, NotRequired, TypedDict, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
+from typing_extensions import TypedDict as _ModelTypedDict
+
+# pydantic reads a TypedDict field only from typing_extensions below Python 3.12.
 
 
 class NextStepCompact(BaseModel):
@@ -2443,7 +2446,7 @@ class VaultScanBrokenChain(TypedDict):
     distrusted entry in the same chain, when there was one."""
 
 
-class HeldBySession(TypedDict):
+class HeldBySession(_ModelTypedDict):
     """The database session whose open transaction holds the visibility
     ceiling back, as ``pg_stat_activity`` reports it: a ``pg_dump`` names itself
     in ``applicationName``, a session left open reads ``state: idle in

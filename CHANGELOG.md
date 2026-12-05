@@ -64,6 +64,7 @@ Built for AGLedger Server 4.0.0. The routes and fields new in this release need 
 
 ### Changed
 
+- **`typing-extensions` (4.6.1 or later) is a declared dependency.** pydantic already installs it; `HeldBySession` takes its `TypedDict` from it so `ComplianceExport` validates on Python 3.11.
 - **`scitt.entries.register()` returns a `ScittRegistration`** (was the Receipt bytes alone), sync and async: `receipt`, `entry_id` and `location`. `entry_id` is the entry the Server created, read from the response's `Location` header, and is what `scitt.entries.get()` takes; `entry_id` and `location` are None when the response carried no such header. Read `.receipt` where you used the return value.
 - **Federation signatures are documented as a Server from 4.0.0 writes them**: ML-DSA-87 by default and ES384 on a FIPS-mode Server, as base64url without padding, with lowercase hex only under the Ed25519 key a Server before 4.0.0 signed with. A relayed or co-sign `counterSignature` is base64url only (6170 characters for ML-DSA-87, 128 for ES384). `CoSignPeerLeg.counter_signature` is verified against the peer's federation key.
 - **RFC 9421 webhook algorithms.** `WebhookSigningAlg` and the README say which keys a Server from 4.0.0 signs deliveries with: ML-DSA-87 (the default), ES384 (a FIPS-mode Server) or ML-DSA-65. `ed25519` and `ecdsa-p256-sha256` name the keys a Server before 4.0.0 signed with, and `verify_rfc9421` still verifies those deliveries.
