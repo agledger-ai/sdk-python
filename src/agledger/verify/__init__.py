@@ -197,6 +197,7 @@ from agledger.verify.loader import (
     load_dump,
 )
 from agledger.verify.read_log import (
+    READ_LOG_STAMP_SKEW_SECONDS,
     OrgReadCheckpointReport,
     OrgReadCosignatureReport,
     OrgReadCosignerKey,
@@ -210,6 +211,7 @@ from agledger.verify.read_log import (
     VerifyOrgReadLogResult,
     VerifyOrgReadProofResult,
     org_read_document_kind,
+    read_log_stamp_disagreement,
     verify_org_read_checkpoint,
     verify_org_read_log,
     verify_org_read_proof,
@@ -319,6 +321,7 @@ __all__ = [
     "KEY_WINDOW_CLOCK_SKEW_SECONDS",
     "NOT_A_RECORD_EXPORT",
     "PLATFORM_OPS_CHAIN_KEY",
+    "READ_LOG_STAMP_SKEW_SECONDS",
     "VAULT_CHECKPOINT_PREDICATE_TYPE",
     "AccountedEntry",
     "AccountedReadLogEntry",
@@ -486,6 +489,7 @@ __all__ = [
     "place_signed_iat",
     "plan_history_seals",
     "read_compliance_records",
+    "read_log_stamp_disagreement",
     "resolve_history_seal_leaf",
     "rewind_acknowledgement_of",
     "schema_checkpoint_key",

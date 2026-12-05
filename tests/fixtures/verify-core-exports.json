@@ -1,5 +1,5 @@
 {
- "verifyCore": "3.0.0 @ 2422184c",
+ "verifyCore": "3.0.0 @ 898c6e65",
  "runs": {
   "export/valid.json|keysFile": {
    "file": "export/valid.json",
@@ -208329,9 +208329,9 @@
   "anchor cut, acknowledgement on the page": {
    "result": {
     "kind": "bulk",
-    "verdict": "unanchored",
+    "verdict": "failed",
     "empty": false,
-    "valid": true,
+    "valid": false,
     "totalEntries": 3,
     "verifiedEntries": 3,
     "walk": {
@@ -208362,10 +208362,14 @@
        "detail": "Held to position 3 by the page content."
       },
       "result": {
-       "valid": true,
+       "valid": false,
        "totalEntries": 3,
        "verifiedEntries": 3,
-       "brokenAt": null,
+       "brokenAt": {
+        "position": 5,
+        "code": "ANCHOR_CHAIN_CUT",
+        "detail": "Anchor anchor-5.json: the anchor signs position 5 and the last entry held is 3: entries 4 through 5 are missing, and no acknowledgement of lost history that verifies accounts for it."
+       },
        "entries": [
         {
          "position": 1,
@@ -208450,7 +208454,7 @@
         "algorithms": [],
         "consequences": []
        },
-       "verdict": "unanchored",
+       "verdict": "failed",
        "checkpointCoverage": {
         "applicability": "skipped_no_input",
         "checked": []
@@ -208474,23 +208478,24 @@
           "iat": 1796285403,
           "keyId": "9caad36f3017de37",
           "unsignedDisagreements": [],
-          "kind": "accounted",
+          "kind": "disagree",
           "code": "ANCHOR_CHAIN_CUT",
-          "acknowledgement": {
-           "entryId": "01a24000-0000-7000-8000-000000000001",
-           "chainPosition": 1,
-           "linkChecked": false
-          },
-          "detail": "anchor-5.json: the anchor signs position 5 and the last entry held is 3: entries 4 through 5 are missing; an acknowledgement of lost history accounts for it (RESTORE_EPOCH 01a24000-0000-7000-8000-000000000001 at platform-ops position 1, signed at iat 1796285493; its link in the platform-ops chain is established only by a dump of that chain)."
+          "detail": "anchor-5.json: the anchor signs position 5 and the last entry held is 3: entries 4 through 5 are missing."
          }
         ],
         "counts": {
          "agree": 0,
-         "disagree": 0,
-         "accounted": 1,
+         "disagree": 1,
+         "accounted": 0,
          "notComparable": 0
         },
-        "findings": [],
+        "findings": [
+         {
+          "position": 5,
+          "code": "ANCHOR_CHAIN_CUT",
+          "detail": "Anchor anchor-5.json: the anchor signs position 5 and the last entry held is 3: entries 4 through 5 are missing, and no acknowledgement of lost history that verifies accounts for it."
+         }
+        ],
         "capped": [],
         "embeddedCheckpoint": null
        },
@@ -208525,7 +208530,19 @@
       }
      }
     ],
-    "findings": [],
+    "findings": [
+     {
+      "code": "REWIND_ACKNOWLEDGEMENT_INVALID",
+      "page": 1,
+      "detail": "Page 1 exportMetadata.acknowledgedRewinds[0] (RESTORE_EPOCH 01a24000-0000-7000-8000-000000000001): it carries no coveredRanges, and its signed coveredFindings for the chains the page holds are [{\"recordId\":\"611beb82-9c8f-4d75-9288-444f15ff73a3\",\"lo\":3,\"hi\":5,\"finding\":\"rewound\"}]. It covers nothing."
+     }
+    ],
+    "brokenAt": {
+     "chainKey": null,
+     "position": 0,
+     "code": "REWIND_ACKNOWLEDGEMENT_INVALID",
+     "detail": "Page 1 exportMetadata.acknowledgedRewinds[0] (RESTORE_EPOCH 01a24000-0000-7000-8000-000000000001): it carries no coveredRanges, and its signed coveredFindings for the chains the page holds are [{\"recordId\":\"611beb82-9c8f-4d75-9288-444f15ff73a3\",\"lo\":3,\"hi\":5,\"finding\":\"rewound\"}]. It covers nothing."
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -208564,16 +208581,9 @@
      "judgedThroughIat": 1796285503,
      "judgedThroughSource": "exportDate",
      "acknowledgements": {
-      "source": "pages",
-      "items": [
-       {
-        "entryId": "01a24000-0000-7000-8000-000000000001",
-        "chainPosition": 1,
-        "state": "verified",
-        "iat": 1796285493
-       }
-      ],
-      "detail": "1 acknowledgement carried on the pages (exportMetadata.acknowledgedRewinds), each verified from its own envelope; its link in the platform-ops chain is established only by a dump of that chain."
+      "source": "none",
+      "items": [],
+      "detail": "The walk holds no platform-ops chain (a walk under an org admin key leaves it out), so no acknowledgement of lost history is in reach and none accounts for a disagreement."
      },
      "verdicts": [
       {
@@ -208583,21 +208593,16 @@
        "iat": 1796285403,
        "keyId": "9caad36f3017de37",
        "unsignedDisagreements": [],
-       "kind": "accounted",
+       "kind": "disagree",
        "code": "ANCHOR_CHAIN_CUT",
-       "acknowledgement": {
-        "entryId": "01a24000-0000-7000-8000-000000000001",
-        "chainPosition": 1,
-        "linkChecked": false
-       },
-       "detail": "anchor-5.json: the anchor signs position 5 and the last entry held is 3: entries 4 through 5 are missing; an acknowledgement of lost history accounts for it (RESTORE_EPOCH 01a24000-0000-7000-8000-000000000001 at platform-ops position 1, signed at iat 1796285493; its link in the platform-ops chain is established only by a dump of that chain).",
+       "detail": "anchor-5.json: the anchor signs position 5 and the last entry held is 3: entries 4 through 5 are missing.",
        "chainKey": "611beb82-9c8f-4d75-9288-444f15ff73a3"
       }
      ],
      "counts": {
       "agree": 0,
-      "disagree": 0,
-      "accounted": 1,
+      "disagree": 1,
+      "accounted": 0,
       "notComparable": 0
      }
     },
@@ -208615,25 +208620,10 @@
      "outside": []
     },
     "suppliedAcknowledgements": {
-     "applicability": "applied",
-     "present": 1,
-     "verified": 1,
-     "items": [
-      {
-       "entryId": "01a24000-0000-7000-8000-000000000001",
-       "chainPosition": 1,
-       "state": "verified",
-       "coveredFindings": [
-        {
-         "recordId": "611beb82-9c8f-4d75-9288-444f15ff73a3",
-         "lo": 3,
-         "hi": 5,
-         "finding": "rewound"
-        }
-       ],
-       "detail": "Given acknowledgement 1 (RESTORE_EPOCH 01a24000-0000-7000-8000-000000000001): verified under key 9caad36f3017de37; its link in the platform-ops chain is established only by a dump of that chain."
-      }
-     ],
+     "applicability": "skipped_no_input",
+     "present": 0,
+     "verified": 0,
+     "items": [],
      "linkChecked": false
     },
     "serverStatement": {
@@ -208658,9 +208648,9 @@
   "anchor cut, acknowledgement on the page and given": {
    "result": {
     "kind": "bulk",
-    "verdict": "unanchored",
+    "verdict": "failed",
     "empty": false,
-    "valid": true,
+    "valid": false,
     "totalEntries": 3,
     "verifiedEntries": 3,
     "walk": {
@@ -208854,7 +208844,19 @@
       }
      }
     ],
-    "findings": [],
+    "findings": [
+     {
+      "code": "REWIND_ACKNOWLEDGEMENT_INVALID",
+      "page": 1,
+      "detail": "Page 1 exportMetadata.acknowledgedRewinds[0] (RESTORE_EPOCH 01a24000-0000-7000-8000-000000000001): it carries no coveredRanges, and its signed coveredFindings for the chains the page holds are [{\"recordId\":\"611beb82-9c8f-4d75-9288-444f15ff73a3\",\"lo\":3,\"hi\":5,\"finding\":\"rewound\"}]. It covers nothing."
+     }
+    ],
+    "brokenAt": {
+     "chainKey": null,
+     "position": 0,
+     "code": "REWIND_ACKNOWLEDGEMENT_INVALID",
+     "detail": "Page 1 exportMetadata.acknowledgedRewinds[0] (RESTORE_EPOCH 01a24000-0000-7000-8000-000000000001): it carries no coveredRanges, and its signed coveredFindings for the chains the page holds are [{\"recordId\":\"611beb82-9c8f-4d75-9288-444f15ff73a3\",\"lo\":3,\"hi\":5,\"finding\":\"rewound\"}]. It covers nothing."
+    },
     "keyTrust": {
      "status": "no_anchor",
      "detail": "No trustAnchors were given, so no key was anchored and this is not a trusted verdict: every key was taken on the word of whoever embedded or supplied it, and a key written into the Server's database alone would verify. Pin the SPKI digest of a vault key you hold or took out of band (sha256:<hex>) as trustAnchors.",
@@ -208893,7 +208895,7 @@
      "judgedThroughIat": 1796285503,
      "judgedThroughSource": "exportDate",
      "acknowledgements": {
-      "source": "pages",
+      "source": "given",
       "items": [
        {
         "entryId": "01a24000-0000-7000-8000-000000000001",
@@ -208902,7 +208904,7 @@
         "iat": 1796285493
        }
       ],
-      "detail": "1 acknowledgement carried on the pages (exportMetadata.acknowledgedRewinds), each verified from its own envelope; its link in the platform-ops chain is established only by a dump of that chain."
+      "detail": "1 acknowledgement given (acknowledgements), each verified from its own envelope; its link in the platform-ops chain is established only by a dump of that chain."
      },
      "verdicts": [
       {
@@ -212201,14 +212203,14 @@
      "consequences": []
     },
     "brokenAt": {
-     "code": "TENANT_READ_CLAIM_MISMATCH",
-     "detail": "entries[0] (leaf 0): the leaf's claim does not match its row: the signed iat 1796285508 is not the served 1796285506.",
+     "code": "TENANT_READ_KEY_NOT_YET_ACTIVE",
+     "detail": "entries[0] (leaf 0): Leaf written 2026-12-03T08:11:46.723Z predates key 3f8077ed9d166e62 activation 2026-12-03T08:11:46.724656Z.",
      "leafIndex": 0
     },
     "findings": [
      {
-      "code": "TENANT_READ_CLAIM_MISMATCH",
-      "detail": "entries[0] (leaf 0): the leaf's claim does not match its row: the signed iat 1796285508 is not the served 1796285506.",
+      "code": "TENANT_READ_KEY_NOT_YET_ACTIVE",
+      "detail": "entries[0] (leaf 0): Leaf written 2026-12-03T08:11:46.723Z predates key 3f8077ed9d166e62 activation 2026-12-03T08:11:46.724656Z.",
       "leafIndex": 0
      }
     ],
@@ -212438,14 +212440,14 @@
      "consequences": []
     },
     "brokenAt": {
-     "code": "TENANT_CHECKPOINT_CLAIM_MISMATCH",
-     "detail": "checkpoints[0] (tree size 1): the tree head's claim does not match its fields: the signed iat 1796285507 is not the served 1796285506.",
+     "code": "TENANT_CHECKPOINT_KEY_NOT_YET_ACTIVE",
+     "detail": "checkpoints[0] (tree size 1): Tree head written 2026-12-03T08:11:46.723Z predates key 3f8077ed9d166e62 activation 2026-12-03T08:11:46.724656Z.",
      "treeSize": 1
     },
     "findings": [
      {
-      "code": "TENANT_CHECKPOINT_CLAIM_MISMATCH",
-      "detail": "checkpoints[0] (tree size 1): the tree head's claim does not match its fields: the signed iat 1796285507 is not the served 1796285506.",
+      "code": "TENANT_CHECKPOINT_KEY_NOT_YET_ACTIVE",
+      "detail": "checkpoints[0] (tree size 1): Tree head written 2026-12-03T08:11:46.723Z predates key 3f8077ed9d166e62 activation 2026-12-03T08:11:46.724656Z.",
       "treeSize": 1
      }
     ],
@@ -212497,7 +212499,7 @@
       },
       "source": "checkpoints[0]",
       "leaves": "not_comparable",
-      "detail": "checkpoints[0] (tree size 1): the tree head's claim does not match its fields: the signed iat 1796285507 is not the served 1796285506."
+      "detail": "checkpoints[0] (tree size 1): Tree head written 2026-12-03T08:11:46.723Z predates key 3f8077ed9d166e62 activation 2026-12-03T08:11:46.724656Z."
      }
     ],
     "heldTo": {
@@ -212519,14 +212521,14 @@
      "consequences": []
     },
     "brokenAt": {
-     "code": "TENANT_CHECKPOINT_CLAIM_MISMATCH",
-     "detail": "checkpoints[0] (tree size 1): the tree head's claim does not match its fields: the signed iat 1796285507 is not the served 1796285508.",
+     "code": "TENANT_CHECKPOINT_KEY_EXPIRED",
+     "detail": "checkpoints[0] (tree size 1): Tree head written 2026-12-03T08:11:48.362Z postdates key 3f8077ed9d166e62 retirement 2026-12-03T08:11:48.361693Z.",
      "treeSize": 1
     },
     "findings": [
      {
-      "code": "TENANT_CHECKPOINT_CLAIM_MISMATCH",
-      "detail": "checkpoints[0] (tree size 1): the tree head's claim does not match its fields: the signed iat 1796285507 is not the served 1796285508.",
+      "code": "TENANT_CHECKPOINT_KEY_EXPIRED",
+      "detail": "checkpoints[0] (tree size 1): Tree head written 2026-12-03T08:11:48.362Z postdates key 3f8077ed9d166e62 retirement 2026-12-03T08:11:48.361693Z.",
       "treeSize": 1
      }
     ],
@@ -212578,7 +212580,7 @@
       },
       "source": "checkpoints[0]",
       "leaves": "not_comparable",
-      "detail": "checkpoints[0] (tree size 1): the tree head's claim does not match its fields: the signed iat 1796285507 is not the served 1796285508."
+      "detail": "checkpoints[0] (tree size 1): Tree head written 2026-12-03T08:11:48.362Z postdates key 3f8077ed9d166e62 retirement 2026-12-03T08:11:48.361693Z."
      }
     ],
     "heldTo": {
@@ -212592,25 +212594,14 @@
   },
   "vector/valid-tenant-checkpoint-at-retirement": {
    "result": {
-    "valid": false,
-    "verdict": "failed",
+    "valid": true,
+    "verdict": "trusted",
     "uncomputable": {
      "count": 0,
      "algorithms": [],
      "consequences": []
     },
-    "brokenAt": {
-     "code": "TENANT_CHECKPOINT_CLAIM_MISMATCH",
-     "detail": "checkpoints[0] (tree size 1): the tree head's claim does not match its fields: the signed iat 1796285507 is not the served 1796285508.",
-     "treeSize": 1
-    },
-    "findings": [
-     {
-      "code": "TENANT_CHECKPOINT_CLAIM_MISMATCH",
-      "detail": "checkpoints[0] (tree size 1): the tree head's claim does not match its fields: the signed iat 1796285507 is not the served 1796285508.",
-      "treeSize": 1
-     }
-    ],
+    "findings": [],
     "keyTrust": {
      "status": "walked",
      "detail": "Every key is linked by signed key statements to sha256:693c761c417de26072708aea634a93b152ec6b3244b86a25ce08a03d1ab9475a, sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e.",
@@ -212650,23 +212641,23 @@
       "rootHash": "df5c750bee81e61791ddc89f1f4f45a01a1c9bdd34eeab047fab5b7547b9e281",
       "signingKeyId": "3f8077ed9d166e62",
       "signedIat": 1796285507,
-      "state": "failed",
+      "state": "verified",
       "cosignature": {
        "state": "absent",
        "witnessKeyId": null,
        "witnessCosignedAt": null,
-       "detail": "Not read: the tree head failed first."
+       "detail": "The checkpoint carries no witness co-signature."
       },
       "source": "checkpoints[0]",
-      "leaves": "not_comparable",
-      "detail": "checkpoints[0] (tree size 1): the tree head's claim does not match its fields: the signed iat 1796285507 is not the served 1796285508."
+      "leaves": "root_recomputed",
+      "detail": "The root over leaves 0 to 0 given is the signed root."
      }
     ],
     "heldTo": {
-     "by": "listing",
-     "treeSize": 0,
-     "checkpointId": null,
-     "detail": "No signed tree head was recomputed from the leaves given: they are held by the listing alone."
+     "by": "signed_checkpoint",
+     "treeSize": 1,
+     "checkpointId": "01a23af5-a925-7982-9b74-8f8a87e7d16a",
+     "detail": "Leaves 0 to 0 are the ones signed tree head 01a23af5-a925-7982-9b74-8f8a87e7d16a commits to."
     },
     "fieldsBound": true
    }
@@ -212681,14 +212672,14 @@
      "consequences": []
     },
     "brokenAt": {
-     "code": "TENANT_CHECKPOINT_CLAIM_MISMATCH",
-     "detail": "checkpoints[0] (tree size 1): the tree head's claim does not match its fields: the signed iat 1796285507 is not the served 1796285508.",
+     "code": "TENANT_CHECKPOINT_SIGNATURE_INVALID",
+     "detail": "checkpoints[0] (tree size 1): the tree head's COSE_Sign1 signature does not verify under key 3f8077ed9d166e62 (invalid).",
      "treeSize": 1
     },
     "findings": [
      {
-      "code": "TENANT_CHECKPOINT_CLAIM_MISMATCH",
-      "detail": "checkpoints[0] (tree size 1): the tree head's claim does not match its fields: the signed iat 1796285507 is not the served 1796285508.",
+      "code": "TENANT_CHECKPOINT_SIGNATURE_INVALID",
+      "detail": "checkpoints[0] (tree size 1): the tree head's COSE_Sign1 signature does not verify under key 3f8077ed9d166e62 (invalid).",
       "treeSize": 1
      }
     ],
@@ -212740,7 +212731,7 @@
       },
       "source": "checkpoints[0]",
       "leaves": "not_comparable",
-      "detail": "checkpoints[0] (tree size 1): the tree head's claim does not match its fields: the signed iat 1796285507 is not the served 1796285508."
+      "detail": "checkpoints[0] (tree size 1): the tree head's COSE_Sign1 signature does not verify under key 3f8077ed9d166e62 (invalid)."
      }
     ],
     "heldTo": {
@@ -213603,13 +213594,13 @@
     },
     "brokenAt": {
      "code": "TENANT_CHECKPOINT_CLAIM_MISMATCH",
-     "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 5: the tree head's claim does not match its fields: the signed iat 1796285505 is not the served 1796083200.",
+     "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 5: the tree head's claim does not match its fields: the served checkpointAt 2026-12-01T00:00:00.000Z is more than 300 seconds before the signed iat 1796285505 (2026-12-03T08:11:45.000Z), and the Server stamps it when it writes the row, after it signs the claim.",
      "treeSize": 5
     },
     "findings": [
      {
       "code": "TENANT_CHECKPOINT_CLAIM_MISMATCH",
-      "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 5: the tree head's claim does not match its fields: the signed iat 1796285505 is not the served 1796083200.",
+      "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 5: the tree head's claim does not match its fields: the served checkpointAt 2026-12-01T00:00:00.000Z is more than 300 seconds before the signed iat 1796285505 (2026-12-03T08:11:45.000Z), and the Server stamps it when it writes the row, after it signs the claim.",
       "treeSize": 5
      }
     ],
@@ -216968,7 +216959,7 @@
      "leafIndex": 1,
      "leafHash": "8aa257b33cd042ee04ed76938a1880fe0676268655890411102e97b98f2e0779",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "not_checked",
      "fieldsBound": false
     },
     "inclusion": "included"
@@ -217033,7 +217024,7 @@
      "leafIndex": 1,
      "leafHash": "07cc7c28f4b54727488dd5ae0e51390f4153f03e8e2374e1c44aa4c50f12a951",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "not_checked",
      "fieldsBound": false
     },
     "inclusion": "included"
@@ -217098,7 +217089,7 @@
      "leafIndex": 1,
      "leafHash": "07cc7c28f4b54727488dd5ae0e51390f4153f03e8e2374e1c44aa4c50f12a951",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "not_checked",
      "fieldsBound": false
     },
     "inclusion": "included"
@@ -217163,7 +217154,7 @@
      "leafIndex": 1,
      "leafHash": "07cc7c28f4b54727488dd5ae0e51390f4153f03e8e2374e1c44aa4c50f12a951",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "not_checked",
      "fieldsBound": false
     },
     "inclusion": "included"
@@ -217180,13 +217171,13 @@
     },
     "brokenAt": {
      "code": "TENANT_READ_CLAIM_MISMATCH",
-     "detail": "leaf (leaf 1): the leaf's claim does not match its row: the signed iat 1796285506 is not the served 1796083200.",
+     "detail": "leaf (leaf 1): the leaf's claim does not match its row: the served read_at 2026-12-01T00:00:00.000Z is more than 300 seconds before the signed iat 1796285506 (2026-12-03T08:11:46.000Z), and the Server stamps it when it writes the row, after it signs the claim.",
      "leafIndex": 1
     },
     "findings": [
      {
       "code": "TENANT_READ_CLAIM_MISMATCH",
-      "detail": "leaf (leaf 1): the leaf's claim does not match its row: the signed iat 1796285506 is not the served 1796083200.",
+      "detail": "leaf (leaf 1): the leaf's claim does not match its row: the served read_at 2026-12-01T00:00:00.000Z is more than 300 seconds before the signed iat 1796285506 (2026-12-03T08:11:46.000Z), and the Server stamps it when it writes the row, after it signs the claim.",
       "leafIndex": 1
      }
     ],
@@ -217228,7 +217219,7 @@
      "leafIndex": 1,
      "leafHash": "07cc7c28f4b54727488dd5ae0e51390f4153f03e8e2374e1c44aa4c50f12a951",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "not_checked",
      "fieldsBound": false
     },
     "inclusion": "included"
@@ -217293,7 +217284,7 @@
      "leafIndex": 1,
      "leafHash": "07cc7c28f4b54727488dd5ae0e51390f4153f03e8e2374e1c44aa4c50f12a951",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "not_checked",
      "fieldsBound": false
     },
     "inclusion": "included"
@@ -217363,7 +217354,7 @@
      "leafIndex": 1,
      "leafHash": "07cc7c28f4b54727488dd5ae0e51390f4153f03e8e2374e1c44aa4c50f12a951",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "not_checked",
      "fieldsBound": false
     },
     "inclusion": "included"
@@ -217428,7 +217419,7 @@
      "leafIndex": 1,
      "leafHash": "07cc7c28f4b54727488dd5ae0e51390f4153f03e8e2374e1c44aa4c50f12a951",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "not_checked",
      "fieldsBound": false
     },
     "inclusion": "included"
@@ -217493,7 +217484,7 @@
      "leafIndex": 1,
      "leafHash": "07cc7c28f4b54727488dd5ae0e51390f4153f03e8e2374e1c44aa4c50f12a951",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "verified",
      "fieldsBound": false
     },
     "inclusion": "included"
@@ -217558,7 +217549,7 @@
      "leafIndex": 1,
      "leafHash": "07cc7c28f4b54727488dd5ae0e51390f4153f03e8e2374e1c44aa4c50f12a951",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "verified",
      "fieldsBound": false
     },
     "inclusion": "included"
@@ -217687,7 +217678,7 @@
      "leafIndex": 1,
      "leafHash": "07CC7C28F4B54727488DD5AE0E51390F4153F03E8E2374E1C44AA4C50F12A951",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "not_checked",
      "fieldsBound": false
     },
     "inclusion": "failed"
@@ -220064,7 +220055,7 @@
      "leafIndex": 0,
      "leafHash": "90ff0973e4b2c31776a96f508518c737d41ed0e58950d7845c2b6264ef21a413",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "not_checked",
      "fieldsBound": false
     },
     "inclusion": "included"
@@ -221293,7 +221284,7 @@
      "leafIndex": 0,
      "leafHash": "90ff0973e4b2c31776a96f508518c737d41ed0e58950d7845c2b6264ef21a413",
      "source": "envelope",
-     "signature": "failed",
+     "signature": "not_checked",
      "fieldsBound": false
     },
     "inclusion": "included"

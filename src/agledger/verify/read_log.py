@@ -45,7 +45,12 @@ from agledger.verify._host_refusal import (
     host_refused,
     recording_host_refusals,
 )
-from agledger.verify.anchors import VAULT_CHECKPOINT_PREDICATE_TYPE, js_json, js_number
+from agledger.verify.anchors import (
+    KEY_WINDOW_CLOCK_SKEW_SECONDS,
+    VAULT_CHECKPOINT_PREDICATE_TYPE,
+    js_json,
+    js_number,
+)
 from agledger.verify.failures import FailureCode
 from agledger.verify.key_statements import (
     DistrustedKey,
@@ -83,6 +88,7 @@ from agledger.verify.verify_export import (
     _with_consequences,  # pyright: ignore[reportPrivateUsage]
     decode_cose_parts,
     host_runtime_of,
+    iso_of_iat,
     org_read_leaf_hash,
     org_read_merkle_root,
     place_in_key_window,
@@ -96,6 +102,7 @@ from agledger.verify.verify_export import (
 )
 
 __all__ = [
+    "READ_LOG_STAMP_SKEW_SECONDS",
     "OrgReadCheckpointReport",
     "OrgReadCosignatureReport",
     "OrgReadCosignerKey",
@@ -109,6 +116,7 @@ __all__ = [
     "VerifyOrgReadLogResult",
     "VerifyOrgReadProofResult",
     "org_read_document_kind",
+    "read_log_stamp_disagreement",
     "verify_org_read_checkpoint",
     "verify_org_read_log",
     "verify_org_read_proof",
@@ -248,7 +256,11 @@ class OrgReadLeafReport:
     ``entry`` for a row of ``GET /v1/audit/org-reads``, which carries the hash
     and not the envelope; ``proof`` when no leaf was given and the proof's own
     leafHash was walked. ``signature`` is the leaf's own signature when its
-    envelope was given, ``not_checked`` otherwise, and ``fields_bound`` is True
+    envelope was given: ``failed`` when it was computed and does not verify,
+    or verifies outside its key's window; ``not_checked`` when no envelope was
+    given, this host cannot compute it, or the leaf failed before it was
+    reached (its bytes do not hash to its leaf hash, its claim does not match
+    its row, or its key is not given or not anchored). ``fields_bound`` is True
     when the leaf's columns were held to its signed claim. Mirrors verify-core
     ``OrgReadLeafReport``."""
 
@@ -566,10 +578,42 @@ def _cosigner_registry(fn: str, given: object) -> dict[str, str]:
     return out
 
 
-def _iat_of(instant: object) -> int | None:
-    """The time a whole-seconds iat names, as the floor of an RFC 3339 instant."""
-    ms = rfc3339_ms(instant) if isinstance(instant, str) else None
-    return None if ms is None else ms // 1000
+#: How far before the signed iat the time the Server stamps on a read-log row
+#: (``read_at``, ``checkpoint_at``) may fall: the same clock skew a key window
+#: allows. The Server signs the claim at its own clock and the database stamps
+#: the column when it writes the row, after it signed (a batch read signs
+#: every leaf before it writes any), so the stamp may run seconds past the
+#: iat and is never earlier, beyond the two clocks' skew. Mirrors verify-core
+#: ``READ_LOG_STAMP_SKEW_SECONDS``.
+READ_LOG_STAMP_SKEW_SECONDS = KEY_WINDOW_CLOCK_SKEW_SECONDS
+
+
+def read_log_stamp_disagreement(field: str, signed_iat: object, stamped: object) -> str | None:
+    """Hold the time the Server stamped on a read-log row (``read_at`` of a
+    leaf, ``checkpointAt`` of a tree head) to the claim's signed iat: the
+    stamp is not earlier than the iat by more than
+    :data:`READ_LOG_STAMP_SKEW_SECONDS`. The reason it is not held, or None.
+    The dump verifier holds a dump's rows to the same rule. Mirrors
+    verify-core ``readLogStampDisagreement``."""
+    ms = rfc3339_ms(stamped) if isinstance(stamped, str) else None
+    if ms is None:
+        return f"the served {field} {_json_or_null(stamped)} is not an RFC 3339 instant"
+    if not _is_safe_integer_number(signed_iat):
+        return f"the signed iat {_json_or_null(signed_iat)} is not a whole number of seconds"
+    iat = int(cast("float", signed_iat))
+    if ms // 1000 >= iat - READ_LOG_STAMP_SKEW_SECONDS:
+        return None
+    return (
+        f"the served {field} {_s(stamped)} is more than {READ_LOG_STAMP_SKEW_SECONDS} seconds before the signed "
+        f"iat {iat} ({iso_of_iat(iat)}), and the Server stamps it when it writes the row, after it signs the claim"
+    )
+
+
+def _is_safe_integer_number(value: object) -> bool:
+    """``Number.isSafeInteger``, for an int or a float."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    return float(value).is_integer() and abs(value) <= 2**53 - 1
 
 
 def _first_disagreement(fields: Sequence[tuple[str, object, object]]) -> str | None:
@@ -774,8 +818,8 @@ def _judge_checkpoint(cp: Mapping[str, Any], ctx: _Context, label: str) -> _Chec
     """Hold one tree head to its fields and its key, in the order the dump's
     read log is held: its claim against the fields served beside it, then
     unsigned after signing began, the key and the walk's verdict on it, the
-    signature, and the key's window at the time served beside it (the claim
-    binds that time to the signed iat, to the second)."""
+    signature, and the key's window at the time served beside it (held to
+    the signed iat by :func:`read_log_stamp_disagreement`)."""
     raw_size = cp.get("treeSize")
     size_int = safe_int(raw_size)
     tree_size = size_int if size_int is not None and size_int >= 0 else None
@@ -835,9 +879,8 @@ def _judge_checkpoint(cp: Mapping[str, Any], ctx: _Context, label: str) -> _Chec
                 ("kid", claim.kid, signing_key_id if signing_key_id is not None else UNSIGNED_KID_SENTINEL),
                 ("sub (the log)", claim.sub, _get(cp, "logId")),
                 ("sub (the org)", claim.sub, base.org_id),
-                ("iat", claim.iat, _iat_of(cp.get("checkpointAt"))),
             ]
-        )
+        ) or read_log_stamp_disagreement("checkpointAt", claim.iat, cp.get("checkpointAt"))
     if disagreement is not None:
         return fail(
             "TENANT_CHECKPOINT_CLAIM_MISMATCH", f"the tree head's claim does not match its fields: {disagreement}."
@@ -961,6 +1004,12 @@ class _LeafJudgement:
     uncomputable: int = 0
 
 
+#: A leaf failed with one of these had its signature computed, and it did not hold.
+_SIGNATURE_FAILED: frozenset[FailureCode] = frozenset(
+    {"TENANT_READ_SIGNATURE_INVALID", "TENANT_READ_KEY_NOT_YET_ACTIVE", "TENANT_READ_KEY_EXPIRED"}
+)
+
+
 @dataclass
 class _MustSign:
     signed_before: bool = False
@@ -977,9 +1026,12 @@ def _judge_leaf_envelope(leaf: _LeafView, previous_hash: object, ctx: _Context, 
     i = leaf.index if leaf.index is not None else 0
     label = f"{leaf.source} (leaf {i})"
 
+    # ``failed`` only once the signature was computed: a leaf whose bytes,
+    # claim or key fail first never reaches it, and its signature is
+    # ``not_checked``.
     def fail(code: FailureCode, detail: str, uncomputable: int = 0) -> _LeafJudgement:
         return _LeafJudgement(
-            "not_checked" if code == _UNSUPPORTED else "failed",
+            "failed" if code in _SIGNATURE_FAILED else "not_checked",
             OrgReadFinding(code, f"{label}: {detail}", leaf_index=i),
             uncomputable=uncomputable,
         )
@@ -1022,10 +1074,11 @@ def _judge_leaf_envelope(leaf: _LeafView, previous_hash: object, ctx: _Context, 
                     actor[2] if actor is not None else _MISSING,
                     raw_org.lower() if isinstance(raw_org, str) else raw_org,
                 ),
-                ("iat", claim.iat, _iat_of(row.get("read_at"))),
             ]
         )
-        disagreement = _first_disagreement(fields)
+        disagreement = _first_disagreement(fields) or read_log_stamp_disagreement(
+            "read_at", claim.iat, row.get("read_at")
+        )
     if disagreement is not None:
         return fail("TENANT_READ_CLAIM_MISMATCH", f"the leaf's claim does not match its row: {disagreement}.")
     signed = cast("_SignedClaim", claim)
@@ -1094,7 +1147,12 @@ def _judge_leaf_envelope(leaf: _LeafView, previous_hash: object, ctx: _Context, 
             )
         judged = _LeafJudgement("verified", anchored=1)
     if oidc is not None:
-        return fail("TENANT_READ_OIDC_MISMATCH", oidc)
+        return _LeafJudgement(
+            judged.signature,
+            OrgReadFinding("TENANT_READ_OIDC_MISMATCH", f"{label}: {oidc}", leaf_index=i),
+            anchored=0,
+            uncomputable=judged.uncomputable,
+        )
     return judged
 
 
@@ -1236,8 +1294,9 @@ def verify_org_read_checkpoint(
     beside it (tree size, root, org, log, kid, time), its signature must
     verify under the key ``public_keys`` gives for its ``signingKeyId``
     (walked from ``trust_anchors`` when given, ``distrusted_keys`` applied),
-    inside that key's window at its ``checkpointAt``, which the claim binds to
-    the signed iat to the second. A witness co-signature is verified under
+    inside that key's window at its ``checkpointAt``, which is not earlier than
+    the signed iat beyond the clock skew :data:`READ_LOG_STAMP_SKEW_SECONDS`
+    allows. A witness co-signature is verified under
     ``cosigner_keys``.
 
     :param checkpoint: ``GET /v1/audit/org-reads/checkpoints/{id}``, one row of

@@ -1279,6 +1279,47 @@ class AcknowledgementReport:
         }
 
 
+def page_acknowledgement_copy_disagreement(item: object, page_chain_keys: set[str] | frozenset[str]) -> str | None:
+    """Hold a bulk export page's ``acknowledgedRewinds`` item to its envelope,
+    as a record export's is: the Server writes its unsigned ``coveredRanges``
+    as the signed ``coveredFindings`` that name a chain the page holds rows
+    of, each with its ``recordId``, in signed order. The reason they differ,
+    or None when they agree or the envelope does not decode (which the
+    acknowledgement's own verification reports). Mirrors verify-core
+    ``pageAcknowledgementCopyDisagreement``."""
+    if not _is_record(item):
+        return None
+    m = cast("Mapping[str, Any]", item)
+    cose = m.get("coseSign1")
+    if not isinstance(cose, str):
+        return None
+    claim = _decode_signed_claim(_b64_bytes(cose))
+    signed = None if claim is None else _signed_covered_findings(claim)
+    if signed is None:
+        return None
+    mine = [f.to_json() for f in signed if f.record_id.lower() in page_chain_keys]
+    ranges = m.get("coveredRanges")
+    if not isinstance(ranges, list):
+        return (
+            f"it carries no coveredRanges, and its signed coveredFindings for the chains the page holds are "
+            f"{js_json(mine)}"
+        )
+    copy: list[object] = []
+    for r in cast("list[object]", ranges):
+        if _is_record(r):
+            rm = cast("Mapping[str, Any]", r)
+            # JSON.stringify leaves out a key whose value is undefined.
+            copy.append({k: rm[k] for k in ("recordId", "lo", "hi", "finding") if k in rm})
+        else:
+            copy.append(r)
+    if js_json(copy) == js_json(mine):
+        return None
+    return (
+        f"the unsigned coveredRanges {js_json(copy)} are not the signed coveredFindings for the chains the page "
+        f"holds {js_json(mine)}"
+    )
+
+
 def verify_rewind_acknowledgements(
     items: object,
     chain_key: str,

@@ -287,22 +287,24 @@ def test_pages_of_both_exports_a_target_that_is_no_page_and_a_directory_among_fi
     assert f"  {tmp_path}: a directory: a dump directory, or the directory of one walk's pages, is given on its own" in err
 
 
-def test_every_target_refused_and_every_one_missing_is_named(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_every_target_refused_is_named_and_a_missing_one_is_refused_first(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     schema = files_in(copy_of(tmp_path, "schema-json"))
     export = tmp_path / "export.json"
     export.write_text(json.dumps({"exportMetadata": {}, "entries": []}))
     junk = tmp_path / "junk.json"
     junk.write_text("not json")
-    gone = tmp_path / "gone.json"
-    code, _, err = cli([schema[0], str(export), str(junk), str(gone)], capsys)
+    code, _, err = cli([schema[0], str(export), str(junk)], capsys)
     assert code == 2
     assert err == (
         "Several targets are read as the pages of one walk of GET /v1/audit-vault/export or GET "
-        "/v1/audit-vault/schema-chain/export, and 3 of the 4 given are not.\n"
+        "/v1/audit-vault/schema-chain/export, and 2 of the 3 given are not.\n"
         f"  {export}: a record export (GET /v1/records/{{id}}/audit-export), verified on its own\n"
         f"  {junk}: not JSON or NDJSON\n"
-        f"  {gone}: no such file or directory\n"
     )
+    gone = tmp_path / "gone.json"
+    code, _, err = cli([schema[0], str(export), str(gone)], capsys)
+    assert code == 2
+    assert err == f"Cannot read {gone}: no such file or directory.\n"
 
 
 def test_two_missing_targets_are_both_named(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

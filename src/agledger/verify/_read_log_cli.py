@@ -292,7 +292,13 @@ def format_checkpoint_text(result: VerifyOrgReadCheckpointResult) -> str:
 
 def format_proof_text(result: VerifyOrgReadProofResult) -> str:
     leaf = result.leaf
-    if leaf.source == "envelope":
+    hash_mismatch = any(f.code == "TENANT_READ_LEAF_HASH_MISMATCH" for f in result.findings)
+    if leaf.source == "envelope" and hash_mismatch:
+        source = (
+            "the dump row's envelope: its bytes do not hash to the leaf hash served beside it, so its signature "
+            "was not checked and its columns are NOT bound"
+        )
+    elif leaf.source == "envelope":
         signature = (
             "verified"
             if leaf.signature == "verified"

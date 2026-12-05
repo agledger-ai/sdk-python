@@ -5,6 +5,7 @@ verify-core is ``test_verify_read_log_parity.py``."""
 from __future__ import annotations
 
 import base64
+import re
 from typing import Any
 
 import pytest
@@ -160,3 +161,61 @@ def test_a_malformed_input_or_option_raises_type_error(call: Any, message: str) 
 def test_the_new_codes_carry_a_next_step() -> None:
     assert "audit path" in suggestion("TENANT_READ_PROOF_INVALID")
     assert "witness" in suggestion("TENANT_CHECKPOINT_COSIGNATURE_INVALID")
+
+
+def _shifted(instant: str, seconds: int) -> str:
+    from datetime import datetime, timedelta
+
+    moved = datetime.fromisoformat(instant) + timedelta(seconds=seconds)
+    return moved.strftime("%Y-%m-%dT%H:%M:%S.") + f"{moved.microsecond // 1000:03d}Z"
+
+
+def test_check_point_at_is_held_to_the_clock_skew_before_the_signed_iat() -> None:
+    from agledger.verify import READ_LOG_STAMP_SKEW_SECONDS
+
+    cp = REAL.checkpoints[0]
+    late = verify_org_read_checkpoint({**cp, "checkpointAt": _shifted(cp["checkpointAt"], 3)}, **_pinned())
+    assert late.verdict == "trusted"
+    backdated = verify_org_read_checkpoint(
+        {**cp, "checkpointAt": _shifted(cp["checkpointAt"], -READ_LOG_STAMP_SKEW_SECONDS - 1)}, **_pinned()
+    )
+    assert backdated.broken_at is not None
+    assert backdated.broken_at.code == "TENANT_CHECKPOINT_CLAIM_MISMATCH"
+    assert "the served checkpointAt" in (backdated.broken_at.detail or "")
+
+
+def test_a_dump_rows_read_at_is_held_to_the_clock_skew_before_the_signed_iat() -> None:
+    from agledger.verify import READ_LOG_STAMP_SKEW_SECONDS
+
+    cp = REAL.checkpoints[-1]
+    hashes = [e["leafHash"] for e in REAL.entries[: cp["treeSize"]]]
+    row = REAL.dump_rows[1]
+
+    def proof(read_at: str) -> Any:
+        return verify_org_read_proof(proof_of(hashes, 1), cp, {**row, "read_at": read_at}, **_pinned())
+
+    assert proof(_shifted(row["read_at"], 4)).verdict == "trusted"
+    # At the skew the stamp is held; this key was activated seconds before the
+    # row, so the key window is what fails it then.
+    at_skew = proof(_shifted(row["read_at"], -READ_LOG_STAMP_SKEW_SECONDS))
+    assert at_skew.broken_at is not None
+    assert at_skew.broken_at.code == "TENANT_READ_KEY_NOT_YET_ACTIVE"
+    assert at_skew.leaf.signature == "failed"
+    backdated = proof(_shifted(row["read_at"], -READ_LOG_STAMP_SKEW_SECONDS - 1))
+    assert backdated.broken_at is not None
+    assert backdated.broken_at.code == "TENANT_READ_CLAIM_MISMATCH"
+    assert re.search(
+        r"the served read_at \S+ is more than 300 seconds before the signed iat \d+ \(\S+\), and the Server "
+        r"stamps it when it writes the row, after it signs the claim\.$",
+        backdated.broken_at.detail or "",
+    )
+
+
+def test_a_leaf_whose_bytes_do_not_hash_to_its_leaf_hash_reads_not_checked() -> None:
+    cp = REAL.checkpoints[-1]
+    hashes = [e["leafHash"] for e in REAL.entries[: cp["treeSize"]]]
+    row = REAL.dump_rows[1]
+    r = verify_org_read_proof(proof_of(hashes, 1), cp, {**row, "leaf_hash": "0" * 64}, **_pinned())
+    assert r.broken_at is not None
+    assert r.broken_at.code == "TENANT_READ_LEAF_HASH_MISMATCH"
+    assert r.leaf.signature == "not_checked"

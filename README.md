@@ -1042,7 +1042,9 @@ hold some other way.
 `verify_dump` takes `anchor_documents` too, with `as_of`, the RFC 3339 instant
 the dump was taken: anchors signed after it are listed and not judged, and
 without it an anchor above a chain's last entry is listed as `no_read_time`
-and holds the report at `unanchored` (`report.capped`).
+and holds the report at `unanchored` (`report.capped`). An `as_of` earlier
+than the signed `iat` of an entry or checkpoint the dump holds raises
+`TypeError` naming it, as on an export or a walk.
 A dump reads its acknowledgements from its own platform-ops chain, verified
 with their links. A dump scoped to one org holds no platform-ops chain, so no
 acknowledgement accounts for anything there and an anchor of a chain outside
@@ -1165,12 +1167,16 @@ signature and key window) and held to the entry at its position, so a
 disagreement fails `CHECKPOINT_HASH_MISMATCH`. One signed before the walk's
 read time above the last entry of a chain whose tip the walk establishes
 fails `CHECKPOINT_ROW_MISSING`. A slice from position 1 whose last position a
-checkpoint signs is `whole` through that position.
+checkpoint signs is `whole` through that position. Each listed checkpoint is
+reported under `chains[].held_to.checkpoints` with its `outcome`: `agrees`,
+`disagrees`, `unchecked` (signed under an algorithm this host cannot compute,
+so the chain reads `unverifiable`), `not_comparable` or `not_evidence`.
 
 A listed checkpoint or anchor document of a chain the walk holds no entry of
 is held to the walk's query (`chain_set`): one inside it (the walk's org or
 the whole Server, its `recordId` and `agentId` filters, its `from` and `to`
-bounds) signed before the read fails `CHECKPOINT_ROW_MISSING` or
+bounds; an `agentId` or `from` filter leaves every chain undecided, the
+platform-ops chain included) signed before the read fails `CHECKPOINT_ROW_MISSING` or
 `ANCHOR_CHAIN_CUT`, since the walk should have held its chain; one outside it
 (another org's or record's chain, a schema chain) is not compared; and one
 the walk cannot place either way holds the result at `unanchored`.
@@ -1191,7 +1197,10 @@ anchor of a position outside the run the walk holds reads
 RESTORE_EPOCH entries of the platform-ops chain, when the walk holds it whole
 (a walk under a platform key); a bulk page from Server 4.0.0 also carries the
 ones naming its chains (`exportMetadata.acknowledgedRewinds`), and
-`acknowledgements` takes others, as on a record export. `anchors` reports
+`acknowledgements` takes others, as on a record export. A page's item is held
+to its envelope as a record export's is: unsigned `coveredRanges` that are
+not its signed `coveredFindings` for the chains on that page fail
+`REWIND_ACKNOWLEDGEMENT_INVALID`, and it covers nothing. `anchors` reports
 every document's verdict and where the acknowledgements came from.
 
 Each page states the instant the Server read it, `exportMetadata.exportDate`
@@ -1618,7 +1627,13 @@ print(r.verdict)  # trusted
   leaf hash in the tree; the listing serves no envelope, so its other columns
   are bound to nothing signed (`result.leaf.fields_bound` is false). A dump's
   `org_admin_reads` row carries the envelope: its leaf hash is recomputed from
-  the bytes and its columns are held to its signed claim. With no leaf, the
+  the bytes and its columns are held to its signed claim. Its `read_at` is
+  stamped when the row is written, after the claim was signed (seconds after,
+  on a large batch read), so it is held to be no more than 300 seconds before
+  the signed `iat` (`READ_LOG_STAMP_SKEW_SECONDS`), as a whole dump holds its
+  rows and tree heads. A leaf's `signature` reads `failed` only when it was
+  computed and did not hold, and `not_checked` when the leaf failed before
+  it. With no leaf, the
   proof's own `leafHash` is walked.
 - **A walk** (`verify_org_read_log`): pages or rows of both listings, in any
   order. The root of every tree head the leaves reach from index 0 is

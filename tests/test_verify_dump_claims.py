@@ -176,3 +176,39 @@ def test_a_dump_from_before_the_identity_columns_is_not_held_to_them() -> None:
         leaf.pop("actor_oidc_iss", None)
         leaf.pop("actor_oidc_sub", None)
     assert verify_dump(dump).ok is True
+
+
+# --- read-log stamps: held to the signed iat within the clock skew ---
+
+
+def _iat_of(cose: str) -> int:
+    from agledger.verify.verify_dump import _decode_signed_claim  # pyright: ignore[reportPrivateUsage]
+
+    claim = _decode_signed_claim(base64.b64decode(cose))
+    assert claim is not None and isinstance(claim.iat, int)
+    return claim.iat
+
+
+def _iso(ms: int) -> str:
+    from agledger.verify.verify_export import _iso_of_ms  # pyright: ignore[reportPrivateUsage]
+
+    return _iso_of_ms(ms)
+
+
+def test_a_read_at_stamped_seconds_after_the_iat_holds_and_one_moved_before_the_skew_does_not() -> None:
+    from agledger.verify import READ_LOG_STAMP_SKEW_SECONDS
+
+    later = _valid()
+    row = later.org_admin_reads[1]
+    row["read_at"] = _iso((_iat_of(row["cose_sign1"]) + 4) * 1000 + 367)
+    assert verify_dump(later).ok
+    moved = _valid()
+    leaf = moved.org_admin_reads[1]
+    leaf["read_at"] = _iso((_iat_of(leaf["cose_sign1"]) - READ_LOG_STAMP_SKEW_SECONDS - 1) * 1000)
+    failure = _only(verify_dump(moved))
+    assert (failure.code, failure.leaf_index) == ("TENANT_READ_CLAIM_MISMATCH", 1)
+    assert f"is more than {READ_LOG_STAMP_SKEW_SECONDS} seconds before the signed iat" in failure.message
+    head = _valid()
+    cp = head.org_admin_reads_checkpoints[0]
+    cp["checkpoint_at"] = _iso((_iat_of(cp["cose_sign1"]) - READ_LOG_STAMP_SKEW_SECONDS - 1) * 1000)
+    assert _only(verify_dump(head)).code == "TENANT_CHECKPOINT_CLAIM_MISMATCH"

@@ -51,6 +51,7 @@ from agledger.verify.anchors import (
     RewindAcknowledgement,
     anchor_document_iat,
     compare_checkpoint_anchors,
+    page_acknowledgement_copy_disagreement,
     verify_rewind_acknowledgements,
 )
 from agledger.verify.export_anchors import ExportAnchorsWalkView
@@ -352,13 +353,43 @@ def verify_bulk_export(
     given_sources = read_acknowledgement_sources(_FN, acknowledgements)
     read, given_order = read_pages(pages, "bulk", _FN)
     # The acknowledgements the pages carry (Server 4.0.0, to every caller),
-    # then those the caller gave, each once by entryId.
+    # then those the caller gave, each once by entryId. A page's item whose
+    # unsigned coveredRanges are not its signed coveredFindings for the chains
+    # that page holds fails, as on a record export, and covers nothing.
+    copy_findings: list[ExportWalkFinding] = []
+    bad_copies: set[str] = set()
     carried: list[object] = []
-    for page in read:
+    for i, page in enumerate(read):
         ack: object = cast("Mapping[str, Any]", page["exportMetadata"]).get("acknowledgedRewinds")
-        if isinstance(ack, list):
-            carried.append(cast("list[object]", ack))
-    page_sources = read_acknowledgement_sources(_FN, carried)
+        if not isinstance(ack, list):
+            continue
+        carried.append(cast("list[object]", ack))
+        on_page = {
+            r["recordId"].lower()
+            for r in cast("list[Mapping[str, Any]]", page.get("data") or [])
+            if isinstance(r.get("recordId"), str) and r["recordId"] != ""
+        }
+        for j, item in enumerate(cast("list[object]", ack)):
+            why = page_acknowledgement_copy_disagreement(item, on_page)
+            if why is None:
+                continue
+            raw_id = cast("Mapping[str, Any]", item).get("entryId") if isinstance(item, Mapping) else None
+            entry_id = raw_id if isinstance(raw_id, str) else None
+            if entry_id is not None:
+                bad_copies.add(entry_id.lower())
+            copy_findings.append(
+                ExportWalkFinding(
+                    "REWIND_ACKNOWLEDGEMENT_INVALID",
+                    i + 1,
+                    f"Page {i + 1} exportMetadata.acknowledgedRewinds[{j}] (RESTORE_EPOCH "
+                    f"{entry_id if entry_id is not None else 'with no entryId'}): {why}. It covers nothing.",
+                )
+            )
+    page_sources = [
+        (item, src)
+        for item, src in read_acknowledgement_sources(_FN, carried)
+        if str(item.get("entryId")).lower() not in bad_copies
+    ]
     page_ack_ids = {str(item.get("entryId")).lower() for item, _ in page_sources}
     supplied_sources = [
         *page_sources,
@@ -369,7 +400,7 @@ def verify_bulk_export(
         raise TypeError(f"{_FN}: the input holds no page.")
     assert_walk_read_after_signed(_FN, export_date, read)
     merged = merge_page_metadata(read)
-    findings: list[ExportWalkFinding] = [*merged.findings, *page_read_time_findings(read)]
+    findings: list[ExportWalkFinding] = [*merged.findings, *page_read_time_findings(read), *copy_findings]
     incomplete: list[str] = []
     notes: list[str] = []
 
@@ -876,8 +907,9 @@ def _judge_unheld_chains(
     (``bulkExport``) serves that org's record chains, which an org admin's
     listing of ``GET /v1/audit-vault/checkpoints`` names (a listing naming no
     platform-ops checkpoint and one schema chain); schema chains are never in
-    the bulk export. A ``recordId`` filter serves that chain alone. Then each
-    checkpoint: under a ``to`` bound, one signed more than
+    the bulk export. A ``recordId`` filter serves that chain alone. The
+    filters below apply to every chain served, the platform-ops chain as much
+    as a record chain. Then each checkpoint: under a ``to`` bound, one signed more than
     ``_TO_BOUND_SKEW_SECONDS`` before it is inside the query, one signed later
     cannot be placed; an ``agentId`` or ``from`` filter, or a query the pages
     do not establish, places none.
@@ -953,9 +985,7 @@ def _judge_unheld_chains(
                 if chain_key == flt.record_id.lower()
                 else ("out", f"the walk's query reads record {flt.record_id} alone")
             )
-        if kind == "platform-ops":
-            if platform_walk:
-                return "in", ""
+        if kind == "platform-ops" and not platform_walk:
             return (
                 ("out", "the platform-ops chain, which a walk under an org admin key does not serve")
                 if org_walk

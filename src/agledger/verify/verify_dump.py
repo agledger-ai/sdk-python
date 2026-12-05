@@ -41,6 +41,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -69,6 +70,7 @@ from agledger.verify.key_statements import (
     assert_not_pinned_and_distrusted,
     cbor_plain,
     compute_key_trust,
+    instant_ms,
     is_unverifiable,
     key_statement_from_dump_row,
     parse_trust_anchors,
@@ -128,6 +130,7 @@ from agledger.verify.verify_export import (
     describe_unsupported_algorithm,
     distrust_accounts,
     earliest_key_activation,
+    iso_of_iat,
     js_text,
     optional_checks_report,
     org_read_leaf_hash,
@@ -337,16 +340,59 @@ def _envelope_bytes(cose_sign1: object) -> bytes:
 
 
 def _claim_disagreement(
-    cose_sign1: object, expect: Callable[[_SignedClaim], list[tuple[str, object, object]]]
+    cose_sign1: object,
+    expect: Callable[[_SignedClaim], list[tuple[str, object, object]]],
+    stamp: tuple[str, object] | None = None,
 ) -> str | None:
-    """Why an envelope's signed claim disagrees with its row, or None when it agrees."""
+    """Why an envelope's signed claim disagrees with its row, or None when it
+    agrees. ``stamp`` is a read-log row's ``(field, value)`` time."""
     claim = _decode_signed_claim(_envelope_bytes(cose_sign1))
     if claim is None:
         return "cose_sign1 does not decode as a signed AGLedger claim"
     for name, signed, row in expect(claim):
         if not _same(signed, row):
             return f"the signed {name} {_shown(signed)} is not the row's {_shown(row)}"
-    return None
+    if stamp is None:
+        return None
+    # A read-log row's time is stamped by the database when it is written,
+    # after the claim was signed: held to the signed iat as the read-log
+    # readers hold it.
+    from agledger.verify.read_log import read_log_stamp_disagreement
+
+    return read_log_stamp_disagreement(stamp[0], claim.iat, stamp[1])
+
+
+def _read_time_guard(as_of: str | None) -> Callable[[object, Callable[[], str]], None] | None:
+    """With a read time (``as_of``), a check that raises ``TypeError`` on a
+    row signed after it: the dump was read after that row was signed, so the
+    time given is not when it was read. The iat is the whole second, rounded
+    down, so a read in that same second still holds. Without one, None."""
+    if as_of is None:
+        return None
+    read_ms = instant_ms(as_of)
+
+    def guard(cose_sign1: object, what: Callable[[], str]) -> None:
+        claim = _decode_signed_claim(_envelope_bytes(cose_sign1))
+        iat = claim.iat if claim is not None else None
+        if (
+            not isinstance(iat, (int, float))
+            or isinstance(iat, bool)
+            or not math.isfinite(iat)
+            or read_ms is None
+            or iat * 1000 <= read_ms
+        ):
+            return
+        raise TypeError(
+            f"verify_dump: as_of {as_of} is earlier than {what()}, signed at iat {js_text(iat)} "
+            f"({iso_of_iat(iat)}): the dump was read after that. Give the time the dump was read."
+        )
+
+    return guard
+
+
+def _chain_noun(chain_key: str) -> str:
+    """A chain named inside a sentence: ``record <uuid>`` or ``chain schema:<org>``."""
+    return f"chain {chain_key}" if chain_key.startswith("schema:") else f"record {chain_key}"
 
 
 def _kid_column(cp: Mapping[str, Any]) -> Any:
@@ -974,6 +1020,16 @@ def verify_vault_chains(
 
     documents = read_anchor_documents_option(anchor_documents)
     anchors = DumpAnchors(documents, as_of) if documents is not None else None
+    read_after_signed = _read_time_guard(as_of)
+    if read_after_signed is not None:
+        for cp in checkpoints:
+            read_after_signed(
+                cp.get("cose_sign1"),
+                lambda cp=cp: (
+                    f"the checkpoint at position {js_text(cp.get('chain_position'))} of "
+                    f"{_chain_noun(_checkpoint_chain_key(cp))}"
+                ),
+            )
     failures: list[Failure] = []
     accounted: list[AccountedEntry] = []
     accounted_checkpoints: list[AccountedEntry] = []
@@ -1148,6 +1204,14 @@ def verify_vault_chains(
             return report(0, seen)
         record_id = e.get("record_id")
         chain_key = _chain_key(e)
+        if read_after_signed is not None:
+            read_after_signed(
+                e.get("cose_sign1"),
+                lambda e=e, chain_key=chain_key: (
+                    f"entry {js_text(e.get('id'))} (position {js_text(e.get('chain_position'))} of "
+                    f"{_chain_noun(chain_key)})"
+                ),
+            )
         issuers.observe(chain_key, e)
         if previous_chain_key is not None and chain_key != previous_chain_key:
             close_chain(previous_chain_key)
@@ -1424,6 +1488,7 @@ def _verify_one_org_admin_reads_log(
                 ("record_id", c.predicate.get("record_id", _MISSING), _row(leaf, "record_id")),
                 ("subject digest", c.subject_sha256, _uuid_subject_digest(leaf.get("record_id"))),
             ],
+            ("read_at", leaf.get("read_at")),
         )
         if leaf_claim is not None:
             failures.append(
@@ -1519,6 +1584,7 @@ def _verify_one_org_admin_reads_log(
                 ("subject digest", c.subject_sha256, _row(cp, "root_hash")),
                 ("kid", c.kid, _kid_column(cp)),
             ],
+            ("checkpoint_at", cp.get("checkpoint_at")),
         )
         if head_claim is not None:
             failures.append(
@@ -1869,8 +1935,9 @@ def verify_dump(
 
     ``as_of``: when the dump was read, as an RFC 3339 instant. Anchors signed
     after it are listed and not judged. With none, an anchor above a chain's
-    last entry is listed as ``no_read_time``. Anything else raises
-    ``TypeError``.
+    last entry is listed as ``no_read_time``. A time earlier than the signed
+    iat of an entry or checkpoint the dump holds raises ``TypeError`` naming
+    it. Anything else raises ``TypeError``.
     """
     check_anchor_options(anchor_documents, as_of)
     # The host refusals this run meets are recorded for it alone; the verdict

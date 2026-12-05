@@ -173,6 +173,15 @@ def test_a_proof_fails_a_wrong_index_path_byte_or_moved_leaf(capsys: pytest.Capt
     moved = write("row.json", {**row, "cose_sign1": _flip(row["cose_sign1"], len(base64.b64decode(row["cose_sign1"])) - 2)})
     code, body = as_json([CHECKPOINT, "--keys", KEYS, "--proof", at("proof.json"), "--leaf", moved], capsys)
     assert (code, body["brokenAt"]["code"]) == (1, "TENANT_READ_LEAF_HASH_MISMATCH")
+    # No signature was reached: the bytes do not hash to the leaf hash.
+    assert body["leaf"]["signature"] == "not_checked"
+    _, out, _ = cli([CHECKPOINT, "--keys", KEYS, "--proof", at("proof.json"), "--leaf", moved], capsys)
+    text = " ".join(out.split())
+    assert (
+        "from the dump row's envelope: its bytes do not hash to the leaf hash served beside it, so its signature "
+        "was not checked and its columns are NOT bound"
+    ) in text
+    assert "signature FAILED" not in text
 
 
 @pytest.mark.parametrize("order", [("org-reads.json", "checkpoints.json"), ("checkpoints.json", "org-reads.json")])

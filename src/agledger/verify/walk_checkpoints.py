@@ -41,7 +41,7 @@ __all__ = [
 
 _HEX64 = re.compile(r"[0-9a-f]{64}")
 
-ListedCheckpointOutcomeKind = Literal["agrees", "disagrees", "not_comparable", "not_evidence"]
+ListedCheckpointOutcomeKind = Literal["agrees", "disagrees", "unchecked", "not_comparable", "not_evidence"]
 
 
 @dataclass(frozen=True)
@@ -50,7 +50,9 @@ class ListedCheckpointOutcome:
     ``agrees``: its envelope verifies and the entry the walk holds at its
     position has the payloadHash it signs. ``disagrees``: a failure on the
     chain (its envelope fails, or the walk's entries disagree with it).
-    ``not_comparable``: it verifies and signs a position outside what the walk
+    ``unchecked``: its signature is under an algorithm this host cannot
+    compute, so it neither agrees nor disagrees (the chain reads
+    ``unverifiable``). ``not_comparable``: it verifies and signs a position outside what the walk
     holds or can judge. ``not_evidence``: unsigned, signed by a key a
     distrusted-key entry sets aside, or not a checkpoint row."""
 
@@ -212,7 +214,7 @@ def judge_listed_checkpoints(
             findings.append(
                 ListedCheckpointFinding(p, finding.code, f"Listed checkpoint {source}: {finding.detail}")  # pyright: ignore[reportArgumentType]
             )
-            out("disagrees", finding.detail or "")
+            out("unchecked" if finding.code == "CHAIN_UNSUPPORTED_ALGORITHM" else "disagrees", finding.detail or "")
             continue
         if report.state == "unsigned":
             out(

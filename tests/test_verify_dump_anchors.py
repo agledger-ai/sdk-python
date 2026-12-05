@@ -423,3 +423,45 @@ def test_cli_keeps_the_platform_ops_note_off_a_dump_that_holds_that_chain(
     assert "accounted, ANCHOR_CHAIN_CUT" in out
     assert ORG_SCOPED_NOTE not in out
     assert PLATFORM_OPS == "00000000-0000-0000-0000-000000000000"
+
+
+def test_an_as_of_earlier_than_a_row_the_dump_holds_raises_naming_it() -> None:
+    import re
+
+    from agledger.verify.verify_dump import _decode_signed_claim  # pyright: ignore[reportPrivateUsage]
+    from agledger.verify.verify_export import _iso_of_ms  # pyright: ignore[reportPrivateUsage]
+
+    with pytest.raises(TypeError) as raised:
+        verify_dump(happy, as_of="2025-01-01T00:00:00Z")
+    assert re.fullmatch(
+        r"verify_dump: as_of 2025-01-01T00:00:00Z is earlier than the checkpoint at position \d+ of record "
+        r"[0-9a-f-]{36}, signed at iat \d+ \(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.000Z\): the dump was read after "
+        r"that\. Give the time the dump was read\.",
+        str(raised.value),
+    )
+    no_checkpoints = clone(happy)
+    no_checkpoints.vault_checkpoints.clear()
+    with pytest.raises(TypeError, match=r"is earlier than entry entry-record-aaaa-1 \(position 1 of record [0-9a-f-]{36}\), signed at iat"):
+        verify_dump(no_checkpoints, as_of="2025-01-01T00:00:00Z")
+    # Read in the same second as the latest row it holds: the iat is that second, rounded down.
+    latest = max(
+        c.iat
+        for r in [*happy.vault_entries, *happy.vault_checkpoints]
+        if (c := _decode_signed_claim(base64.b64decode(r["cose_sign1"]))) is not None and isinstance(c.iat, int)
+    )
+    assert verify_dump(happy, as_of=_iso_of_ms(latest * 1000 + 999)).ok
+    with pytest.raises(TypeError):
+        verify_dump(happy, as_of=_iso_of_ms(latest * 1000 - 1))
+
+
+def test_cli_an_as_of_earlier_than_a_row_the_dump_holds_is_exit_2(dump_dir: str, capsys: pytest.CaptureFixture[str]) -> None:
+    import re
+
+    code = run_cli([dump_dir, "--as-of", "2025-01-01T00:00:00Z"])
+    err = capsys.readouterr().err
+    assert code == 2
+    assert re.search(
+        rf"^{re.escape(dump_dir)}: --as-of 2025-01-01T00:00:00Z is earlier than the checkpoint at position \d+ of "
+        r"record [0-9a-f-]{36}, signed at iat \d+",
+        err,
+    )

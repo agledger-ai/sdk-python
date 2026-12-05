@@ -2158,6 +2158,8 @@ _OPTION_FLAGS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
         (r"(?<![.\w])exportDate\b", "--as-of"),
         (r"\bas export_date\b", "with --as-of"),
         (r"(?<![.\w])export_date\b", "--as-of"),
+        (r"(?<![.\w])asOf\b", "--as-of"),
+        (r"(?<![.\w])as_of\b", "--as-of"),
         (r"\(acknowledgements\)", "(--acknowledgements)"),
         (r"\bcomplianceRecords\b", "--compliance-record"),
         (r"\bcompliance_records\b", "--compliance-record"),
@@ -2354,9 +2356,9 @@ def run_cli(argv: Sequence[str]) -> int:
     except TypeError as err:
         return _cannot_verify(_flag_message(str(err)), report_format)
     missing = [t for t in args.targets if not os.path.exists(t)]
-    if missing == [target]:
-        return _cannot_verify(f"Cannot read {target}: no such file or directory.", report_format)
-    if len(missing) > 1:
+    if len(missing) == 1:
+        return _cannot_verify(f"Cannot read {missing[0]}: no such file or directory.", report_format)
+    if missing:
         listed = "\n".join(f"  {m}" for m in missing)
         return _cannot_verify(
             f"Cannot read {len(missing)} of the {len(args.targets)} targets, no such file or directory:\n{listed}",
@@ -2483,8 +2485,14 @@ def run_cli(argv: Sequence[str]) -> int:
                 anchor_documents=anchor_documents,
                 as_of=args.as_of,
             )
-        except (DumpLoadError, TypeError) as err:
+        except DumpLoadError as err:
             return _cannot_verify(_federation_flag_message(str(err)), report_format)
+        except TypeError as err:
+            # The walk refusing a statement file it cannot order (rows with and
+            # without created_at), or an --as-of earlier than a row the dump
+            # holds: no verdict was reached.
+            message = _flag_wording(_flag_message(_federation_flag_message(str(err))))
+            return _cannot_verify(f"{target}: {re.sub(r'^verify_dump: ', '', message)}", report_format)
         report = _dump_report_with_flags(report)
         if report_format == "json":
             print(json.dumps(report.to_json(), indent=2))

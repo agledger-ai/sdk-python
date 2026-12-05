@@ -661,8 +661,12 @@ def _chains_summary(chains: Sequence[ExportChainResult]) -> str:
 def _ends_summary(chains: Sequence[ExportChainResult]) -> str:
     signed = sum(1 for c in chains if c.held_to.by == "signed_checkpoint")
     listed = sum(len(c.held_to.checkpoints) for c in chains)
+    unchecked = sum(1 for c in chains for o in c.held_to.checkpoints if o.outcome == "unchecked")
+    not_checked = (
+        f", {unchecked} of them not checked: signed under an algorithm this host cannot compute" if unchecked > 0 else ""
+    )
     compared = (
-        f" ({listed} listed checkpoint{'' if listed == 1 else 's'} compared)"
+        f" ({listed} listed checkpoint{'' if listed == 1 else 's'} compared{not_checked})"
         if listed > 0
         else " (--checkpoints holds a chain's end to a signed checkpoint)"
     )

@@ -1116,3 +1116,118 @@ def test_walks_signed_under_ml_dsa_read_unverifiable_where_ml_dsa_keys_will_not_
         assert r.verdict == "unverifiable"
         assert r.uncomputable.count > 0
         assert "ML-DSA-87" in [a.algorithm for a in r.uncomputable.algorithms]
+
+
+# --- a page's acknowledgement held to its envelope; filters and the platform-ops chain; unchecked ---
+
+
+def _page_acknowledged_rewind(spec_: EpochSpec, page_chain_keys: list[str]) -> dict[str, Any]:
+    """An acknowledgement as a bulk export page carries it: its ranges for the
+    chains the page holds, each naming its chain."""
+    cose, _payload = restore_epoch_envelope(KEY_ED, spec_)
+    return {
+        "entryId": f"01a24000-0000-7000-8000-{spec_.position:012x}",
+        "chainPosition": spec_.position,
+        "createdAt": iso(spec_.iat + 0.12),
+        "signingKeyId": KEY_ED.kid,
+        "coseSign1": cose,
+        "coveredRanges": [
+            {"recordId": f["recordId"], "lo": f["lo"], "hi": f["hi"], "finding": f["finding"]}
+            for f in spec_.covered_findings
+            if f["recordId"] in page_chain_keys
+        ],
+    }
+
+
+def test_a_page_acknowledgement_whose_ranges_are_not_its_signed_findings_fails_and_covers_nothing() -> None:
+    import re
+
+    cut = doc(ABOVE)
+    covered = [
+        {"recordId": RECORD, "lo": 3, "hi": 5, "finding": "rewound"},
+        {"recordId": "7b0c1d9e-1111-4222-8333-944455556666", "lo": 1, "hi": 2, "finding": "rewound"},
+    ]
+    item = _page_acknowledged_rewind(EpochSpec(1, JUDGED_THROUGH - 10, covered), [RECORD])
+    # The signed list names another chain too; the page carries only its own chain's range.
+    assert item["coveredRanges"] == [{"recordId": RECORD, "lo": 3, "hi": 5, "finding": "rewound"}]
+    widened = page(record_rows())
+    widened["exportMetadata"]["acknowledgedRewinds"] = [
+        {**item, "coveredRanges": [{"recordId": RECORD, "lo": 0, "hi": 1000, "finding": "rewound"}]}
+    ]
+    r = verify_bulk_export([widened], **ED_PIN, anchor_documents=[cut], export_date=READ_AT)
+    assert r.verdict == "failed"
+    assert [(f.code, f.page) for f in r.findings] == [("REWIND_ACKNOWLEDGEMENT_INVALID", 1)]
+    assert re.fullmatch(
+        r"Page 1 exportMetadata\.acknowledgedRewinds\[0\] \(RESTORE_EPOCH [0-9a-f-]{36}\): the unsigned "
+        r"coveredRanges \[.*\] are not the signed coveredFindings for the chains the page holds \[.*\]\. It covers "
+        r"nothing\.",
+        r.findings[0].detail,
+    )
+    # It covers nothing, so the cut reads as one.
+    assert (r.anchors.verdicts[0].kind, r.anchors.verdicts[0].code) == ("disagree", "ANCHOR_CHAIN_CUT")
+    genuine = page(record_rows())
+    genuine["exportMetadata"]["acknowledgedRewinds"] = [item]
+    assert verify_bulk_export([genuine], **ED_PIN, anchor_documents=[cut], export_date=READ_AT).verdict == "trusted"
+
+
+def _platform_walk(scope: dict[str, Any]) -> list[dict[str, Any]]:
+    """A platform key's walk whose cursors carry the query's scope, so the query is established from them."""
+    import json
+
+    cursor = base64.urlsafe_b64encode(json.dumps({"after_id": _id(12), **scope}, separators=(",", ":")).encode()).decode().rstrip("=")
+    shell = page(record_rows())
+    rest = {k: v for k, v in shell.items() if k != "bulkExport"}
+    batch = {"exportBatchId": _id(900), "manifestId": _id(901), "recordCount": 1, "queryHash": "f" * 64}
+    return [
+        {**rest, "bulkExports": [batch], "nextCursor": cursor},
+        {**rest, "data": [], "bulkExports": [batch], "nextCursor": None},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("scope", "why"),
+    [
+        ({"from": "2026-01-01T00:00:00.000Z", "to": None, "recordId": None, "agentId": None},
+         r"reads entries written from 2026-01-01T00:00:00\.000Z"),
+        ({"from": None, "to": None, "recordId": None, "agentId": "7b0c1d9e-1111-4222-8333-000000000001"},
+         r"reads entries of agent 7b0c1d9e-1111-4222-8333-000000000001 alone"),
+    ],
+    ids=["from", "agentId"],
+)
+def test_a_filtered_platform_walk_reads_the_platform_ops_chain_it_holds_no_entry_of_as_undecided(
+    scope: dict[str, Any], why: str
+) -> None:
+    import re
+
+    other = "7b0c1d9e-1111-4222-8333-944455556666"
+    checkpoints = listed(listed_row(spec(chain_key=other)), {**listed_row(spec(chain_key=PLATFORM_OPS)), "chain": "admin"})
+    r = verify_bulk_export(_platform_walk(scope), **ED_PIN, checkpoints=checkpoints, export_date=READ_AT)
+    assert (r.query.established, r.query.source) == (True, "cursor")
+    assert "CHECKPOINT_ROW_MISSING" not in [f.code for f in r.findings]
+    assert r.valid is True
+    assert r.chain_set.state == "undecided"
+    assert list(r.chain_set.missing) == []
+    assert sorted(key for key, _reason in r.chain_set.undecided) == sorted([PLATFORM_OPS, other])
+    for _key, reason in r.chain_set.undecided:
+        assert re.search(why, reason)
+    assert "chain_set_undecided" in [c.reason for c in r.capped]
+
+
+def test_an_unfiltered_platform_walk_still_fails_the_platform_ops_chain_it_holds_no_entry_of() -> None:
+    checkpoints = listed({**listed_row(spec(chain_key=PLATFORM_OPS)), "chain": "admin"})
+    r = verify_bulk_export(_platform_walk({}), **ED_PIN, checkpoints=checkpoints, export_date=READ_AT)
+    assert "CHECKPOINT_ROW_MISSING" in [f.code for f in r.findings]
+    assert list(r.chain_set.missing) == [PLATFORM_OPS]
+
+
+def test_a_listed_checkpoint_this_host_cannot_check_reads_unchecked(fips_host: Any) -> None:
+    r = verify_bulk_export([page(record_rows())], **ED_PIN, checkpoints=listed(listed_row(spec())), export_date=READ_AT)
+    chain = next(c for c in r.chains if c.chain_key == RECORD)
+    assert [o.outcome for o in chain.held_to.checkpoints] == ["unchecked"]
+    assert chain.result.verdict == "unverifiable"
+    assert r.verdict == "unverifiable"
+    from agledger.verify._walk_cli import _ends_summary  # pyright: ignore[reportPrivateUsage]
+
+    assert _ends_summary(r.chains).endswith(
+        "(1 listed checkpoint compared, 1 of them not checked: signed under an algorithm this host cannot compute)"
+    )
