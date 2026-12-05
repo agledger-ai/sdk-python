@@ -49,8 +49,8 @@ verify = [
     "cryptography>=49.0",
     "cbor2>=5.9",
 ]
-# The OIDC cert credential (oidc_cert_credential) holds an in-memory Ed25519
-# key pair. Kept out of the base install: an API-key caller never needs it.
+# The OIDC cert credential (oidc_cert_credential) holds an in-memory ECDSA P-384
+# (or ML-DSA) key pair. Kept out of the base install: an API-key caller never needs it.
 oidc = [
     "cryptography>=49.0",
 ]
