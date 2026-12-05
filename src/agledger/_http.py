@@ -62,8 +62,8 @@ MAX_RETRY_AFTER = MAX_BACKOFF
 DEFAULT_MAX_PAGES = 100
 # A walk waits out a held-back page (``heldBack: true``, the bulk audit export)
 # and resends its cursor. It raises StreamHeldBackError, carrying the cursor to
-# resume from, when the Server asks for more than this many seconds or after
-# this many held-back pages in a row. As @agledger/sdk does.
+# resume from, when the Server asks for more than this many seconds or when
+# this many held-back pages have arrived in a row. As @agledger/sdk does.
 HELD_BACK_MAX_WAIT_SECONDS = 300
 HELD_BACK_MAX_PAGES = 20
 HELD_BACK_DEFAULT_WAIT_SECONDS = 5
@@ -488,8 +488,8 @@ def _held_back(
     """For a held-back page: the cursor to resend and the seconds to wait first.
 
     Raises :class:`StreamHeldBackError` instead when the Server asks for more
-    than :data:`HELD_BACK_MAX_WAIT_SECONDS`, or the stream has been held back
-    more than :data:`HELD_BACK_MAX_PAGES` pages in a row. An empty held-back
+    than :data:`HELD_BACK_MAX_WAIT_SECONDS`, or when this page is the
+    :data:`HELD_BACK_MAX_PAGES`-th held-back page in a row. An empty held-back
     page hands back the cursor it was sent, so it is not the end of the walk."""
     next_cursor = page.get("nextCursor")
     resume = str(next_cursor) if next_cursor else cursor
@@ -497,7 +497,7 @@ def _held_back(
     wait = max(HELD_BACK_MIN_WAIT_SECONDS, float(raw)) if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw >= 0 else float(
         HELD_BACK_DEFAULT_WAIT_SECONDS
     )
-    if wait > HELD_BACK_MAX_WAIT_SECONDS or held_pages > HELD_BACK_MAX_PAGES:
+    if wait > HELD_BACK_MAX_WAIT_SECONDS or held_pages >= HELD_BACK_MAX_PAGES:
         held_by = page.get("heldBy")
         raise StreamHeldBackError(
             path, resume, wait, held_pages, yielded, cast("Mapping[str, Any]", held_by) if isinstance(held_by, Mapping) else None

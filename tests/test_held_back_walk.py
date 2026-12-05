@@ -106,14 +106,17 @@ def test_a_3600_second_hold_raises_with_the_cursor_to_resume(monkeypatch: pytest
 
 
 @respx.mock
-def test_twenty_one_held_back_pages_in_a_row_raise(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("agledger._http.time.sleep", lambda s: None)
-    respx.get(URL).mock(return_value=_held("c1", wait=1))
+def test_the_twentieth_held_back_page_in_a_row_raises(monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[float] = []
+    monkeypatch.setattr("agledger._http.time.sleep", waits.append)
+    route = respx.get(URL).mock(return_value=_held("c1", wait=1))
     client = AgledgerClient(api_key="k", base_url=BASE)
     with pytest.raises(StreamHeldBackError) as raised:
         list(client.compliance.export_audit_vault_all())
-    assert raised.value.held_back_pages == 21
+    assert raised.value.held_back_pages == 20
     assert raised.value.cursor == "c1"
+    assert route.call_count == 20
+    assert len(waits) == 19
 
 
 @respx.mock
@@ -173,17 +176,18 @@ async def test_async_a_3600_second_hold_raises_with_the_cursor() -> None:
 
 @respx.mock
 @pytest.mark.asyncio
-async def test_async_twenty_one_held_back_pages_in_a_row_raise(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_async_the_twentieth_held_back_page_in_a_row_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     async def fake_sleep(s: float) -> None:
         return None
 
     monkeypatch.setattr("agledger._http.asyncio.sleep", fake_sleep)
-    respx.get(URL).mock(return_value=_held("c1", wait=1))
+    route = respx.get(URL).mock(return_value=_held("c1", wait=1))
     async with AsyncAgledgerClient(api_key="k", base_url=BASE) as client:
         with pytest.raises(StreamHeldBackError) as raised:
             async for _ in client.compliance.export_audit_vault_all():
                 pass
-    assert raised.value.held_back_pages == 21
+    assert raised.value.held_back_pages == 20
+    assert route.call_count == 20
 
 
 @respx.mock
