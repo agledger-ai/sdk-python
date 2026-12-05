@@ -115,8 +115,8 @@ class ExportWalkReport:
             "entries": self.entries,
             "endsAtNullCursor": self.ends_at_null_cursor,
             "incomplete": list(self.incomplete),
-            "order": list(self.order),
             "notes": list(self.notes),
+            "order": list(self.order),
         }
 
 
