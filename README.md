@@ -1115,7 +1115,7 @@ bulk_pages = walk(admin.compliance.export_audit_vault, limit=100)
 # add export_date="<when the last page was read>".
 bulk = verify_bulk_export(bulk_pages, trust_anchors=[pin])
 print(bulk.verdict)    # the worst chain's verdict, or None on a walk that holds no entry
-print(bulk.walk)       # pages, entries, ends_at_null_cursor, incomplete (reasons), notes, order
+print(bulk.walk)       # pages, entries, ends_at_null_cursor, incomplete (reasons), notes, order, cursors (all, some or none state one)
 print(bulk.read_time)  # export_date, source, chains (chain_key, export_date, source), undated, detail
 for chain in bulk.chains:
     # held_to: the last position verified, held by the page content or a signed checkpoint

@@ -47,6 +47,7 @@ from agledger.verify.export_pages import (
     assert_walk_read_after_signed,
     cap_slice,
     cursor_link_reasons,
+    cursors_stated,
     decode_cursor,
     entry_of_row,
     latest_read_time,
@@ -670,7 +671,7 @@ def verify_schema_chain_export(
         WalkParts(
             chains=chains,
             findings=findings,
-            walk=ExportWalkReport(len(read), len(rows), complete, incomplete, notes, list(given_order)),
+            walk=ExportWalkReport(len(read), len(rows), complete, incomplete, notes, list(given_order), cursors_stated(read)),
             export_date=read_at,
             read_source=walk_read.source,
             chain_read_times=[

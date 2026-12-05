@@ -427,10 +427,6 @@ def _stale_pin(result: WalkResult) -> bool:
     return result.verdict == "unanchored" and not result.valid and kt is not None and bool(kt.successor_pins)
 
 
-#: How the library's note on a walk whose pages state no cursor (a Server before 4.0.0) begins.
-_NO_CURSOR_NOTE = "No page states the cursor it was requested with"
-
-
 def _field(label: str, text: str) -> list[str]:
     """Label and text as one report field, its continuation lines indented under it."""
     first, *rest = _wrapped(text, "", 74) or [""]
@@ -507,8 +503,7 @@ def format_walk_report_text(result: WalkResult, files: Sequence[str], list_all: 
         suffix = f" ({mark})" if mark is not None and b.code != "CHAIN_UNSUPPORTED_ALGORITHM" else ""
         lines.append(f"  broken at: [{b.code}] {where}: {b.detail or ''}{suffix}")
     lines.append("")
-    # The library notes a walk none of whose pages states its cursor; one where only some do is incomplete.
-    by_cursor = not result.walk.incomplete and not any(n.startswith(_NO_CURSOR_NOTE) for n in result.walk.notes)
+    by_cursor = result.walk.cursors == "all" and not result.walk.incomplete
     lines.append(
         f"  pages             : {result.walk.pages} in {len(files)} file{'' if len(files) == 1 else 's'}, "
         f"put in walk order by {'the cursor each was requested with' if by_cursor else 'what they hold'}"

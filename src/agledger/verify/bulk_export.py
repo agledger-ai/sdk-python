@@ -65,6 +65,7 @@ from agledger.verify.export_pages import (
     assert_walk_read_after_signed,
     cap_slice,
     cursor_link_reasons,
+    cursors_stated,
     decode_cursor,
     entry_of_row,
     latest_read_time,
@@ -174,8 +175,7 @@ class BulkWalkQuery:
 @dataclass(frozen=True)
 class BulkWalkChainSet:
     """Whether the set of chains a bulk walk holds was held to anything
-    signed. The pages state where each ends and nothing about where it began,
-    so the chains of the walk are the ones these pages hold, unless a listed
+    signed. The pages' cursors are unsigned, so the chains of the walk are the ones these pages hold, unless a listed
     checkpoint (``checkpoints``) or an anchor document of another chain shows
     one missing.
 
@@ -777,7 +777,7 @@ def verify_bulk_export(
         WalkParts(
             chains=chains,
             findings=findings,
-            walk=ExportWalkReport(len(read), entries, complete, incomplete, notes, list(given_order)),
+            walk=ExportWalkReport(len(read), entries, complete, incomplete, notes, list(given_order), cursors_stated(read)),
             export_date=walk_read.export_date,
             read_source=walk_read.source,
             chain_read_times=[
@@ -906,7 +906,7 @@ def _judge_unheld_chains(
             BulkWalkChainSet(
                 "pages_only",
                 "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these "
-                "pages hold: a page states the cursor it ends at and nothing about where it began.",
+                "pages hold: a chain whose every page is missing shows only where something signed names it.",
             ),
             findings,
             verdicts,

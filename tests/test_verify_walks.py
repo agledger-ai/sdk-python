@@ -99,7 +99,7 @@ def test_a_whole_walk_reads_trusted_under_the_vault_key_s_pin_every_chain_whole(
     assert r.kind == "bulk"
     assert (r.verdict, r.valid, r.empty) == ("trusted", True, False)
     assert r.walk.to_json() == {
-        "pages": 8, "entries": 69, "endsAtNullCursor": True, "incomplete": [], "notes": [NO_CURSOR_NOTE], "order": list(range(8)),
+        "pages": 8, "entries": 69, "endsAtNullCursor": True, "incomplete": [], "notes": [NO_CURSOR_NOTE], "order": list(range(8)), "cursors": "none",
     }
     assert (r.total_entries, r.verified_entries, len(r.chains)) == (69, 69, 26)
     assert all(c.extent == "whole" and c.result.verdict == "trusted" and c.chain == "record" for c in r.chains)
@@ -542,7 +542,7 @@ def test_a_whole_schema_walk_reads_trusted_held_to_the_first_page_s_count_and_ch
     r = verify_schema_chain_export(schema_walk(), **PINNED)
     assert (r.kind, r.verdict, r.valid) == ("schema-chain", "trusted", True)
     assert r.walk.to_json() == {
-        "pages": 3, "entries": 8, "endsAtNullCursor": True, "incomplete": [], "notes": [NO_CURSOR_NOTE], "order": [0, 1, 2],
+        "pages": 3, "entries": 8, "endsAtNullCursor": True, "incomplete": [], "notes": [NO_CURSOR_NOTE], "order": [0, 1, 2], "cursors": "none",
     }
     assert (r.org_id, r.org_id_source, r.checkpoint_key, r.total_entries, r.verified_entries) == (ORG, "signed", KEY, 8, 8)
     [chain] = r.chains

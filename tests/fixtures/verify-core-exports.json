@@ -1,5 +1,5 @@
 {
- "verifyCore": "3.0.0 @ 954001f1",
+ "verifyCore": "3.0.0 @ 1fd3ba3e",
  "runs": {
   "export/valid.json|keysFile": {
    "file": "export/valid.json",
@@ -35333,7 +35333,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -39700,7 +39701,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -39763,7 +39764,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -44022,7 +44024,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -44085,7 +44087,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -48452,7 +48455,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -48509,7 +48512,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -52876,7 +52880,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -52927,7 +52931,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -57294,7 +57299,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -57344,7 +57349,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -58188,7 +58194,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -58233,7 +58239,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -62244,7 +62251,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -62296,7 +62303,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -64372,7 +64380,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -64422,7 +64430,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -65618,7 +65627,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -65669,7 +65678,8 @@
       4,
       5,
       6
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -69685,7 +69695,7 @@
     ],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -69742,7 +69752,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -70316,7 +70327,7 @@
     ],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -70374,7 +70385,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -74772,7 +74784,7 @@
     ],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -74838,7 +74850,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -79236,7 +79249,7 @@
     ],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -79299,7 +79312,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -83666,7 +83680,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -83740,7 +83754,8 @@
       6,
       7,
       8
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -88138,7 +88153,7 @@
     ],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -88208,7 +88223,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -89303,7 +89319,7 @@
     ],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -89353,7 +89369,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -90197,7 +90214,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -90247,7 +90264,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -94624,7 +94642,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -94687,7 +94705,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -99064,7 +99083,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -99127,7 +99146,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -103504,7 +103524,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -103567,7 +103587,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -107937,7 +107958,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -107995,7 +108016,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -112016,7 +112038,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -112069,7 +112091,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -116090,7 +116113,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -116148,7 +116171,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -120527,7 +120551,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -120590,7 +120614,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -124969,7 +124994,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -125032,7 +125057,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -129411,7 +129437,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -129474,7 +129500,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -133853,7 +133880,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -133916,7 +133943,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -138314,7 +138342,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -138377,7 +138405,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -142744,7 +142773,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -142807,7 +142836,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -147192,7 +147222,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -147255,7 +147285,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -151622,7 +151653,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -151685,7 +151716,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -156070,7 +156102,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -156134,7 +156166,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -160501,7 +160534,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -160564,7 +160597,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -164931,7 +164965,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -164995,7 +165029,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -169393,7 +169428,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -169449,7 +169484,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [],
     "findings": [],
@@ -169491,7 +169527,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -169535,7 +169571,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -174066,7 +174103,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -178609,7 +178647,8 @@
       5,
       6,
       7
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -183037,7 +183076,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -183333,7 +183373,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -183645,7 +183686,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -184110,7 +184152,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -184578,7 +184621,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -184909,7 +184953,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -185205,7 +185250,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -185519,7 +185565,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -185849,7 +185896,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -186154,7 +186202,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -186445,7 +186494,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -186736,7 +186786,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -187021,7 +187072,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -187310,7 +187362,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -187599,7 +187652,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -187888,7 +187942,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -188162,7 +188217,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -188451,7 +188507,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -188729,7 +188786,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -189033,7 +189091,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -189327,7 +189386,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -189631,7 +189691,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -189935,7 +189996,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -190240,7 +190302,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -190544,7 +190607,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -190848,7 +190912,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -191157,7 +191222,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -191461,7 +191527,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -191777,7 +191844,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -192068,7 +192136,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -192357,7 +192426,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -192656,7 +192726,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -192950,7 +193021,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -193267,7 +193339,8 @@
       1,
       2,
       3
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -193580,7 +193653,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -193900,7 +193974,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -194216,7 +194291,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -194530,7 +194606,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -194844,7 +194921,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -195158,7 +195236,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -195470,7 +195549,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [],
     "findings": [],
@@ -195542,7 +195622,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -195858,7 +195939,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -196168,7 +196250,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -196441,7 +196524,8 @@
       2,
       3,
       4
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -197070,7 +197154,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -197123,7 +197207,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -197773,7 +197858,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -197825,7 +197910,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -198462,7 +198548,7 @@
     ],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -198510,7 +198596,8 @@
      "notes": [],
      "order": [
       0
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -199293,7 +199380,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -199341,7 +199428,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -199889,7 +199977,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -199941,7 +200029,8 @@
       2,
       1,
       0
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -200570,7 +200659,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -200626,7 +200715,8 @@
       1,
       2,
       3
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -201253,7 +201343,7 @@
     ],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -201309,7 +201399,8 @@
       2,
       3,
       4
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -201946,7 +202037,7 @@
     ],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -202003,7 +202094,8 @@
       2,
       3,
       4
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -202640,7 +202732,7 @@
     ],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -202697,7 +202789,8 @@
       2,
       3,
       4
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -203334,7 +203427,7 @@
     ],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -203391,7 +203484,8 @@
       2,
       3,
       4
-     ]
+     ],
+     "cursors": "some"
     },
     "chains": [
      {
@@ -204028,7 +204122,7 @@
     ],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -204086,7 +204180,8 @@
       2,
       3,
       4
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -204727,7 +204822,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -204784,7 +204879,8 @@
       2,
       3,
       4
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -205413,7 +205509,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -205468,7 +205564,8 @@
       2,
       3,
       4
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -206097,7 +206194,7 @@
     "capped": [],
     "chainSet": {
      "state": "pages_only",
-     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a page states the cursor it ends at and nothing about where it began.",
+     "detail": "No checkpoint listing or anchor document was given, so the chains of the walk are the ones these pages hold: a chain whose every page is missing shows only where something signed names it.",
      "missing": [],
      "undecided": [],
      "outside": []
@@ -206150,7 +206247,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -206428,7 +206526,8 @@
      "notes": [],
      "order": [
       0
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -206680,7 +206779,8 @@
       0,
       1,
       2
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -206971,7 +207071,8 @@
      "order": [
       0,
       1
-     ]
+     ],
+     "cursors": "all"
     },
     "chains": [
      {
@@ -207256,7 +207357,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -207584,7 +207686,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -207912,7 +208015,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -208240,7 +208344,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -208568,7 +208673,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -208896,7 +209002,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -209228,7 +209335,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -209513,7 +209621,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -209784,7 +209893,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -210078,7 +210188,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {
@@ -210367,7 +210478,8 @@
      ],
      "order": [
       0
-     ]
+     ],
+     "cursors": "none"
     },
     "chains": [
      {

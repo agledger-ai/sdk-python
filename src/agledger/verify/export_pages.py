@@ -100,7 +100,12 @@ class ExportWalkReport:
     ``incomplete``: each reason ``ends_at_null_cursor`` is False. ``order``:
     for each page in walk order, its index among the pages as given (0-based,
     counting each page a string or list holds); see :func:`walk_order`.
-    ``notes``: what was not checked about the walk, and why."""
+    ``notes``: what was not checked about the walk, and why. ``cursors``:
+    which pages state the cursor they were requested with
+    (``exportMetadata.cursor``, Server 4.0.0): ``all``, ``some`` (itself a
+    reason in ``incomplete``), or ``none`` (a Server before 4.0.0), where a
+    page missing between two given pages shows only where something signed
+    names what it held."""
 
     pages: int
     entries: int
@@ -108,6 +113,7 @@ class ExportWalkReport:
     incomplete: list[str] = field(default_factory=list[str])
     notes: list[str] = field(default_factory=list[str])
     order: list[int] = field(default_factory=list[int])
+    cursors: Literal["all", "some", "none"] = "none"
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -117,6 +123,7 @@ class ExportWalkReport:
             "incomplete": list(self.incomplete),
             "notes": list(self.notes),
             "order": list(self.order),
+            "cursors": self.cursors,
         }
 
 
@@ -540,6 +547,12 @@ def request_cursor(page: Mapping[str, Any]) -> str | object | None:
     if isinstance(cursor, str) and cursor != "":
         return cursor
     return None if cursor is None else _UNDEFINED
+
+
+def cursors_stated(pages: Sequence[Mapping[str, Any]]) -> Literal["all", "some", "none"]:
+    """Which of the pages state the cursor they were requested with."""
+    stated = sum(1 for p in pages if request_cursor(p) is not _UNDEFINED)
+    return "none" if stated == 0 else "all" if stated == len(pages) else "some"
 
 
 def _cursor_order(pages: Sequence[Mapping[str, Any]]) -> list[int] | None:
