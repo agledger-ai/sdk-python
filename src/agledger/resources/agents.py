@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
 from agledger._http import AsyncHttpClient, HttpClient
@@ -56,6 +57,25 @@ class AgentsResource:
         raw = self._http.get_page("/v1/agents", params=params)
         raw["data"] = [AgentDirectoryEntry.model_validate(d) for d in raw.get("data", [])]
         return Page[AgentDirectoryEntry].model_validate(raw)
+
+    def list_all(
+        self,
+        *,
+        limit: int | None = None,
+        include_deactivated: bool | None = None,
+        max_pages: int | None = None,
+    ) -> Iterator[AgentDirectoryEntry]:
+        """Auto-paginate through the org agent directory.
+
+        ``limit`` sets the page size and ``include_deactivated`` is sent with
+        every page. Raises :class:`PaginationLimitError` if the walk hits the
+        runaway guard rather than returning a prefix; pass ``max_pages`` to
+        bound it yourself."""
+        params: dict[str, Any] = {}
+        if limit is not None: params["limit"] = limit
+        if include_deactivated is not None: params["includeDeactivated"] = include_deactivated
+        for item in self._http.paginate("/v1/agents", params=params or None, max_pages=max_pages):
+            yield AgentDirectoryEntry.model_validate(item)
 
     def get(self, agent_id: str) -> AgentProfile:
         """Get an agent profile."""
@@ -126,6 +146,19 @@ class AsyncAgentsResource:
         raw = await self._http.get_page("/v1/agents", params=params)
         raw["data"] = [AgentDirectoryEntry.model_validate(d) for d in raw.get("data", [])]
         return Page[AgentDirectoryEntry].model_validate(raw)
+
+    async def list_all(
+        self,
+        *,
+        limit: int | None = None,
+        include_deactivated: bool | None = None,
+        max_pages: int | None = None,
+    ) -> AsyncIterator[AgentDirectoryEntry]:
+        params: dict[str, Any] = {}
+        if limit is not None: params["limit"] = limit
+        if include_deactivated is not None: params["includeDeactivated"] = include_deactivated
+        async for item in self._http.paginate("/v1/agents", params=params or None, max_pages=max_pages):
+            yield AgentDirectoryEntry.model_validate(item)
 
     async def get(self, agent_id: str) -> AgentProfile:
         """Get an agent profile."""

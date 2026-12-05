@@ -893,6 +893,22 @@ class RecordsResource:
         raw["data"] = [RecordRow.model_validate(m) for m in raw.get("data", [])]
         return Page[RecordRow].model_validate(raw)
 
+    def list_all_sub_records(
+        self,
+        record_id: str,
+        *,
+        limit: int | None = None,
+        max_pages: int | None = None,
+    ) -> Iterator[RecordRow]:
+        """Auto-paginate through the direct sub-Records of a Record.
+
+        ``limit`` sets the page size. Raises :class:`PaginationLimitError` if the
+        walk hits the runaway guard rather than returning a prefix; pass
+        ``max_pages`` to bound it yourself."""
+        params = {"limit": limit} if limit is not None else None
+        for item in self._http.paginate(f"/v1/records/{seg(record_id)}/sub-records", params=params, max_pages=max_pages):
+            yield RecordRow.model_validate(item)
+
     def delegate(self, record_id: str, **kwargs: Any) -> RecordRow:
         """Delegate a Record by creating a child Record. Uses the unified
         ``POST /v1/records`` endpoint with ``parent_record_id`` set."""
@@ -1695,6 +1711,17 @@ class AsyncRecordsResource:
         raw = await self._http.get_page(f"/v1/records/{seg(record_id)}/sub-records", params=params or None)
         raw["data"] = [RecordRow.model_validate(m) for m in raw.get("data", [])]
         return Page[RecordRow].model_validate(raw)
+
+    async def list_all_sub_records(
+        self,
+        record_id: str,
+        *,
+        limit: int | None = None,
+        max_pages: int | None = None,
+    ) -> AsyncIterator[RecordRow]:
+        params = {"limit": limit} if limit is not None else None
+        async for item in self._http.paginate(f"/v1/records/{seg(record_id)}/sub-records", params=params, max_pages=max_pages):
+            yield RecordRow.model_validate(item)
 
     async def delegate(self, record_id: str, **kwargs: Any) -> RecordRow:
         kwargs["parent_record_id"] = record_id

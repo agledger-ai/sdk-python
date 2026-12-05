@@ -246,7 +246,8 @@ Server 4.0.0 holds back (`heldBack`, `retryAfterSeconds`, possibly empty) is wai
 out and its cursor resent. When the Server asks for more than 300 seconds, or
 holds the stream back for 20 pages in a row, the walk raises
 `StreamHeldBackError`, whose `cursor` is where to resume. Every `list_all`
-walk behaves the same way.
+walk behaves the same way. `agents.list_all()` walks the org agent directory and
+`records.list_all_sub_records(record_id)` walks the direct sub-Records of a Record.
 
 ### Provenance, search bounds and counts
 
