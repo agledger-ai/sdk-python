@@ -2,7 +2,7 @@
 
 The official Python SDK for [AGLedger](https://agledger.ai): change control for AI agents. Agent memory, approvals, audit trail, and notifications: one API, one signed ledger, self-hosted.
 
-Requires an AGLedger Server 2.0 or later; the fields and methods that need 3.0.0 or 4.0.0 say so below. For a 1.x Server, use `pip install "agledger==1.12.0"`, the last release that supports it.
+API-key use works against an AGLedger Server 2.0 or later; the fields and methods that need 3.0.0 or 4.0.0 say so below. OIDC cert exchange (`oidc_cert_credential`) needs a Server 4.0.0 or later: against an older Server, keep `agledger` 3.2.0 for cert exchange. For a 1.x Server, use `pip install "agledger==1.12.0"`, the last release that supports it.
 
 **Learn more**
 
@@ -116,7 +116,8 @@ fresh token on every call.
 
 ## OIDC workload identity
 
-An agent can run with no AGLedger secret at rest. The operator registers your
+Needs AGLedger Server 4.0.0 or later; against an older Server, keep `agledger`
+3.2.0 for cert exchange. An agent can run with no AGLedger secret at rest. The operator registers your
 identity provider as a trusted issuer; the agent then trades a short-lived token
 from that provider for a certificate the Server signs, bound to a key pair the
 SDK generates in memory. `oidc_cert_credential` does the exchange, renews the
@@ -174,7 +175,7 @@ lists what the Server binds, and a FIPS-mode Server binds P-384 only. An
 ML-DSA-87 key puts a 6172-character signature header and a cert of about 12 KB
 on every request, so check the header limits of any proxy in between. A
 `cryptography` build that cannot generate an ML-DSA key raises
-`ConfigurationError`; ES384 works everywhere.
+`ConfigurationError`; ES384 works on every runtime and every Server from 4.0.0.
 
 Build one credential per process for each Server and pass it to every client
 for that Server: each credential makes its own exchanges, and the Server
@@ -366,24 +367,28 @@ subscriptions default to this when the Server has a vault signing key. The wire
 the `ed25519` and `ecdsa-p256-sha256` deliveries a Server before 4.0.0 signed.
 
 ```python
+from collections.abc import Mapping
+
 from agledger.webhooks import verify_rfc9421, SignatureAlgorithmUnavailableError
 
 # Resolve the Server's published keys once (cache them); the delivery's
 # keyid is matched against them automatically.
 keys = client.verification_keys.list().data
 
-try:
-    is_valid = verify_rfc9421(
-        request.headers,  # must include content-digest, signature-input, signature, x-agledger-idempotency-key
-        raw_body,
-        keys,             # or a single base64 public key string
-    )
-    if not is_valid:
-        return Response(status=401)
-except SignatureAlgorithmUnavailableError:
-    # This host cannot compute the algorithm, so nothing was checked. Your
-    # configuration, not the sender's: 401 would blame the wrong party.
-    return Response(status=500)
+
+def webhook_status(headers: Mapping[str, str], raw_body: bytes) -> int:
+    """The HTTP status to answer a delivery with."""
+    try:
+        is_valid = verify_rfc9421(
+            headers,   # must include content-digest, signature-input, signature, x-agledger-idempotency-key
+            raw_body,  # the bytes as received, before any JSON parsing
+            keys,      # or a single base64 public key string
+        )
+    except SignatureAlgorithmUnavailableError:
+        # This host cannot compute the algorithm, so nothing was checked. Your
+        # configuration, not the sender's: 401 would blame the wrong party.
+        return 500
+    return 200 if is_valid else 401
 ```
 
 `verify_rfc9421` recomputes the RFC 9530 Content-Digest, reconstructs the RFC 9421
@@ -1581,11 +1586,12 @@ Server served, parsed:
 
 ```python
 import json
+from typing import Any
 
 from agledger.verify import verify_org_read_checkpoint
 
 
-def load(path: str) -> object:
+def load(path: str) -> Any:
     with open(path, encoding="utf-8") as fh:
         return json.load(fh)
 
@@ -1656,8 +1662,9 @@ registration = client.scitt.entries.register(signed_statement)
 # registration.entry_id: the entry the Server created, read from the response's
 # Location header (None only if something between you and the Server removed it)
 
-transparent = client.scitt.entries.get(registration.entry_id)
-# Transparent Statement: Signed Statement with one or more Receipts embedded
+if registration.entry_id is not None:
+    transparent = client.scitt.entries.get(registration.entry_id)
+    # Transparent Statement: Signed Statement with one or more Receipts embedded
 
 keys = client.scitt.keys.list()
 # COSE_KeySet of the Transparency Service's signing keys (ML-DSA by default,

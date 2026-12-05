@@ -105,7 +105,7 @@ class _AgentKey:
         except Exception as err:
             raise ConfigurationError(
                 f"This runtime cannot generate an {algorithm} key ({err or type(err).__name__}). Use "
-                "key_algorithm='ES384', which every runtime and every Server supports."
+                "key_algorithm='ES384', which every runtime and every Server from 4.0.0 supports."
             ) from err
         self.public_jwk = {"kty": "AKP", "alg": algorithm, "pub": _b64url(self._private.public_key().public_bytes_raw())}
 
@@ -568,8 +568,9 @@ def oidc_cert_credential(
     trusted issuer.
 
     ``key_algorithm`` is the algorithm of the key pair the cert binds. The
-    default ``"ES384"`` (ECDSA P-384) is verified by every Server, a FIPS-mode
-    Server included, and its request signature is 128 characters.
+    default ``"ES384"`` (ECDSA P-384) is verified by every Server from 4.0.0,
+    a FIPS-mode Server included (a Server before 4.0.0 accepts only an
+    Ed25519 cert key, so cert exchange needs 4.0.0 or later), and its request signature is 128 characters.
     ``"ML-DSA-87"`` and ``"ML-DSA-65"`` are the post-quantum choices. Before
     picking one, read ``capabilities["agentKeyAlgorithms"]`` on
     ``GET /v1/conformance``: a FIPS-mode Server lists only ``ES384`` and
