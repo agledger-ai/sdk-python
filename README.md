@@ -449,7 +449,8 @@ verdicts:
   under an algorithm this verifier supports, and the result would be valid if
   the checks this host refused had verified. Under a pin this host can
   compute, a key is trusted only through signatures this host computed.
-  Nothing was verified (see "FIPS-locked host" below).
+  The signatures this host refused were not verified, so this is not a
+  verified result (see "FIPS-locked host" below).
 - `"failed"`: anything else that failed. A real failure anywhere (a hash
   mismatch, a signature that was checked and did not verify, a key-statement
   finding, a count that does not hold) is `"failed"`, whatever else is
@@ -572,7 +573,10 @@ the Server and take the export again.
 succession from a classical key to an ML-DSA key is signed by both; the walk
 takes the ML-DSA key's half, which leads back to the classical key, and gives
 the classical key's half no power to admit the ML-DSA key. Pin the ML-DSA key:
-from it the walk reaches every key before it.
+from it the walk reaches every key before it, except past a key retired with
+`force`, which voids every edge out of that key. Where the history holds a
+forced retirement, pin the key it retired as well, once you have confirmed
+it with the Server's operator.
 
 **A pin held since before the upgrade.** A walk pinned to a classical key
 stops at the handover: the ML-DSA key, what it signed and the retirement it
@@ -828,7 +832,8 @@ What that run assumes depends on the pin:
   an export and a forgery of it. `result.uncomputable.assumed` is
   `"data-and-key-statements"`, `result.uncomputable.anchor_algorithms` names
   the algorithms of the pins given that name a key here, and the sentence says
-  only what is true: nothing was verified, and the two ways out are to pin the
+  only what is true: no signature was verified under an established key, and
+  the two ways out are to pin the
   Server's current key of an algorithm this host computes (confirm it with the
   Server's operator) or to verify on a host that computes the algorithm.
   A pin that names no key here at all (another Server's) anchors nothing on
@@ -897,9 +902,9 @@ To verify an Ed25519 chain, re-run on a host without the restriction;
 verification is entirely offline, so the export and keys are portable.
 
 A vault key can be a **post-quantum ML-DSA key** (NIST FIPS 204): ML-DSA-44,
--65 or -87, published as SPKI, with COSE `alg` -48, -49 or -50. A chain signed
-under it holds against a forger with a quantum computer, which Ed25519 and
-ES256 do not, and a chain can mix both kinds of history. The Python verifier
+-65 or -87, published as SPKI, with COSE `alg` -48, -49 or -50. ML-DSA is
+designed to resist forgery by a quantum computer; Ed25519, ES256 and ES384
+are not. A chain can mix both kinds of history. The Python verifier
 checks ML-DSA through `cryptography`, and needs a build whose OpenSSL carries
 it and a host whose active provider computes it. On a host that does not, an
 ML-DSA chain is `CHAIN_UNSUPPORTED_ALGORITHM`, never a signature failure: the
@@ -1096,26 +1101,23 @@ Both exports take an org admin key, and `admin` below is a client built with
 one. A platform key's bulk walk also carries the platform-ops chain, and a
 platform key names the org on the schema chain (`orgId=`).
 
-```python
-import time
+`compliance.export_audit_vault_pages()` and
+`compliance.export_schema_chain_pages()` walk a query a page at a time and
+yield each page as the Server sent it; `audit.vault_checkpoints.list_pages()`
+does the same for the checkpoint listing `checkpoints` takes. A held-back page
+(`heldBack`) is yielded and its cursor sent again after `retryAfterSeconds`;
+past 300 seconds, or after 20 held-back pages in a row, the walk raises
+`StreamHeldBackError`, which carries the cursor to resume from and `held_by`,
+the database session the Server named as holding it back. `max_pages=` stops a
+walk early on purpose, and the verifier then reads it as incomplete.
 
+```python
 from agledger.verify import verify_bulk_export, verify_schema_chain_export
 
-def walk(fetch, **params):
-    """Every page from the first to the one whose nextCursor is null."""
-    pages, cursor = [], None
-    while True:
-        page = fetch(**params, **({"cursor": cursor} if cursor else {}))
-        if page.get("heldBack"):  # ask again for the same page
-            time.sleep(page.get("retryAfterSeconds") or 1)
-            continue
-        pages.append(page)
-        cursor = page["nextCursor"]
-        if cursor is None:
-            return pages
-
 pin = "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
-bulk_pages = walk(admin.compliance.export_audit_vault, limit=100)
+# Every page from the first to the one whose nextCursor is null. A held-back
+# page is yielded, then its cursor is sent again after retryAfterSeconds.
+bulk_pages = list(admin.compliance.export_audit_vault_pages(limit=100))
 # Each page dates itself (exportMetadata.exportDate). For pages that carry none,
 # add export_date="<when the last page was read>".
 bulk = verify_bulk_export(bulk_pages, trust_anchors=[pin])
@@ -1126,7 +1128,7 @@ for chain in bulk.chains:
     # held_to: the last position verified, held by the page content or a signed checkpoint
     print(chain.chain_key, chain.extent, chain.held_to.position, chain.held_to.by, chain.result.verdict)
 
-schema = verify_schema_chain_export(walk(admin.compliance.export_schema_chain), trust_anchors=[pin])
+schema = verify_schema_chain_export(list(admin.compliance.export_schema_chain_pages()), trust_anchors=[pin])
 print(schema.org_id, schema.checkpoint_key)  # the org the entries sign (None: the Server-wide chain), and the chain id
 ```
 
@@ -1509,10 +1511,11 @@ the findings are listed as following from the old pin, and the advice is to
 confirm the current pin with the Server's operator and run again with it); `4`
 for `[COULD NOT VERIFY]` (JSON verdict `unverifiable`): the input was read,
 this host refused to compute signatures under an algorithm this verifier
-supports, and with those checks verified nothing fails, so nothing was found
-wrong and nothing was verified, with the failures still listed (a finding that
-follows from a refused check is marked as such) and the remedy in the headline
-(re-run on a host whose runtime computes the algorithm); a check under a key
+supports, and with those checks verified nothing fails. Nothing was found
+wrong, and the signatures this host refused were not verified, so this is not
+a verified result; the failures are still listed (a finding that follows from
+a refused check is marked as such) and the remedy is in the headline (re-run
+on a host whose runtime computes the algorithm); a check under a key
 of a type this verifier cannot compute exits `1`, and so does any other
 failure, where "broken at" names the first that is not a check this host could
 not compute and the headline sums those up on a line of its own; and `2`

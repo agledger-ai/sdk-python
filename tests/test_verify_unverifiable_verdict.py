@@ -350,7 +350,7 @@ def test_detail_says_what_happened_that_nothing_was_found_wrong_or_verified_and_
     detail = unverifiable_detail(Uncomputable(495, [UncomputableAlgorithm("Ed25519", "host")]))
     assert detail.startswith("495 signature checks under Ed25519 could not be computed on this host.")
     assert "HOST RUNTIME refused to compute it because the OpenSSL FIPS provider is active" in detail
-    assert "Nothing was found wrong and nothing was verified" in detail
+    assert "Nothing was found wrong, and the signatures this host refused were never checked, so the chain is neither verified nor refuted." in detail
     assert "NOT tamper evidence, and it is not a pass" in detail
     assert "Re-run the verification on a host whose runtime computes Ed25519" in detail
     assert "Upgrade the verifier" not in detail

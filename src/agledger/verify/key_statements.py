@@ -566,8 +566,8 @@ def settle_key_trust(report: KeyTrustReport, anchored_signatures: int) -> KeyTru
 #:   :func:`pin_not_met` and :func:`pin_predates_successors`).
 #: - ``unverifiable``: not valid, and would be valid if the signature checks
 #:   this host refused, under algorithms this build supports, had verified:
-#:   nothing was found wrong and nothing was verified (see
-#:   :func:`is_unverifiable`).
+#:   nothing was found wrong, and the signatures this host refused were not
+#:   verified (see :func:`is_unverifiable`).
 #: - ``failed``: anything else that is not valid, including a signature under
 #:   an algorithm this build cannot compute.
 #:

@@ -1,5 +1,5 @@
 {
- "verifyCore": "3.0.0 @ 1fd3ba3e",
+ "verifyCore": "3.0.0 @ 2422184c",
  "runs": {
   "export/valid.json|keysFile": {
    "file": "export/valid.json",
@@ -32201,7 +32201,7 @@
     "brokenAt": {
      "position": 3,
      "code": "CHAIN_POSITION_GAP",
-     "detail": "checkpointEvidence.lastEntryPosition is 3 and the last entry the export carries is at 2: entries 3 through 3 were cut from the export."
+     "detail": "checkpointEvidence.lastEntryPosition is 3 and the last entry the export carries is at 2: entry 3 was cut from the export."
     },
     "entries": [
      {
@@ -218981,15 +218981,15 @@
     "findings": [],
     "keyTrust": {
      "status": "walked",
-     "detail": "Every key is linked by signed key statements to sha256:580229e6e66321d11af26fec83917cba123f1ca13a33bdd76cf5ea47c4469b17.",
+     "detail": "Every key is linked by signed key statements to sha256:a3907124c283b31759cbddd05d2f972a9ed50f588fd3e3d0c0b9322d4017c1f4.",
      "anchors": [
-      "sha256:580229e6e66321d11af26fec83917cba123f1ca13a33bdd76cf5ea47c4469b17"
+      "sha256:a3907124c283b31759cbddd05d2f972a9ed50f588fd3e3d0c0b9322d4017c1f4"
      ],
      "anchoredFrom": null,
      "anchoredFromPinned": null,
      "order": "signed",
      "anchoredKeyIds": [
-      "580229e6e66321d1"
+      "a3907124c283b317"
      ],
      "unanchoredKeyIds": [],
      "undecidedKeyIds": [],
@@ -219002,8 +219002,8 @@
      "id": "01a23af5-a06d-7378-9720-4354bb20ab75",
      "orgId": "b4deed24-9916-41df-bf7a-33a5536438ff",
      "treeSize": 3,
-     "rootHash": "e8bb9fdcdb8cd9e4303dd894cc0ef1122eaac5999759de332b7a056af2fb9338",
-     "signingKeyId": "580229e6e66321d1",
+     "rootHash": "11f50c0f4ed675c21fdd55317067a6a515a70b00462a565f279df6a751c442a7",
+     "signingKeyId": "a3907124c283b317",
      "signedIat": 1796285505,
      "state": "verified",
      "cosignature": {
@@ -219027,15 +219027,15 @@
     "findings": [],
     "keyTrust": {
      "status": "walked",
-     "detail": "Every key is linked by signed key statements to sha256:580229e6e66321d11af26fec83917cba123f1ca13a33bdd76cf5ea47c4469b17.",
+     "detail": "Every key is linked by signed key statements to sha256:a3907124c283b31759cbddd05d2f972a9ed50f588fd3e3d0c0b9322d4017c1f4.",
      "anchors": [
-      "sha256:580229e6e66321d11af26fec83917cba123f1ca13a33bdd76cf5ea47c4469b17"
+      "sha256:a3907124c283b31759cbddd05d2f972a9ed50f588fd3e3d0c0b9322d4017c1f4"
      ],
      "anchoredFrom": null,
      "anchoredFromPinned": null,
      "order": "signed",
      "anchoredKeyIds": [
-      "580229e6e66321d1"
+      "a3907124c283b317"
      ],
      "unanchoredKeyIds": [],
      "undecidedKeyIds": [],
@@ -219058,8 +219058,8 @@
       "id": "01a23af5-a06d-7378-9720-4354bb20ab75",
       "orgId": "b4deed24-9916-41df-bf7a-33a5536438ff",
       "treeSize": 3,
-      "rootHash": "e8bb9fdcdb8cd9e4303dd894cc0ef1122eaac5999759de332b7a056af2fb9338",
-      "signingKeyId": "580229e6e66321d1",
+      "rootHash": "11f50c0f4ed675c21fdd55317067a6a515a70b00462a565f279df6a751c442a7",
+      "signingKeyId": "a3907124c283b317",
       "signedIat": 1796285505,
       "state": "verified",
       "cosignature": {
@@ -220175,7 +220175,7 @@
      "id": "01a23af5-a06d-7378-9720-4354bb20ab75",
      "orgId": "b4deed24-9916-41df-bf7a-33a5536438ff",
      "treeSize": 3,
-     "rootHash": "a7798bb6349f54e7bf07d072218806bc7ff79393a61cd9653a3d848acf16bf8f",
+     "rootHash": "0c725f7113a0fac2f23a328720c3745a51459f88fcccd1673c10c5080c2d2f15",
      "signingKeyId": "3a545cf1d4db16cc",
      "signedIat": 1796285505,
      "state": "verified",
@@ -220238,7 +220238,7 @@
      "id": "01a23af5-a06d-7378-9720-4354bb20ab75",
      "orgId": "b4deed24-9916-41df-bf7a-33a5536438ff",
      "treeSize": 3,
-     "rootHash": "a7798bb6349f54e7bf07d072218806bc7ff79393a61cd9653a3d848acf16bf8f",
+     "rootHash": "0c725f7113a0fac2f23a328720c3745a51459f88fcccd1673c10c5080c2d2f15",
      "signingKeyId": "3a545cf1d4db16cc",
      "signedIat": 1796285505,
      "state": "verified",
@@ -220298,7 +220298,7 @@
      "id": "01a23af5-a06d-7378-9720-4354bb20ab75",
      "orgId": "b4deed24-9916-41df-bf7a-33a5536438ff",
      "treeSize": 3,
-     "rootHash": "a7798bb6349f54e7bf07d072218806bc7ff79393a61cd9653a3d848acf16bf8f",
+     "rootHash": "0c725f7113a0fac2f23a328720c3745a51459f88fcccd1673c10c5080c2d2f15",
      "signingKeyId": "3a545cf1d4db16cc",
      "signedIat": 1796285505,
      "state": "verified",
@@ -221404,7 +221404,7 @@
      "id": "01a23af5-a06d-7378-9720-4354bb20ab75",
      "orgId": "b4deed24-9916-41df-bf7a-33a5536438ff",
      "treeSize": 3,
-     "rootHash": "a7798bb6349f54e7bf07d072218806bc7ff79393a61cd9653a3d848acf16bf8f",
+     "rootHash": "0c725f7113a0fac2f23a328720c3745a51459f88fcccd1673c10c5080c2d2f15",
      "signingKeyId": "3a545cf1d4db16cc",
      "signedIat": 1796285505,
      "state": "verified",
@@ -221467,7 +221467,7 @@
      "id": "01a23af5-a06d-7378-9720-4354bb20ab75",
      "orgId": "b4deed24-9916-41df-bf7a-33a5536438ff",
      "treeSize": 3,
-     "rootHash": "a7798bb6349f54e7bf07d072218806bc7ff79393a61cd9653a3d848acf16bf8f",
+     "rootHash": "0c725f7113a0fac2f23a328720c3745a51459f88fcccd1673c10c5080c2d2f15",
      "signingKeyId": "3a545cf1d4db16cc",
      "signedIat": 1796285505,
      "state": "verified",
@@ -221527,7 +221527,7 @@
      "id": "01a23af5-a06d-7378-9720-4354bb20ab75",
      "orgId": "b4deed24-9916-41df-bf7a-33a5536438ff",
      "treeSize": 3,
-     "rootHash": "a7798bb6349f54e7bf07d072218806bc7ff79393a61cd9653a3d848acf16bf8f",
+     "rootHash": "0c725f7113a0fac2f23a328720c3745a51459f88fcccd1673c10c5080c2d2f15",
      "signingKeyId": "3a545cf1d4db16cc",
      "signedIat": 1796285505,
      "state": "verified",
@@ -221560,7 +221560,7 @@
     },
     "brokenAt": {
      "code": "CHAIN_UNSUPPORTED_ALGORITHM",
-     "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 3: the tree head's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute.",
+     "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 3: the tree head's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute.",
      "treeSize": 3
     },
     "runtime": {
@@ -221571,21 +221571,21 @@
     "findings": [
      {
       "code": "CHAIN_UNSUPPORTED_ALGORITHM",
-      "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 3: the tree head's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute.",
+      "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 3: the tree head's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute.",
       "treeSize": 3
      }
     ],
     "keyTrust": {
      "status": "no_anchored_signature",
-     "detail": "The key statements were walked from sha256:580229e6e66321d11af26fec83917cba123f1ca13a33bdd76cf5ea47c4469b17, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
+     "detail": "The key statements were walked from sha256:a3907124c283b31759cbddd05d2f972a9ed50f588fd3e3d0c0b9322d4017c1f4, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
      "anchors": [
-      "sha256:580229e6e66321d11af26fec83917cba123f1ca13a33bdd76cf5ea47c4469b17"
+      "sha256:a3907124c283b31759cbddd05d2f972a9ed50f588fd3e3d0c0b9322d4017c1f4"
      ],
      "anchoredFrom": null,
      "anchoredFromPinned": null,
      "order": "signed",
      "anchoredKeyIds": [
-      "580229e6e66321d1"
+      "a3907124c283b317"
      ],
      "unanchoredKeyIds": [],
      "undecidedKeyIds": [],
@@ -221598,8 +221598,8 @@
      "id": "01a23af5-a06d-7378-9720-4354bb20ab75",
      "orgId": "b4deed24-9916-41df-bf7a-33a5536438ff",
      "treeSize": 3,
-     "rootHash": "e8bb9fdcdb8cd9e4303dd894cc0ef1122eaac5999759de332b7a056af2fb9338",
-     "signingKeyId": "580229e6e66321d1",
+     "rootHash": "11f50c0f4ed675c21fdd55317067a6a515a70b00462a565f279df6a751c442a7",
+     "signingKeyId": "a3907124c283b317",
      "signedIat": 1796285505,
      "state": "not_checked",
      "cosignature": {
@@ -221631,7 +221631,7 @@
     },
     "brokenAt": {
      "code": "CHAIN_UNSUPPORTED_ALGORITHM",
-     "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 3: the tree head's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute.",
+     "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 3: the tree head's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute.",
      "treeSize": 3
     },
     "runtime": {
@@ -221642,26 +221642,26 @@
     "findings": [
      {
       "code": "CHAIN_UNSUPPORTED_ALGORITHM",
-      "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 3: the tree head's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute.",
+      "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 3: the tree head's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute.",
       "treeSize": 3
      },
      {
       "code": "CHAIN_UNSUPPORTED_ALGORITHM",
-      "detail": "leaf (leaf 1): the leaf's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute.",
+      "detail": "leaf (leaf 1): the leaf's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute.",
       "leafIndex": 1
      }
     ],
     "keyTrust": {
      "status": "no_anchored_signature",
-     "detail": "The key statements were walked from sha256:580229e6e66321d11af26fec83917cba123f1ca13a33bdd76cf5ea47c4469b17, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
+     "detail": "The key statements were walked from sha256:a3907124c283b31759cbddd05d2f972a9ed50f588fd3e3d0c0b9322d4017c1f4, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
      "anchors": [
-      "sha256:580229e6e66321d11af26fec83917cba123f1ca13a33bdd76cf5ea47c4469b17"
+      "sha256:a3907124c283b31759cbddd05d2f972a9ed50f588fd3e3d0c0b9322d4017c1f4"
      ],
      "anchoredFrom": null,
      "anchoredFromPinned": null,
      "order": "signed",
      "anchoredKeyIds": [
-      "580229e6e66321d1"
+      "a3907124c283b317"
      ],
      "unanchoredKeyIds": [],
      "undecidedKeyIds": [],
@@ -221674,8 +221674,8 @@
      "id": "01a23af5-a06d-7378-9720-4354bb20ab75",
      "orgId": "b4deed24-9916-41df-bf7a-33a5536438ff",
      "treeSize": 3,
-     "rootHash": "e8bb9fdcdb8cd9e4303dd894cc0ef1122eaac5999759de332b7a056af2fb9338",
-     "signingKeyId": "580229e6e66321d1",
+     "rootHash": "11f50c0f4ed675c21fdd55317067a6a515a70b00462a565f279df6a751c442a7",
+     "signingKeyId": "a3907124c283b317",
      "signedIat": 1796285505,
      "state": "not_checked",
      "cosignature": {
@@ -221687,7 +221687,7 @@
     },
     "leaf": {
      "leafIndex": 1,
-     "leafHash": "91c4a7e53a362d56672260c39358eaaad53ae3551771aa1c6c994b238aabd7b5",
+     "leafHash": "6ac4c50c61a1fc7c5c17d0d350a2aaa0acbcca1e3582e72a0fc909ac36f4cadb",
      "source": "envelope",
      "signature": "not_checked",
      "fieldsBound": false
@@ -221715,7 +221715,7 @@
     },
     "brokenAt": {
      "code": "CHAIN_UNSUPPORTED_ALGORITHM",
-     "detail": "entries[0] (leaf 0): the leaf's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute.",
+     "detail": "entries[0] (leaf 0): the leaf's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute.",
      "leafIndex": 0
     },
     "runtime": {
@@ -221726,36 +221726,36 @@
     "findings": [
      {
       "code": "CHAIN_UNSUPPORTED_ALGORITHM",
-      "detail": "entries[0] (leaf 0): the leaf's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute.",
+      "detail": "entries[0] (leaf 0): the leaf's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute.",
       "leafIndex": 0
      },
      {
       "code": "CHAIN_UNSUPPORTED_ALGORITHM",
-      "detail": "entries[1] (leaf 1): the leaf's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute.",
+      "detail": "entries[1] (leaf 1): the leaf's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute.",
       "leafIndex": 1
      },
      {
       "code": "CHAIN_UNSUPPORTED_ALGORITHM",
-      "detail": "entries[2] (leaf 2): the leaf's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute.",
+      "detail": "entries[2] (leaf 2): the leaf's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute.",
       "leafIndex": 2
      },
      {
       "code": "CHAIN_UNSUPPORTED_ALGORITHM",
-      "detail": "checkpoints[0] (tree size 3): the tree head's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute.",
+      "detail": "checkpoints[0] (tree size 3): the tree head's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute.",
       "treeSize": 3
      }
     ],
     "keyTrust": {
      "status": "no_anchored_signature",
-     "detail": "The key statements were walked from sha256:580229e6e66321d11af26fec83917cba123f1ca13a33bdd76cf5ea47c4469b17, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
+     "detail": "The key statements were walked from sha256:a3907124c283b31759cbddd05d2f972a9ed50f588fd3e3d0c0b9322d4017c1f4, but no signature here verified under a key they anchor, so this is not a trusted verdict: an entry written before the install began signing carries no signature, and proves nothing about who wrote it.",
      "anchors": [
-      "sha256:580229e6e66321d11af26fec83917cba123f1ca13a33bdd76cf5ea47c4469b17"
+      "sha256:a3907124c283b31759cbddd05d2f972a9ed50f588fd3e3d0c0b9322d4017c1f4"
      ],
      "anchoredFrom": null,
      "anchoredFromPinned": null,
      "order": "signed",
      "anchoredKeyIds": [
-      "580229e6e66321d1"
+      "a3907124c283b317"
      ],
      "unanchoredKeyIds": [],
      "undecidedKeyIds": [],
@@ -221778,8 +221778,8 @@
       "id": "01a23af5-a06d-7378-9720-4354bb20ab75",
       "orgId": "b4deed24-9916-41df-bf7a-33a5536438ff",
       "treeSize": 3,
-      "rootHash": "e8bb9fdcdb8cd9e4303dd894cc0ef1122eaac5999759de332b7a056af2fb9338",
-      "signingKeyId": "580229e6e66321d1",
+      "rootHash": "11f50c0f4ed675c21fdd55317067a6a515a70b00462a565f279df6a751c442a7",
+      "signingKeyId": "a3907124c283b317",
       "signedIat": 1796285505,
       "state": "not_checked",
       "cosignature": {
@@ -221790,7 +221790,7 @@
       },
       "source": "checkpoints[0]",
       "leaves": "not_comparable",
-      "detail": "checkpoints[0] (tree size 3): the tree head's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute."
+      "detail": "checkpoints[0] (tree size 3): the tree head's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute."
      }
     ],
     "heldTo": {
@@ -221820,7 +221820,7 @@
     },
     "brokenAt": {
      "code": "CHAIN_UNSUPPORTED_ALGORITHM",
-     "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 3: the tree head's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute.",
+     "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 3: the tree head's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute.",
      "treeSize": 3
     },
     "runtime": {
@@ -221831,7 +221831,7 @@
     "findings": [
      {
       "code": "CHAIN_UNSUPPORTED_ALGORITHM",
-      "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 3: the tree head's signature could NOT BE CHECKED: key 580229e6e66321d1 commits to an algorithm this host cannot compute.",
+      "detail": "Checkpoint \"01a23af5-a06d-7378-9720-4354bb20ab75\" at tree size 3: the tree head's signature could NOT BE CHECKED: key a3907124c283b317 commits to an algorithm this host cannot compute.",
       "treeSize": 3
      }
     ],
@@ -221854,8 +221854,8 @@
      "id": "01a23af5-a06d-7378-9720-4354bb20ab75",
      "orgId": "b4deed24-9916-41df-bf7a-33a5536438ff",
      "treeSize": 3,
-     "rootHash": "e8bb9fdcdb8cd9e4303dd894cc0ef1122eaac5999759de332b7a056af2fb9338",
-     "signingKeyId": "580229e6e66321d1",
+     "rootHash": "11f50c0f4ed675c21fdd55317067a6a515a70b00462a565f279df6a751c442a7",
+     "signingKeyId": "a3907124c283b317",
      "signedIat": 1796285505,
      "state": "not_checked",
      "cosignature": {

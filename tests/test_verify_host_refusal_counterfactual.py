@@ -108,7 +108,7 @@ def assert_assumed_statements_said_so(detail: str, anchor: str | None, refused: 
         assert "No trust anchor this host can use was given, so no key was established on this host." in detail
     else:
         assert f"The trust anchor given is an {anchor} key, which this host cannot use" in detail
-    assert "Nothing was verified: the record is neither verified nor refuted, and this is not a pass." in detail
+    assert "No signature here was verified under an established key: the record is neither verified nor refuted, and this is not a pass." in detail
     assert "pin the Server's current key of an algorithm this host computes (confirm it with the Server's operator)" in detail
     assert f"or re-run the verification on a host whose runtime computes {refused}" in detail
 
@@ -252,7 +252,7 @@ def test_both_pins_one_this_host_computes_assume_only_data_signatures(shape: str
         "signatures over data were left unchecked."
         in detail
     )
-    assert "Nothing was found wrong and nothing was verified" in detail
+    assert "Nothing was found wrong, and the signatures this host refused were never checked, so the chain is neither verified nor refuted." in detail
 
 
 @pytest.mark.parametrize("shape", SHAPES)
@@ -1060,7 +1060,7 @@ def assert_pin_unmet(uncomputable: Any) -> None:
     detail = unverifiable_detail(uncomputable)
     assert PIN_UNMET in detail
     assert "No trust anchor this host can use was given" not in detail
-    assert "Nothing was verified: the record is neither verified nor refuted, and this is not a pass." in detail
+    assert "No signature here was verified under an established key: the record is neither verified nor refuted, and this is not a pass." in detail
     assert "pin the Server's current key of an algorithm this host computes (confirm it with the Server's operator)" in detail
 
 

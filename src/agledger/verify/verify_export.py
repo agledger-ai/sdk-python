@@ -742,7 +742,8 @@ class VerifyExportResult:
         against another Server's pin, and one whose pin predates the move to
         ML-DSA (``pin_predates_successors``). A result that would be valid had
         the signature checks this host refused verified is ``unverifiable``
-        (``valid`` false): nothing was found wrong, and nothing was verified."""
+        (``valid`` false): nothing was found wrong, and the signatures this
+        host refused were not verified."""
         if not self.valid and self.unverifiable:
             return "unverifiable"
         if not self.valid:
@@ -2452,7 +2453,8 @@ def uncomputable_note(uncomputable: Uncomputable) -> str:
 def unverifiable_detail(uncomputable: Uncomputable) -> str:
     """What to tell the holder of a result whose verdict is ``unverifiable``:
     how many signature checks could not be computed and under which
-    algorithms, that nothing was verified and it is not a pass, and the remedy
+    algorithms, that the refused signatures were never checked and it is not a
+    pass, and the remedy
     for each cause. With ``assumed`` ``data-and-key-statements`` (no pin this
     host computes) it names the pin given, or that none was, says the other
     findings rest on key statements this host could not check, and names the
@@ -2517,7 +2519,10 @@ def unverifiable_detail(uncomputable: Uncomputable) -> str:
                 f"The other findings listed ({_list_of(uncomputable.consequences)}) rest on key statements this "
                 "host could not check."
             )
-        parts.append("Nothing was verified: the record is neither verified nor refuted, and this is not a pass.")
+        parts.append(
+            "No signature here was verified under an established key: the record is neither verified nor "
+            "refuted, and this is not a pass."
+        )
         parts.append(
             NO_PROVIDER_REMEDY
             if runtime is not None
@@ -2540,7 +2545,7 @@ def unverifiable_detail(uncomputable: Uncomputable) -> str:
         else ""
     )
     parts.append(
-        "Nothing was found wrong and nothing was verified: those signatures were never checked, so the chain is "
+        "Nothing was found wrong, and the signatures this host refused were never checked, so the chain is "
         f"neither verified nor refuted.{anchored} This is NOT tamper evidence, and it is not a pass."
     )
     if runtime is not None:

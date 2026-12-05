@@ -96,7 +96,8 @@ _EXIT_USAGE = 2
 _EXIT_NOT_ANCHORED = 3
 #: The input was read, and it would be valid had the signature checks this
 #: host refused, under algorithms this build supports, verified: nothing was
-#: refuted and nothing was verified. Not tampering evidence, and not a pass.
+#: refuted, and the signatures this host refused were not verified. Not
+#: tampering evidence, and not a pass.
 _EXIT_UNVERIFIABLE = 4
 
 
@@ -709,11 +710,12 @@ from a process that signs with ML-DSA also carries, and the verifier reads
 when present:
   vault_history_seals.ndjson
   vault_history_seal_leaves.ndjson
-With a --trust-anchor that reaches an ML-DSA key (pin the newest ML-DSA key),
-every entry and checkpoint such a key signed is held to the seal an ML-DSA key
-signed at its retirement: at or below its chain's sealed tip, and the sealed
-tip is the entry the chain holds. A key no seal covers leaves its entries
-valid but unsealed, and the verdict reads VERIFIED, NOT ANCHORED.
+With a --trust-anchor that reaches an ML-DSA key (pin the newest ML-DSA key,
+and a key retired with force as well: a forced retirement voids every edge out
+of its key), every entry and checkpoint such a key signed is held to the seal
+an ML-DSA key signed at its retirement: at or below its chain's sealed tip,
+and the sealed tip is the entry the chain holds. A key no seal covers leaves
+its entries valid but unsealed, and the verdict reads VERIFIED, NOT ANCHORED.
 
 Exit codes:
   0  verified, no failures (read the verdict: trusted with a --trust-anchor,
@@ -749,7 +751,8 @@ Exit codes:
      so a forgery reads the same: pin the Server's current key of an
      algorithm this host computes (confirm it with the operator), or run on
      a host whose runtime computes the algorithm.
-     Nothing was verified either way. Anything else failing is 1, and so is a
+     Either way the signatures this host refused were not verified, so this
+     is not a verified result. Anything else failing is 1, and so is a
      check under a key of a type this verifier cannot compute, which the
      input alone asserts.
 

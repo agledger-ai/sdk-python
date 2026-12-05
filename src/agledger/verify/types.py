@@ -441,7 +441,7 @@ class TenantAdminReadsReport:
 #:   this build supports, and the dump would pass had exactly those checks
 #:   verified. ``ok`` is false and the failures are listed, those that follow
 #:   from the refused checks named in ``uncomputable.consequences``: nothing
-#:   was found wrong, and nothing was verified.
+#:   was found wrong, and the signatures this host refused were not verified.
 #: - ``failed``: any other failure, including a signature under an algorithm
 #:   this build cannot compute.
 Verdict = _Verdict

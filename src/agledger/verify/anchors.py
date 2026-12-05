@@ -206,6 +206,15 @@ def js_number(value: int | float) -> str:
     return str(value)
 
 
+def entry_run(first: int | float, last: int | float, verb: Literal["were", "are"]) -> str:
+    """A run of chain positions in prose: ``entry 4 was`` for one position,
+    ``entries 4 through 9 were`` for more. ``verb`` is the plural form.
+    Mirrors verify-core ``entryRun``."""
+    if first == last:
+        return f"entry {js_number(first)} {'was' if verb == 'were' else 'is'}"
+    return f"entries {js_number(first)} through {js_number(last)} {verb}"
+
+
 def _is_record(value: object) -> bool:
     return isinstance(value, Mapping)
 
@@ -756,11 +765,11 @@ def _compare_one(doc: _ReadDocument, chain: AnchorChainView, by_position: Mappin
     shown_p = js_number(p)
     if last is None or p > last:
         if last is None:
-            detail = f"the anchor signs position {shown_p} of a chain of which nothing is held: entries 1 through {shown_p} are missing"
+            detail = f"the anchor signs position {shown_p} of a chain of which nothing is held: {entry_run(1, p, 'are')} missing"
         else:
             detail = (
-                f"the anchor signs position {shown_p} and the last entry held is {js_number(last)}: entries "
-                f"{js_number(last + 1)} through {shown_p} are missing"
+                f"the anchor signs position {shown_p} and the last entry held is {js_number(last)}: "
+                f"{entry_run(last + 1, p, 'are')} missing"
             )
         return ("disagree", "ANCHOR_CHAIN_CUT", detail)
     held = by_position.get(_position_key(p), _MISSING_VALUE)

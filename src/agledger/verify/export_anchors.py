@@ -25,6 +25,7 @@ from agledger.verify.anchors import (
     _is_safe_integer,  # pyright: ignore[reportPrivateUsage]
     _strict_eq,  # pyright: ignore[reportPrivateUsage]
     compare_checkpoint_anchors,
+    entry_run,
     js_json,
     js_number,
     verify_rewind_acknowledgements,
@@ -154,8 +155,8 @@ def verify_checkpoint_coverage(
             floor + 1,
             "CHAIN_POSITION_GAP",
             f"checkpointEvidence.lastEntryPosition is {js_number(cast('int', stated))} and the last entry the export "
-            f"carries is at {'no position' if held is None else js_number(held)}: entries {js_number(floor + 1)} "
-            f"through {js_number(cast('int', stated))} were cut from the export.",
+            f"carries is at {'no position' if held is None else js_number(held)}: "
+            f"{entry_run(floor + 1, cast('int', stated), 'were')} cut from the export.",
         )
     if differs:
         return report, ExportEvidenceFinding(

@@ -22,7 +22,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
-from agledger.verify.anchors import js_json
+from agledger.verify.anchors import entry_run, js_json
 from agledger.verify.failures import FailureCode
 from agledger.verify.verify_export import js_text, safe_int
 
@@ -300,7 +300,7 @@ def judge_listed_checkpoints(
         else:
             detail = (
                 f"the checkpoint signs position {p} at iat {js_text(iat)}, before the walk was read, and the last "
-                f"entry the walk holds is at {view.last_held}: entries {view.last_held + 1} through {p} were cut."
+                f"entry the walk holds is at {view.last_held}: {entry_run(view.last_held + 1, p, 'were')} cut."
             )
             findings.append(
                 ListedCheckpointFinding(view.last_held + 1, "CHECKPOINT_ROW_MISSING", f"Listed checkpoint {source}: {detail}")
