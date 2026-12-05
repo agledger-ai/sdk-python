@@ -223,11 +223,12 @@ for (const [id, c] of Object.entries(evidenceCases)) {
   evidence[id] = { ...c, trustAnchors, result: project(verifyAuditExport(doc, { trustAnchors })) };
 }
 
-// Exports carrying a checkpoint (built from a Server dump's own rows and
-// checkpoint) and Receipts (signed under a fixture key), each unedited and
-// with one thing broken, unpinned and, where the export names its anchor,
-// pinned on it. Built by the generator verify-core's tests mirror.
-const CHECKPOINT_DIR = join('tests', 'fixtures', 'evidence-3.0.0');
+// Record exports a Server 4.0.0 served with its checkpoint embedded and with
+// ?receipts=true, each unedited and with one thing broken, unpinned and, where
+// the export names its anchor, pinned on it. The broken ones swap in another
+// record's checkpoint or Receipt, or a Receipt issued while the chain was
+// shorter; the one foreign signature is from a key the Server never held.
+const CHECKPOINT_DIR = join('tests', 'fixtures', 'evidence-4.0.0');
 const signedEvidence = {};
 for (const file of readdirSync(CHECKPOINT_DIR).filter((f) => f.endsWith('.json')).sort()) {
   const doc = JSON.parse(readFileSync(join(CHECKPOINT_DIR, file), 'utf8'));

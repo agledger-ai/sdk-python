@@ -156,7 +156,7 @@ def test_verify_export_gives_verify_core_s_result_on_inlined_evidence(run_id: st
     assert _project(result) == run["result"]
 
 
-SIGNED_EVIDENCE_DIR = Path(__file__).parent / "fixtures" / "evidence-3.0.0"
+SIGNED_EVIDENCE_DIR = Path(__file__).parent / "fixtures" / "evidence-4.0.0"
 
 
 def test_the_fixture_covers_every_signed_evidence_export() -> None:
