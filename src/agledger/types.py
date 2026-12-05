@@ -2443,6 +2443,38 @@ class VaultScanBrokenChain(TypedDict):
     distrusted entry in the same chain, when there was one."""
 
 
+class HeldBySession(TypedDict):
+    """The database session whose open transaction holds the visibility
+    ceiling back, as ``pg_stat_activity`` reports it: a ``pg_dump`` names itself
+    in ``applicationName``, a session left open reads ``state: idle in
+    transaction``. On a held-back export page (``heldBy``), a compliance export
+    and ``GET /v1/admin/system-health``."""
+
+    pid: int
+    """The backend's process id on the database server."""
+    applicationName: str | None
+    """``application_name`` as the session set it; None when it set none."""
+    state: str | None
+    """``active``, ``idle in transaction``, ``idle in transaction (aborted)``
+    or another ``pg_stat_activity.state`` value."""
+    backendType: str | None
+    """``client backend`` for a session, one running ``VACUUM`` or a dump
+    included. Never ``autovacuum worker``."""
+
+
+class VisibilityCeiling(TypedDict):
+    """``visibilityCeiling`` on ``get_system_health()`` and on
+    ``get_support_bundle()["health"]``: where bulk reads stop right now. None
+    when the database is down or ``pg_stat_activity`` could not be read."""
+
+    holdbackSeconds: int
+    """Whole seconds the ceiling stops short of now; ``0`` when nothing is in
+    flight."""
+    heldBy: HeldBySession | None
+    """The session holding the ceiling back; None when ``holdbackSeconds`` is
+    ``0``."""
+
+
 class VaultScanUncheckedRecord(TypedDict):
     """A record chain a vault scan could not check on its host: an entry is
     signed under an algorithm the host cannot compute (Ed25519 or ML-DSA
@@ -2487,6 +2519,9 @@ class VaultScanGlobalChains(TypedDict):
     """Capped at 100 entries; ``brokenChainsTruncated`` means more broke. Every
     entry is a break."""
     brokenChainsTruncated: bool
+    uncheckedChainsTruncated: NotRequired[bool]
+    """True when ``unsupportedAlgorithm`` counts more chains than
+    ``uncheckedChains`` lists."""
     distrustedSigned: NotRequired[int]
     """Record-less chains whose only findings are entries a distrusted key
     signed that its distrust entry accounts for. Not in ``verified`` or
@@ -2713,6 +2748,9 @@ class VaultScanResult(TypedDict):
     entry is signed under an algorithm this host cannot compute, so the chain
     was not checked here. None is a finding. Verify each off-host from its
     audit export or a vault dump."""
+    uncheckedRecordsTruncated: NotRequired[bool]
+    """True when ``unsupportedAlgorithm`` counts more record chains than
+    ``uncheckedRecords`` lists."""
     distrustedSigned: NotRequired[int]
     """Record chains whose only findings are entries a
     ``VAULT_DISTRUSTED_KEYS`` key signed before a key this Server trusts
@@ -3512,6 +3550,19 @@ class ComplianceExport(BaseModel):
     #: already committed. Distinct from ``resume_to``, which continues a
     #: truncated export backward in time. None when absent.
     next_from: str | None = Field(None, alias="nextFrom")
+    #: Whole seconds by which this export's visibility ceiling stopped short of
+    #: the moment it was built, because a transaction open on the Server
+    #: database had not committed yet; also the
+    #: ``X-AGLedger-Stream-Holdback-Seconds`` header. ``0`` means the export
+    #: reads right up to the present. When it is not ``0`` and ``next_from`` is
+    #: present, ``next_from`` sits that far in the past and records created
+    #: since are in the export that starts at ``next_from``, once the
+    #: transaction ends. None on a Server that predates the field.
+    holdback_seconds: int | None = Field(None, alias="holdbackSeconds")
+    #: The database session whose open transaction held the ceiling back, as
+    #: ``pg_stat_activity`` reports it. None when ``holdback_seconds`` is ``0``
+    #: and on a Server that predates the field.
+    held_by: HeldBySession | None = Field(None, alias="heldBy")
     #: The read-transparency batch this export left: one manifest and one leaf
     #: per exported record on the org whose records were read, under one
     #: ``exportBatchId`` (keys ``exportBatchId``, ``manifestId``,

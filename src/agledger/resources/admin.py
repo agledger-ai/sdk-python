@@ -1054,12 +1054,15 @@ class AdminResource:
 
     def get_system_health(self) -> dict[str, Any]:
         """Get system health metrics (platform admin). ``backup`` is the newest
-        database backup, as on :meth:`get_ops_summary`."""
+        database backup, as on :meth:`get_ops_summary`. ``visibilityCeiling`` (a
+        :class:`~agledger.VisibilityCeiling` or None) names the oldest open
+        database transaction that holds bulk reads back."""
         return self._http.get("/v1/admin/system-health")
 
     def get_support_bundle(self) -> dict[str, Any]:
         """Download a diagnostic support bundle. ``health.backup`` is the newest
-        database backup, as on :meth:`get_ops_summary`."""
+        database backup, as on :meth:`get_ops_summary`. ``health.visibilityCeiling``
+        is as on :meth:`get_system_health`."""
         return self._http.get("/v1/admin/support-bundle")
 
     # --- Auth cache ---

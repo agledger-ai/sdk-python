@@ -67,6 +67,7 @@ DEFAULT_MAX_PAGES = 100
 HELD_BACK_MAX_WAIT_SECONDS = 300
 HELD_BACK_MAX_PAGES = 20
 HELD_BACK_DEFAULT_WAIT_SECONDS = 5
+HELD_BACK_MIN_WAIT_SECONDS = 1
 
 # Aligned with TS SDK (http.ts:#DEFAULT_RETRY_STATUSES). 408 is excluded
 # because the API never emits it. A 409 is not retried by status: most are
@@ -493,7 +494,7 @@ def _held_back(
     next_cursor = page.get("nextCursor")
     resume = str(next_cursor) if next_cursor else cursor
     raw = page.get("retryAfterSeconds")
-    wait = float(raw) if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw >= 0 else float(
+    wait = max(HELD_BACK_MIN_WAIT_SECONDS, float(raw)) if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw >= 0 else float(
         HELD_BACK_DEFAULT_WAIT_SECONDS
     )
     if wait > HELD_BACK_MAX_WAIT_SECONDS or held_pages > HELD_BACK_MAX_PAGES:

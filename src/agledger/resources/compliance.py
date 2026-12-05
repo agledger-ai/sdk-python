@@ -174,6 +174,18 @@ class ComplianceResource:
         that instant, and :func:`agledger.verify.verify_bulk_export` judges it
         against this time and the 300-second grace. With
         ``format="ndjson"`` the metadata line carries it, and ``hasMore``.
+
+        ``exportMetadata.cursor`` is the ``cursor`` this request sent, verbatim
+        (None on the first page of a walk), so a set of page files that starts
+        at a null ``cursor`` and ends at a null ``nextCursor`` holds every page.
+        It is not signed. ``exportMetadata.acknowledgedRewinds`` lists the
+        operator's acknowledgements of lost anchored history for each chain the
+        page holds an entry of (the shape of ``CheckpointEvidenceRewind``);
+        anchors at the positions they cover differ from the chain by
+        declaration, not by tampering. A held-back page also carries
+        ``heldBy`` (a :class:`~agledger.HeldBySession` or None), and its
+        ``retryAfterSeconds`` runs from 1 to 300 and is None when
+        ``holdbackSeconds`` is 0.
         """
         return self._http.get("/v1/audit-vault/export", params=params)
 
@@ -201,7 +213,10 @@ class ComplianceResource:
         the page (RFC 3339), as on :meth:`export_audit_vault`, and
         ``exportMetadata.historySeals`` carries every history seal with this
         chain's proof on a Server with classical key history. Verify a walk of
-        the pages with :func:`agledger.verify.verify_schema_chain_export`."""
+        the pages with :func:`agledger.verify.verify_schema_chain_export`.
+
+        ``exportMetadata.cursor`` is the ``cursor`` this request sent,
+        verbatim; None on the first page of a walk."""
         return self._http.get("/v1/audit-vault/schema-chain/export", params=params)
 
     def list_vault_checkpoints(

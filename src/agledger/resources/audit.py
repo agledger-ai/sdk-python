@@ -95,8 +95,12 @@ class OrgReadsCheckpointsResource:
 
         Every proof served reproduces the checkpoint's signed root. A 409 means
         the log is missing a leaf the checkpoint signed, or holds leaf hashes
-        that no longer reproduce that root; ``admin.vault.scan`` checks every
-        leaf."""
+        that no longer reproduce that root, or holds bytes for the requested leaf
+        that no longer hash to its ``leafHash``. Each is tamper evidence, the
+        409 is marked ``retryable: false``, and the client raises it at once;
+        ``admin.vault.scan`` checks every leaf. A 404 names either the
+        checkpoint (``Checkpoint not found``) or a ``leaf`` at or past its
+        ``treeSize``, in ``detail``."""
         return OrgReadsInclusionProof.model_validate(
             self._http.get(
                 f"/v1/audit/org-reads/checkpoints/{seg(checkpoint_id)}/proof",
