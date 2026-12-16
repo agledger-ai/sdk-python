@@ -1111,8 +1111,10 @@ does the same for the checkpoint listing `checkpoints` takes. A held-back page
 (`heldBack`) is yielded and its cursor sent again after `retryAfterSeconds`;
 past 300 seconds, or after 20 held-back pages in a row, the walk raises
 `StreamHeldBackError`, which carries the cursor to resume from and `held_by`,
-the database session the Server named as holding it back. `max_pages=` stops a
-walk early on purpose, and the verifier then reads it as incomplete.
+the database session the Server named as holding it back. A walk longer than
+100 pages raises `PaginationLimitError` unless you pass `max_pages=`; `limit=500`,
+the most the Server accepts, makes the pages fewer. `max_pages=` is also where the
+walk stops, and the verifier reads a walk it cut short as incomplete.
 
 ```python
 from agledger.verify import verify_bulk_export, verify_schema_chain_export
@@ -1120,7 +1122,7 @@ from agledger.verify import verify_bulk_export, verify_schema_chain_export
 pin = "sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"
 # Every page from the first to the one whose nextCursor is null. A held-back
 # page is yielded, then its cursor is sent again after retryAfterSeconds.
-bulk_pages = list(admin.compliance.export_audit_vault_pages(limit=100))
+bulk_pages = list(admin.compliance.export_audit_vault_pages(limit=500, max_pages=10_000))
 # Each page dates itself (exportMetadata.exportDate). For pages that carry none,
 # add export_date="<when the last page was read>".
 bulk = verify_bulk_export(bulk_pages, trust_anchors=[pin])

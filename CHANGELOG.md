@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Fixed
 
 - A 408 the Server marks `retryable: true` (`REQUEST_BODY_TIMEOUT`, the request body did not finish arriving and nothing ran) is resent, like the 503 earlier Servers answered. A 408 without the flag, such as a proxy's own, is raised as before.
+- The README says that an export walk longer than 100 pages raises `PaginationLimitError` unless `max_pages` is passed, and its examples pass it.
 
 ## [4.0.0] - 2026-12-05
 
