@@ -1,6 +1,6 @@
 # AGLedger Python SDK
 
-The official Python SDK for [AGLedger](https://agledger.ai): change control for AI agents. Agent memory, approvals, audit trail, and notifications: one API, one signed ledger, self-hosted.
+The official Python SDK for [AGLedger](https://agledger.ai): change control for AI agents. Agent memory, approvals, notifications, and audit trail: one API, one signed ledger, self-hosted.
 
 API-key use works against an AGLedger Server 2.0 or later; the fields and methods that need 3.0.0 or 4.0.0 say so below. OIDC cert exchange (`oidc_cert_credential`) needs a Server 4.0.0 or later: against an older Server, keep `agledger` 3.2.0 for cert exchange. For a 1.x Server, use `pip install "agledger==1.12.0"`, the last release that supports it.
 
@@ -92,11 +92,13 @@ print(verdict.record_status)  # FULFILLED
 client = AgledgerClient(
     api_key="agl_agt_...",                              # omit to read the AGLEDGER_API_KEY env var
     base_url="https://agledger.internal.example.com",   # your instance URL. Required.
-    max_retries=3,                                      # default: 3. A 429's retry-after is waited out in full
+    max_retries=3,                                      # default: 3
     timeout=30.0,                                       # default: 30s
     idempotency_key_prefix="my-app-",                   # default: ""
 )
 ```
+
+The client retries 429 and 5xx responses, transport errors and timeouts, with exponential backoff and jitter. It retries a 408 or 409 only when the Server marks it `retryable: true` (`REQUEST_BODY_TIMEOUT`, `IDEMPOTENCY_KEY_IN_FLIGHT`, `GATE_PASS_IN_FLIGHT`). It honors `Retry-After` up to 30 seconds; a longer one raises the error instead of sleeping.
 
 `base_url` is required: every AGLedger deployment is self-hosted, so there is no
 default server to call. Omitting it raises `ConfigurationError` at construction,
@@ -280,7 +282,7 @@ A verdict sent on an ephemeral cert from the OIDC exchange can carry an electron
 
 ### When two publishers offer the same Type
 
-Importing a peer's manifest (`schemas.import_()`) can leave your org with two registrations of one `type`: theirs and your local one. `import_()` also takes the peer's `manifest_digest`, and the Server refuses a manifest that does not hash to it. Needs a Server 2.2 or later. That is supported, and it means a bare `type` no longer names a schema. The API refuses to guess, because the guess would change the moment the other publisher shipped a higher version:
+Importing a peer's manifest (`schemas.import_()`) can leave your org with two registrations of one `type`: theirs and your local one. That is supported, and it means a bare `type` no longer names a schema. The API refuses to guess, because the guess would change the moment the other publisher shipped a higher version:
 
 ```python
 from agledger import AgledgerClient, UnprocessableError
@@ -298,6 +300,8 @@ except UnprocessableError as err:
             publisher="acme-corp",
         )
 ```
+
+`import_()` also takes the peer's `manifest_digest`, and the Server refuses a manifest that does not hash to it (Server 2.2 or later).
 
 Branch on `err.type`, not on `str(err)`, which is the body's human-readable `detail`. Schema reads take the same pin (`client.schemas.get("acme-po-v1", publisher="acme-corp")`), and `client.schemas.list()` returns one row per (publisher, type) so you can choose before reading.
 
@@ -783,7 +787,8 @@ verifier supports.
 
 Decodes canonical COSE_Sign1 envelopes (RFC 9052), walks the hash chain, and
 verifies each signature under the algorithm the verification key commits to
-(Ed25519, ES256, ES384 or ML-DSA). Format 2.0. Pass `public_keys={...}` to supply keys yourself (these override the
+(Ed25519, ES256, ES384 or ML-DSA). It reads exports whose `exportFormatVersion`
+is 2.0. Pass `public_keys={...}` to supply keys yourself (these override the
 export's embedded keys), `require_key_id="key-id"` to reject exports signed by an
 unexpected key, or `require_supplied_keys=True` to refuse the export's own
 embedded keys. `result.key_provenance` reports how many signatures were checked

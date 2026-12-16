@@ -4,6 +4,12 @@ All notable changes to the AGLedger Python SDK will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The README states what the client retries and that a `Retry-After` over 30 seconds raises; it said a 429 is always waited out. `agledger-verify --help` lists every cause of exit 3.
+
 ## [4.1.0] - 2026-12-16
 
 Built for AGLedger Server 4.1.0. It works with the same Servers as 4.0.0.
