@@ -1,5 +1,5 @@
 {
- "verifyCore": "4.0.0 @ dbde1b5c",
+ "verifyCore": "4.0.1 @ 83d7b705",
  "runs": {
   "export/valid.json|keysFile": {
    "file": "export/valid.json",
@@ -116,8 +116,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -276,8 +276,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -440,8 +440,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -602,8 +602,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -766,8 +766,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -928,8 +928,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -986,7 +986,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_LINK_BROKEN",
-     "detail": "Expected previousHash=3aa1e1f89f85bdd0d6a7ab4d0deff8b982a3a2905f4b79550a2b186a36303f05, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+     "detail": "Expected previousHash=65024834e45780d3525c7bebab4bcce13bc5d1141f6f7a8ba752576d3de9d62e, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
     },
     "entries": [
      {
@@ -1000,7 +1000,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_LINK_BROKEN",
-      "detail": "Expected previousHash=3aa1e1f89f85bdd0d6a7ab4d0deff8b982a3a2905f4b79550a2b186a36303f05, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+      "detail": "Expected previousHash=65024834e45780d3525c7bebab4bcce13bc5d1141f6f7a8ba752576d3de9d62e, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
       "signature": "not-checked"
      },
      {
@@ -1092,8 +1092,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -1148,7 +1148,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_LINK_BROKEN",
-     "detail": "Expected previousHash=3aa1e1f89f85bdd0d6a7ab4d0deff8b982a3a2905f4b79550a2b186a36303f05, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
+     "detail": "Expected previousHash=65024834e45780d3525c7bebab4bcce13bc5d1141f6f7a8ba752576d3de9d62e, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa."
     },
     "entries": [
      {
@@ -1162,7 +1162,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_LINK_BROKEN",
-      "detail": "Expected previousHash=3aa1e1f89f85bdd0d6a7ab4d0deff8b982a3a2905f4b79550a2b186a36303f05, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
+      "detail": "Expected previousHash=65024834e45780d3525c7bebab4bcce13bc5d1141f6f7a8ba752576d3de9d62e, got aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.",
       "signature": "not-checked"
      },
      {
@@ -1254,8 +1254,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -1312,7 +1312,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_HASH_MISMATCH",
-     "detail": "sha256(cose_sign1) d6b6f7593f3942ce... does not match stored payloadHash bbbbbbbbbbbbbbbb..."
+     "detail": "sha256(cose_sign1) 4a3a4c752c8498b5... does not match stored payloadHash bbbbbbbbbbbbbbbb..."
     },
     "entries": [
      {
@@ -1326,14 +1326,14 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_HASH_MISMATCH",
-      "detail": "sha256(cose_sign1) d6b6f7593f3942ce... does not match stored payloadHash bbbbbbbbbbbbbbbb...",
+      "detail": "sha256(cose_sign1) 4a3a4c752c8498b5... does not match stored payloadHash bbbbbbbbbbbbbbbb...",
       "signature": "not-checked"
      },
      {
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=d6b6f7593f3942cec42b7f9aa13f26b3e7cd8961c710f3a2a1ab67de1455b2eb) diverges from row columns (position=3, prev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb).",
+      "detail": "Signed protected-header chain claim (position=3, prev=4a3a4c752c8498b532fb97273e894262361ab04b94dd50ace41e15c8e92fa093) diverges from row columns (position=3, prev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb).",
       "signature": "not-checked"
      }
     ],
@@ -1418,8 +1418,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -1474,7 +1474,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_HASH_MISMATCH",
-     "detail": "sha256(cose_sign1) d6b6f7593f3942ce... does not match stored payloadHash bbbbbbbbbbbbbbbb..."
+     "detail": "sha256(cose_sign1) 4a3a4c752c8498b5... does not match stored payloadHash bbbbbbbbbbbbbbbb..."
     },
     "entries": [
      {
@@ -1488,14 +1488,14 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_HASH_MISMATCH",
-      "detail": "sha256(cose_sign1) d6b6f7593f3942ce... does not match stored payloadHash bbbbbbbbbbbbbbbb...",
+      "detail": "sha256(cose_sign1) 4a3a4c752c8498b5... does not match stored payloadHash bbbbbbbbbbbbbbbb...",
       "signature": "not-checked"
      },
      {
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=d6b6f7593f3942cec42b7f9aa13f26b3e7cd8961c710f3a2a1ab67de1455b2eb) diverges from row columns (position=3, prev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb).",
+      "detail": "Signed protected-header chain claim (position=3, prev=4a3a4c752c8498b532fb97273e894262361ab04b94dd50ace41e15c8e92fa093) diverges from row columns (position=3, prev=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb).",
       "signature": "not-checked"
      }
     ],
@@ -1580,8 +1580,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -1744,8 +1744,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -1906,8 +1906,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -1985,7 +1985,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=d6b6f7593f3942cec42b7f9aa13f26b3e7cd8961c710f3a2a1ab67de1455b2eb) diverges from row columns (position=3, prev=8c9575299c03c6d6a437f54d259abcbe57bb95c7ebcbc28ce8ff52fed5e91d80).",
+      "detail": "Signed protected-header chain claim (position=3, prev=4a3a4c752c8498b532fb97273e894262361ab04b94dd50ace41e15c8e92fa093) diverges from row columns (position=3, prev=8c9575299c03c6d6a437f54d259abcbe57bb95c7ebcbc28ce8ff52fed5e91d80).",
       "signature": "not-checked"
      }
     ],
@@ -2070,8 +2070,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -2147,7 +2147,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=d6b6f7593f3942cec42b7f9aa13f26b3e7cd8961c710f3a2a1ab67de1455b2eb) diverges from row columns (position=3, prev=8c9575299c03c6d6a437f54d259abcbe57bb95c7ebcbc28ce8ff52fed5e91d80).",
+      "detail": "Signed protected-header chain claim (position=3, prev=4a3a4c752c8498b532fb97273e894262361ab04b94dd50ace41e15c8e92fa093) diverges from row columns (position=3, prev=8c9575299c03c6d6a437f54d259abcbe57bb95c7ebcbc28ce8ff52fed5e91d80).",
       "signature": "not-checked"
      }
     ],
@@ -2232,8 +2232,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -2290,7 +2290,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_COSE_HEADER_MISMATCH",
-     "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=3aa1e1f89f85bdd0d6a7ab4d0deff8b982a3a2905f4b79550a2b186a36303f05)."
+     "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=65024834e45780d3525c7bebab4bcce13bc5d1141f6f7a8ba752576d3de9d62e)."
     },
     "entries": [
      {
@@ -2304,7 +2304,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=3aa1e1f89f85bdd0d6a7ab4d0deff8b982a3a2905f4b79550a2b186a36303f05).",
+      "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=65024834e45780d3525c7bebab4bcce13bc5d1141f6f7a8ba752576d3de9d62e).",
       "signature": "not-checked"
      },
      {
@@ -2396,8 +2396,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -2452,7 +2452,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_COSE_HEADER_MISMATCH",
-     "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=3aa1e1f89f85bdd0d6a7ab4d0deff8b982a3a2905f4b79550a2b186a36303f05)."
+     "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=65024834e45780d3525c7bebab4bcce13bc5d1141f6f7a8ba752576d3de9d62e)."
     },
     "entries": [
      {
@@ -2466,7 +2466,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=3aa1e1f89f85bdd0d6a7ab4d0deff8b982a3a2905f4b79550a2b186a36303f05).",
+      "detail": "Signed protected-header chain claim (position=2, prev=cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc) diverges from row columns (position=2, prev=65024834e45780d3525c7bebab4bcce13bc5d1141f6f7a8ba752576d3de9d62e).",
       "signature": "not-checked"
      },
      {
@@ -2558,8 +2558,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -2722,8 +2722,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -2884,8 +2884,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -2965,7 +2965,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=d6b6f7593f3942cec42b7f9aa13f26b3e7cd8961c710f3a2a1ab67de1455b2eb) diverges from row columns (position=3, prev=a4b71cc2e1cce1b098f28a7683bb6b982b5c3d456c50159fa471616916ca0eae).",
+      "detail": "Signed protected-header chain claim (position=3, prev=4a3a4c752c8498b532fb97273e894262361ab04b94dd50ace41e15c8e92fa093) diverges from row columns (position=3, prev=bcf985c95646297ba01478a0916c5f0a455f18335867b269a57bea3ff1b328f9).",
       "signature": "not-checked"
      }
     ],
@@ -3050,8 +3050,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -3129,7 +3129,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=d6b6f7593f3942cec42b7f9aa13f26b3e7cd8961c710f3a2a1ab67de1455b2eb) diverges from row columns (position=3, prev=a4b71cc2e1cce1b098f28a7683bb6b982b5c3d456c50159fa471616916ca0eae).",
+      "detail": "Signed protected-header chain claim (position=3, prev=4a3a4c752c8498b532fb97273e894262361ab04b94dd50ace41e15c8e92fa093) diverges from row columns (position=3, prev=bcf985c95646297ba01478a0916c5f0a455f18335867b269a57bea3ff1b328f9).",
       "signature": "not-checked"
      }
     ],
@@ -3214,8 +3214,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -3378,8 +3378,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -3540,8 +3540,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -3680,7 +3680,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
      "judgedThroughIat": null,
      "verdicts": [],
      "counts": {
@@ -3818,7 +3818,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
      "judgedThroughIat": null,
      "verdicts": [],
      "counts": {
@@ -3954,7 +3954,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
      "judgedThroughIat": null,
      "verdicts": [],
      "counts": {
@@ -4092,7 +4092,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
      "judgedThroughIat": null,
      "verdicts": [],
      "counts": {
@@ -4230,8 +4230,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -4370,8 +4370,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -4537,8 +4537,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -4702,8 +4702,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -4862,8 +4862,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -5024,8 +5024,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -5193,8 +5193,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -5358,8 +5358,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -5524,8 +5524,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -5686,8 +5686,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -5854,8 +5854,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -6018,8 +6018,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -6078,7 +6078,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_ACTOR_ATTRIBUTION_MISMATCH",
-     "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 23543241-3678-440f-a68a-d4041cdb6e9a)."
+     "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 18ed21e9-0e33-4c54-877a-4079b3a64eb5)."
     },
     "entries": [
      {
@@ -6092,7 +6092,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_ACTOR_ATTRIBUTION_MISMATCH",
-      "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 23543241-3678-440f-a68a-d4041cdb6e9a).",
+      "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 18ed21e9-0e33-4c54-877a-4079b3a64eb5).",
       "signature": "not-checked"
      },
      {
@@ -6184,8 +6184,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -6242,7 +6242,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_ACTOR_ATTRIBUTION_MISMATCH",
-     "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 23543241-3678-440f-a68a-d4041cdb6e9a)."
+     "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 18ed21e9-0e33-4c54-877a-4079b3a64eb5)."
     },
     "entries": [
      {
@@ -6256,7 +6256,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_ACTOR_ATTRIBUTION_MISMATCH",
-      "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 23543241-3678-440f-a68a-d4041cdb6e9a).",
+      "detail": "Row actor columns diverge from the signature-covered actor claim (actorOwnerId=a77acce4-0000-4000-8000-feedfacecafe vs signed 18ed21e9-0e33-4c54-877a-4079b3a64eb5).",
       "signature": "not-checked"
      },
      {
@@ -6348,8 +6348,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "9f8eb6d9-3627-4b0f-933a-e61d3fa8142a",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "b3f651de-9b75-40ab-b881-f91e3434e53f",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -6503,8 +6503,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "feed4618-e89c-4b34-a501-ea395c5b3faa",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "a3d459b5-b211-417d-bc1c-a0780ec3e0e3",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -6656,8 +6656,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "feed4618-e89c-4b34-a501-ea395c5b3faa",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "a3d459b5-b211-417d-bc1c-a0780ec3e0e3",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -6818,8 +6818,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-14e7-7875-8b07-80202a77c888",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-1ffd-75fc-81a9-1e6aeb6c7a98",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -6978,8 +6978,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-14e7-7875-8b07-80202a77c888",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-1ffd-75fc-81a9-1e6aeb6c7a98",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -7144,8 +7144,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-14e7-7875-8b07-80202a77c888",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-1ffd-75fc-81a9-1e6aeb6c7a98",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -7308,8 +7308,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-14e7-7875-8b07-80202a77c888",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-1ffd-75fc-81a9-1e6aeb6c7a98",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -7474,8 +7474,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-14e7-7875-8b07-80202a77c888",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-1ffd-75fc-81a9-1e6aeb6c7a98",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -7638,8 +7638,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-14e7-7875-8b07-80202a77c888",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-1ffd-75fc-81a9-1e6aeb6c7a98",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -7787,8 +7787,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1595-77c5-b3e8-12eec0654e80",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2161-7cab-9329-f512b3f78e28",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -7934,8 +7934,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1595-77c5-b3e8-12eec0654e80",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2161-7cab-9329-f512b3f78e28",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -7995,14 +7995,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert aabd7d45-98ef-4b9e-bad3-959233fd313a does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf."
+     "detail": "Sealed agent_signature for cert d0b4d1d7-977f-4dae-9df3-66e231bbfc9c does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert aabd7d45-98ef-4b9e-bad3-959233fd313a does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf.",
+      "detail": "Sealed agent_signature for cert d0b4d1d7-977f-4dae-9df3-66e231bbfc9c does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf.",
       "signature": "ok"
      }
     ],
@@ -8087,8 +8087,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1595-77c5-b3e8-12eec0654e80",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2161-7cab-9329-f512b3f78e28",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -8146,14 +8146,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert aabd7d45-98ef-4b9e-bad3-959233fd313a does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf."
+     "detail": "Sealed agent_signature for cert d0b4d1d7-977f-4dae-9df3-66e231bbfc9c does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert aabd7d45-98ef-4b9e-bad3-959233fd313a does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf.",
+      "detail": "Sealed agent_signature for cert d0b4d1d7-977f-4dae-9df3-66e231bbfc9c does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf.",
       "signature": "ok"
      }
     ],
@@ -8238,8 +8238,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1595-77c5-b3e8-12eec0654e80",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2161-7cab-9329-f512b3f78e28",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -8390,8 +8390,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1595-77c5-b3e8-12eec0654e80",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2161-7cab-9329-f512b3f78e28",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -8540,8 +8540,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1595-77c5-b3e8-12eec0654e80",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2161-7cab-9329-f512b3f78e28",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -8688,8 +8688,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1595-77c5-b3e8-12eec0654e80",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2161-7cab-9329-f512b3f78e28",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -8834,8 +8834,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1595-77c5-b3e8-12eec0654e80",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2161-7cab-9329-f512b3f78e28",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -8895,14 +8895,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert aabd7d45-98ef-4b9e-bad3-959233fd313a does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87."
+     "detail": "Sealed agent_signature for cert d0b4d1d7-977f-4dae-9df3-66e231bbfc9c does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert aabd7d45-98ef-4b9e-bad3-959233fd313a does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87.",
+      "detail": "Sealed agent_signature for cert d0b4d1d7-977f-4dae-9df3-66e231bbfc9c does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87.",
       "signature": "ok"
      }
     ],
@@ -8987,8 +8987,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1595-77c5-b3e8-12eec0654e80",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2161-7cab-9329-f512b3f78e28",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -9046,14 +9046,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert aabd7d45-98ef-4b9e-bad3-959233fd313a does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87."
+     "detail": "Sealed agent_signature for cert d0b4d1d7-977f-4dae-9df3-66e231bbfc9c does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert aabd7d45-98ef-4b9e-bad3-959233fd313a does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87.",
+      "detail": "Sealed agent_signature for cert d0b4d1d7-977f-4dae-9df3-66e231bbfc9c does not verify under the supplied key with thumbprint sha256:9f537e826ef1d5396be41a3a06d05073cadb44e0e260a4e24f229629277b1ddf: it is sealed as ML-DSA-65, and that key is ML-DSA-87.",
       "signature": "ok"
      }
     ],
@@ -9138,8 +9138,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1595-77c5-b3e8-12eec0654e80",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2161-7cab-9329-f512b3f78e28",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -9287,8 +9287,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-15e1-78f9-a942-701c879412bc",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-21ea-76a4-aef9-8a04fb38a2d8",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -9434,8 +9434,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-15e1-78f9-a942-701c879412bc",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-21ea-76a4-aef9-8a04fb38a2d8",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -9495,14 +9495,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert c7ea2777-bdcb-413e-8723-7dfe57b5e9df does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19."
+     "detail": "Sealed agent_signature for cert 7355d99b-2a50-4ecc-b6e6-32f24520b889 does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert c7ea2777-bdcb-413e-8723-7dfe57b5e9df does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19.",
+      "detail": "Sealed agent_signature for cert 7355d99b-2a50-4ecc-b6e6-32f24520b889 does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19.",
       "signature": "ok"
      }
     ],
@@ -9587,8 +9587,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-15e1-78f9-a942-701c879412bc",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-21ea-76a4-aef9-8a04fb38a2d8",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -9646,14 +9646,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert c7ea2777-bdcb-413e-8723-7dfe57b5e9df does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19."
+     "detail": "Sealed agent_signature for cert 7355d99b-2a50-4ecc-b6e6-32f24520b889 does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert c7ea2777-bdcb-413e-8723-7dfe57b5e9df does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19.",
+      "detail": "Sealed agent_signature for cert 7355d99b-2a50-4ecc-b6e6-32f24520b889 does not verify under the supplied key with thumbprint sha256:5b1bc92f858fa5b57f05f513effd434af97f5f33a0b2c87d3c74d0700d07bc19.",
       "signature": "ok"
      }
     ],
@@ -9738,8 +9738,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-15e1-78f9-a942-701c879412bc",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-21ea-76a4-aef9-8a04fb38a2d8",
+     "judgedThroughIat": 1797446245,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -9887,8 +9887,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1629-77ca-9081-b8c5950b62ea",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2271-7118-852c-be4d76944525",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -10034,8 +10034,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1629-77ca-9081-b8c5950b62ea",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2271-7118-852c-be4d76944525",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -10095,14 +10095,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert dd42c12c-3cee-4b0f-87a5-5ace550dca4a does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af."
+     "detail": "Sealed agent_signature for cert 49cc6c17-4635-4e0a-9db8-56ca57fe169f does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert dd42c12c-3cee-4b0f-87a5-5ace550dca4a does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af.",
+      "detail": "Sealed agent_signature for cert 49cc6c17-4635-4e0a-9db8-56ca57fe169f does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af.",
       "signature": "ok"
      }
     ],
@@ -10187,8 +10187,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1629-77ca-9081-b8c5950b62ea",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2271-7118-852c-be4d76944525",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -10246,14 +10246,14 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert dd42c12c-3cee-4b0f-87a5-5ace550dca4a does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af."
+     "detail": "Sealed agent_signature for cert 49cc6c17-4635-4e0a-9db8-56ca57fe169f does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert dd42c12c-3cee-4b0f-87a5-5ace550dca4a does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af.",
+      "detail": "Sealed agent_signature for cert 49cc6c17-4635-4e0a-9db8-56ca57fe169f does not verify under the supplied key with thumbprint sha256:3d714c4894357da0fb4098620a33bc23e04ad63c23c4616274008f12fc8368af.",
       "signature": "ok"
      }
     ],
@@ -10338,8 +10338,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-1629-77ca-9081-b8c5950b62ea",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-2271-7118-852c-be4d76944525",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -10486,8 +10486,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-166a-7b60-b6f8-9cd9f50f9faf",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-22db-7a3a-8668-8222b8e0d273",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -10632,8 +10632,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-166a-7b60-b6f8-9cd9f50f9faf",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-22db-7a3a-8668-8222b8e0d273",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -10784,8 +10784,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-166a-7b60-b6f8-9cd9f50f9faf",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-22db-7a3a-8668-8222b8e0d273",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -10934,8 +10934,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "01a246b3-166a-7b60-b6f8-9cd9f50f9faf",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "01a28025-22db-7a3a-8668-8222b8e0d273",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -11096,8 +11096,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "109d09f0-89d7-4e03-92a6-e79b1c9f8d39",
-     "judgedThroughIat": 1796482466,
+     "chainKey": "5355b169-dde9-4e08-bb4f-9e8e9d3b862b",
+     "judgedThroughIat": 1797446238,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -11254,8 +11254,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "8bf94434-1124-410e-9125-2575ce46f665",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "df617940-680f-4626-8f19-e4e4e1d27d9e",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -11414,8 +11414,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "8bf94434-1124-410e-9125-2575ce46f665",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "df617940-680f-4626-8f19-e4e4e1d27d9e",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -11580,8 +11580,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "6c60e052-4749-42ba-95b7-01e7feadc789",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "5a75aa7f-386d-4aba-b740-2ee398e8ad74",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -11744,8 +11744,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "6c60e052-4749-42ba-95b7-01e7feadc789",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "5a75aa7f-386d-4aba-b740-2ee398e8ad74",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -11802,21 +11802,21 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_ENTRY_UNSIGNED",
-     "detail": "Entry has no signingKeyId but was written 2026-12-05T14:54:31.656Z, at or after the earliest signing key activation 2026-12-05T14:54:27.180Z."
+     "detail": "Entry has no signingKeyId but was written 2026-12-16T18:37:27.302Z, at or after the earliest signing key activation 2026-12-16T18:37:19.696Z."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_ENTRY_UNSIGNED",
-      "detail": "Entry has no signingKeyId but was written 2026-12-05T14:54:31.656Z, at or after the earliest signing key activation 2026-12-05T14:54:27.180Z.",
+      "detail": "Entry has no signingKeyId but was written 2026-12-16T18:37:27.302Z, at or after the earliest signing key activation 2026-12-16T18:37:19.696Z.",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "CHAIN_ENTRY_UNSIGNED",
-      "detail": "Entry has no signingKeyId but was written 2026-12-05T14:54:31.662Z, at or after the earliest signing key activation 2026-12-05T14:54:27.180Z.",
+      "detail": "Entry has no signingKeyId but was written 2026-12-16T18:37:27.308Z, at or after the earliest signing key activation 2026-12-16T18:37:19.696Z.",
       "signature": "not-checked"
      }
     ],
@@ -11901,8 +11901,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "10c4bac0-322d-45fa-8b2e-871159c95c06",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "92bab027-fcf4-468c-95a3-4d3abbe98806",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -11957,21 +11957,21 @@
     "brokenAt": {
      "position": 1,
      "code": "CHAIN_ENTRY_UNSIGNED",
-     "detail": "Entry has no signingKeyId but was written 2026-12-05T14:54:31.656Z, at or after the earliest signing key activation 2026-12-05T14:54:27.180Z."
+     "detail": "Entry has no signingKeyId but was written 2026-12-16T18:37:27.302Z, at or after the earliest signing key activation 2026-12-16T18:37:19.696Z."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "CHAIN_ENTRY_UNSIGNED",
-      "detail": "Entry has no signingKeyId but was written 2026-12-05T14:54:31.656Z, at or after the earliest signing key activation 2026-12-05T14:54:27.180Z.",
+      "detail": "Entry has no signingKeyId but was written 2026-12-16T18:37:27.302Z, at or after the earliest signing key activation 2026-12-16T18:37:19.696Z.",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "CHAIN_ENTRY_UNSIGNED",
-      "detail": "Entry has no signingKeyId but was written 2026-12-05T14:54:31.662Z, at or after the earliest signing key activation 2026-12-05T14:54:27.180Z.",
+      "detail": "Entry has no signingKeyId but was written 2026-12-16T18:37:27.308Z, at or after the earliest signing key activation 2026-12-16T18:37:19.696Z.",
       "signature": "not-checked"
      }
     ],
@@ -12056,8 +12056,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "10c4bac0-322d-45fa-8b2e-871159c95c06",
-     "judgedThroughIat": 1796482470,
+     "chainKey": "92bab027-fcf4-468c-95a3-4d3abbe98806",
+     "judgedThroughIat": 1797446246,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -12245,8 +12245,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "b17d5fb5-947f-43dc-9964-916bd8051984",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "4917a8d0-2175-407f-8664-4e52cf835e75",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -12439,8 +12439,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "b17d5fb5-947f-43dc-9964-916bd8051984",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "4917a8d0-2175-407f-8664-4e52cf835e75",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -12486,19 +12486,19 @@
       {
        "code": "KEY_CLOSURE_INVALID",
        "keyId": "9756bc27d1ff53e5",
-       "statementId": "01a246b3-2dc6-7a2f-b06d-8f6687e357a8",
-       "detail": "the closure is signed by 9158bd72882ef02d, which is reached but not anchored, and still counts: it ends 9756bc27d1ff53e5's window at 2026-12-05T14:54:37.507389Z, earlier than any closure a published key signs. No key surface publishes 9158bd72882ef02d, so an offline walk over the published statements cannot verify it, and every audit export carrying them fails offline verification. If 9158bd72882ef02d is honest, pin sha256:9158bd72882ef02d0f32c5f62e40a4c08128db70ecaa1b71a2a9f598a45e418a in trustAnchors (VAULT_TRUST_ANCHORS on the Server, which publishes it). If it leaked, distrustedKeys sha256:9158bd72882ef02d0f32c5f62e40a4c08128db70ecaa1b71a2a9f598a45e418a@2026-12-05T14:54:37.510685Z (VAULT_DISTRUSTED_KEYS on the Server) makes this closure, and what 9158bd72882ef02d signed after it, count for nothing."
+       "statementId": "01a28025-4678-7d78-9d09-e94b9ffc6572",
+       "detail": "the closure is signed by 9158bd72882ef02d, which is reached but not anchored, and still counts: it ends 9756bc27d1ff53e5's window at 2026-12-16T18:37:36.246692Z, earlier than any closure a published key signs. No key surface publishes 9158bd72882ef02d, so an offline walk over the published statements cannot verify it, and every audit export carrying them fails offline verification. If 9158bd72882ef02d is honest, pin sha256:9158bd72882ef02d0f32c5f62e40a4c08128db70ecaa1b71a2a9f598a45e418a in trustAnchors (VAULT_TRUST_ANCHORS on the Server, which publishes it). If it leaked, distrustedKeys sha256:9158bd72882ef02d0f32c5f62e40a4c08128db70ecaa1b71a2a9f598a45e418a@2026-12-16T18:37:36.248902Z (VAULT_DISTRUSTED_KEYS on the Server) makes this closure, and what 9158bd72882ef02d signed after it, count for nothing."
       },
       {
        "code": "KEY_STATEMENT_INVALID",
        "keyId": "59a2127aa1d5562d",
-       "statementId": "01a246b3-2e1f-7bf1-90b0-4470ba78fb90",
+       "statementId": "01a28025-46d1-7a7b-bc28-a4e31c868165",
        "detail": "a succession that touches no anchored key"
       },
       {
        "code": "KEY_CLOSURE_INVALID",
        "keyId": "9158bd72882ef02d",
-       "statementId": "01a246b3-2e99-7b83-9e4e-0197717c9ff8",
+       "statementId": "01a28025-4765-7e34-9cb6-fbfcd1365d41",
        "detail": "the closure is signed by a key that is not anchored"
       }
      ],
@@ -12606,7 +12606,7 @@
      "unsealedKeys": [
       {
        "keyId": "9756bc27d1ff53e5",
-       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-05T14:54:37.507389Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
+       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-16T18:37:36.246692Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
       },
       {
        "keyId": "9158bd72882ef02d",
@@ -12652,8 +12652,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "b17d5fb5-947f-43dc-9964-916bd8051984",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "4917a8d0-2175-407f-8664-4e52cf835e75",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -12809,8 +12809,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "744036c5-3bba-440b-9eb0-d5df11c8b323",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "80af58e7-13bd-42d9-818e-4c45e49e5775",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -12974,8 +12974,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "63dc8e48-b5c9-4ceb-8279-4873a4d36b3a",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "7c5ee506-1c74-43fc-a133-f261944ca470",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -13137,8 +13137,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "63dc8e48-b5c9-4ceb-8279-4873a4d36b3a",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "7c5ee506-1c74-43fc-a133-f261944ca470",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -13202,7 +13202,7 @@
     "brokenAt": {
      "position": 2,
      "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-     "detail": "Sealed agent_signature for cert e6cc43d9-72b9-4aff-b12f-3e8908d15c11 does not verify under the supplied key with thumbprint sha256:652f7e245605b1e93ccd52fc130c2f8e1194b003138abb236b1ff1d9dc534f93."
+     "detail": "Sealed agent_signature for cert ae1b7176-9ed1-4141-9632-0a58f4054850 does not verify under the supplied key with thumbprint sha256:652f7e245605b1e93ccd52fc130c2f8e1194b003138abb236b1ff1d9dc534f93."
     },
     "entries": [
      {
@@ -13216,7 +13216,7 @@
       "position": 2,
       "valid": false,
       "code": "CHAIN_AGENT_SIGNATURE_INVALID",
-      "detail": "Sealed agent_signature for cert e6cc43d9-72b9-4aff-b12f-3e8908d15c11 does not verify under the supplied key with thumbprint sha256:652f7e245605b1e93ccd52fc130c2f8e1194b003138abb236b1ff1d9dc534f93.",
+      "detail": "Sealed agent_signature for cert ae1b7176-9ed1-4141-9632-0a58f4054850 does not verify under the supplied key with thumbprint sha256:652f7e245605b1e93ccd52fc130c2f8e1194b003138abb236b1ff1d9dc534f93.",
       "signature": "ok"
      }
     ],
@@ -13301,8 +13301,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "63dc8e48-b5c9-4ceb-8279-4873a4d36b3a",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "7c5ee506-1c74-43fc-a133-f261944ca470",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -13367,7 +13367,7 @@
     "brokenAt": {
      "position": 3,
      "code": "HISTORY_SEAL_EXCEEDED",
-     "detail": "Entry at position 3 is signed by key 9756bc27d1ff53e5, and history seal 01a246b3-2e97-7037-9819-9419e9e1da71, which covers that key, sealed this chain at position 2."
+     "detail": "Entry at position 3 is signed by key 9756bc27d1ff53e5, and history seal 01a28025-4760-7ac3-95b1-fd15b5896736, which covers that key, sealed this chain at position 2."
     },
     "entries": [
      {
@@ -13388,7 +13388,7 @@
       "position": 3,
       "valid": false,
       "code": "HISTORY_SEAL_EXCEEDED",
-      "detail": "Entry at position 3 is signed by key 9756bc27d1ff53e5, and history seal 01a246b3-2e97-7037-9819-9419e9e1da71, which covers that key, sealed this chain at position 2.",
+      "detail": "Entry at position 3 is signed by key 9756bc27d1ff53e5, and history seal 01a28025-4760-7ac3-95b1-fd15b5896736, which covers that key, sealed this chain at position 2.",
       "signature": "ok"
      }
     ],
@@ -13473,8 +13473,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "c072a931-594b-487d-952d-b7809f1a7992",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "acdaf136-426c-49e9-9f0e-4db460eb7b50",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -13542,14 +13542,14 @@
     "brokenAt": {
      "position": 1,
      "code": "HISTORY_SEAL_MISSING_CHAIN",
-     "detail": "Entry is signed by key 9756bc27d1ff53e5, and history seal 01a246b3-2e97-7037-9819-9419e9e1da71, which covers that key, has no leaf for this chain."
+     "detail": "Entry is signed by key 9756bc27d1ff53e5, and history seal 01a28025-4760-7ac3-95b1-fd15b5896736, which covers that key, has no leaf for this chain."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "HISTORY_SEAL_MISSING_CHAIN",
-      "detail": "Entry is signed by key 9756bc27d1ff53e5, and history seal 01a246b3-2e97-7037-9819-9419e9e1da71, which covers that key, has no leaf for this chain.",
+      "detail": "Entry is signed by key 9756bc27d1ff53e5, and history seal 01a28025-4760-7ac3-95b1-fd15b5896736, which covers that key, has no leaf for this chain.",
       "signature": "ok"
      }
     ],
@@ -13634,8 +13634,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "744036c5-3bba-440b-9eb0-d5df11c8b323",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "80af58e7-13bd-42d9-818e-4c45e49e5775",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -13703,7 +13703,7 @@
     "brokenAt": {
      "position": 3,
      "code": "HISTORY_SEAL_INVALID",
-     "detail": "History seal 01a246b3-2e97-7037-9819-9419e9e1da71's signature does not verify under key 59a2127aa1d5562d."
+     "detail": "History seal 01a28025-4760-7ac3-95b1-fd15b5896736's signature does not verify under key 59a2127aa1d5562d."
     },
     "entries": [
      {
@@ -13724,14 +13724,14 @@
       "position": 3,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a246b3-2e97-7037-9819-9419e9e1da71's signature does not verify under key 59a2127aa1d5562d.",
+      "detail": "History seal 01a28025-4760-7ac3-95b1-fd15b5896736's signature does not verify under key 59a2127aa1d5562d.",
       "signature": "ok"
      },
      {
       "position": 4,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a246b3-2e97-7037-9819-9419e9e1da71's signature does not verify under key 59a2127aa1d5562d.",
+      "detail": "History seal 01a28025-4760-7ac3-95b1-fd15b5896736's signature does not verify under key 59a2127aa1d5562d.",
       "signature": "ok"
      },
      {
@@ -13793,7 +13793,7 @@
      "unsealedKeys": [
       {
        "keyId": "9756bc27d1ff53e5",
-       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-05T14:54:37.507389Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
+       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-16T18:37:36.246692Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
       }
      ]
     },
@@ -13835,8 +13835,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "b17d5fb5-947f-43dc-9964-916bd8051984",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "4917a8d0-2175-407f-8664-4e52cf835e75",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -13904,7 +13904,7 @@
     "brokenAt": {
      "position": 3,
      "code": "HISTORY_SEAL_INVALID",
-     "detail": "History seal 01a246b3-2e97-7037-9819-9419e9e1da71 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back."
+     "detail": "History seal 01a28025-4760-7ac3-95b1-fd15b5896736 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back."
     },
     "entries": [
      {
@@ -13925,14 +13925,14 @@
       "position": 3,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a246b3-2e97-7037-9819-9419e9e1da71 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
+      "detail": "History seal 01a28025-4760-7ac3-95b1-fd15b5896736 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
       "signature": "ok"
      },
      {
       "position": 4,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a246b3-2e97-7037-9819-9419e9e1da71 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
+      "detail": "History seal 01a28025-4760-7ac3-95b1-fd15b5896736 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
       "signature": "ok"
      },
      {
@@ -13994,7 +13994,7 @@
      "unsealedKeys": [
       {
        "keyId": "9756bc27d1ff53e5",
-       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-05T14:54:37.507389Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
+       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-16T18:37:36.246692Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
       }
      ]
     },
@@ -14036,8 +14036,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "b17d5fb5-947f-43dc-9964-916bd8051984",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "4917a8d0-2175-407f-8664-4e52cf835e75",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -14105,7 +14105,7 @@
     "brokenAt": {
      "position": 3,
      "code": "HISTORY_SEAL_INVALID",
-     "detail": "History seal 01a246b3-2e97-7037-9819-9419e9e1da71 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back."
+     "detail": "History seal 01a28025-4760-7ac3-95b1-fd15b5896736 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back."
     },
     "entries": [
      {
@@ -14126,14 +14126,14 @@
       "position": 3,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a246b3-2e97-7037-9819-9419e9e1da71 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
+      "detail": "History seal 01a28025-4760-7ac3-95b1-fd15b5896736 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
       "signature": "ok"
      },
      {
       "position": 4,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a246b3-2e97-7037-9819-9419e9e1da71 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
+      "detail": "History seal 01a28025-4760-7ac3-95b1-fd15b5896736 names a closure of 9158bd72882ef02d that does not name this seal, its root and its tree size back.",
       "signature": "ok"
      },
      {
@@ -14195,7 +14195,7 @@
      "unsealedKeys": [
       {
        "keyId": "9756bc27d1ff53e5",
-       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-05T14:54:37.507389Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
+       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-16T18:37:36.246692Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
       }
      ]
     },
@@ -14237,8 +14237,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "b17d5fb5-947f-43dc-9964-916bd8051984",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "4917a8d0-2175-407f-8664-4e52cf835e75",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -14306,7 +14306,7 @@
     "brokenAt": {
      "position": 3,
      "code": "HISTORY_SEAL_INVALID",
-     "detail": "History seal 01a246b3-2e97-7037-9819-9419e9e1da71 names a closure of 9158bd72882ef02d (payload digest 2f7c846efbc66c7c...) that is not among the closures of that key this walk counts."
+     "detail": "History seal 01a28025-4760-7ac3-95b1-fd15b5896736 names a closure of 9158bd72882ef02d (payload digest c6524b3350c6c06f...) that is not among the closures of that key this walk counts."
     },
     "entries": [
      {
@@ -14327,14 +14327,14 @@
       "position": 3,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a246b3-2e97-7037-9819-9419e9e1da71 names a closure of 9158bd72882ef02d (payload digest 2f7c846efbc66c7c...) that is not among the closures of that key this walk counts.",
+      "detail": "History seal 01a28025-4760-7ac3-95b1-fd15b5896736 names a closure of 9158bd72882ef02d (payload digest c6524b3350c6c06f...) that is not among the closures of that key this walk counts.",
       "signature": "ok"
      },
      {
       "position": 4,
       "valid": false,
       "code": "HISTORY_SEAL_INVALID",
-      "detail": "History seal 01a246b3-2e97-7037-9819-9419e9e1da71 names a closure of 9158bd72882ef02d (payload digest 2f7c846efbc66c7c...) that is not among the closures of that key this walk counts.",
+      "detail": "History seal 01a28025-4760-7ac3-95b1-fd15b5896736 names a closure of 9158bd72882ef02d (payload digest c6524b3350c6c06f...) that is not among the closures of that key this walk counts.",
       "signature": "ok"
      },
      {
@@ -14396,7 +14396,7 @@
      "unsealedKeys": [
       {
        "keyId": "9756bc27d1ff53e5",
-       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-05T14:54:37.507389Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
+       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-16T18:37:36.246692Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
       }
      ]
     },
@@ -14438,8 +14438,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "b17d5fb5-947f-43dc-9964-916bd8051984",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "4917a8d0-2175-407f-8664-4e52cf835e75",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -14604,7 +14604,7 @@
      "unsealedKeys": [
       {
        "keyId": "9756bc27d1ff53e5",
-       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-05T14:54:37.507389Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
+       "detail": "Key 9756bc27d1ff53e5 (Ed25519) was retired 2026-12-16T18:37:36.246692Z, and this artifact carries no history seal written at or after that. What it signed rests on its Ed25519 signatures alone."
       },
       {
        "keyId": "9158bd72882ef02d",
@@ -14650,8 +14650,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "b17d5fb5-947f-43dc-9964-916bd8051984",
-     "judgedThroughIat": 1796482476,
+     "chainKey": "4917a8d0-2175-407f-8664-4e52cf835e75",
+     "judgedThroughIat": 1797446255,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -14833,8 +14833,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "fb8bc99f-f824-42bb-945f-b0d7ca476164",
-     "judgedThroughIat": 1796482484,
+     "chainKey": "75f51266-7924-42fe-90db-3bea591258df",
+     "judgedThroughIat": 1797446263,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -15006,8 +15006,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "fb8bc99f-f824-42bb-945f-b0d7ca476164",
-     "judgedThroughIat": 1796482484,
+     "chainKey": "75f51266-7924-42fe-90db-3bea591258df",
+     "judgedThroughIat": 1797446263,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -15070,7 +15070,7 @@
     "brokenAt": {
      "position": 4,
      "code": "BATCH_UNATTESTED",
-     "detail": "Entry carries the batch marker and no inclusion proof, and was written 2026-12-05T14:54:45.448Z, before 2026-12-05T14:59:45.565Z: longer before the artifact was cut than an entry waits for its batch head."
+     "detail": "Entry carries the batch marker and no inclusion proof, and was written 2026-12-16T18:37:43.916Z, before 2026-12-16T18:42:44.031Z: longer before the artifact was cut than an entry waits for its batch head."
     },
     "entries": [
      {
@@ -15098,7 +15098,7 @@
       "position": 4,
       "valid": false,
       "code": "BATCH_UNATTESTED",
-      "detail": "Entry carries the batch marker and no inclusion proof, and was written 2026-12-05T14:54:45.448Z, before 2026-12-05T14:59:45.565Z: longer before the artifact was cut than an entry waits for its batch head.",
+      "detail": "Entry carries the batch marker and no inclusion proof, and was written 2026-12-16T18:37:43.916Z, before 2026-12-16T18:42:44.031Z: longer before the artifact was cut than an entry waits for its batch head.",
       "signature": "not-checked"
      }
     ],
@@ -15183,8 +15183,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "fb8bc99f-f824-42bb-945f-b0d7ca476164",
-     "judgedThroughIat": 1796482484,
+     "chainKey": "75f51266-7924-42fe-90db-3bea591258df",
+     "judgedThroughIat": 1797446263,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -15247,21 +15247,21 @@
     "brokenAt": {
      "position": 1,
      "code": "BATCH_LEAF_MISMATCH",
-     "detail": "The batch proof does not reach the root head 01a246b3-4cab-75bf-ae15-4cf32711b0af signs from this entry's leaf (chain key, position 1, payloadHash)."
+     "detail": "The batch proof does not reach the root head 01a28025-6452-755c-a899-b067b0fd919e signs from this entry's leaf (chain key, position 1, payloadHash)."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "BATCH_LEAF_MISMATCH",
-      "detail": "The batch proof does not reach the root head 01a246b3-4cab-75bf-ae15-4cf32711b0af signs from this entry's leaf (chain key, position 1, payloadHash).",
+      "detail": "The batch proof does not reach the root head 01a28025-6452-755c-a899-b067b0fd919e signs from this entry's leaf (chain key, position 1, payloadHash).",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "BATCH_LEAF_MISMATCH",
-      "detail": "The batch proof does not reach the root head 01a246b3-4cab-75bf-ae15-4cf32711b0af signs from this entry's leaf (chain key, position 2, payloadHash).",
+      "detail": "The batch proof does not reach the root head 01a28025-6452-755c-a899-b067b0fd919e signs from this entry's leaf (chain key, position 2, payloadHash).",
       "signature": "not-checked"
      },
      {
@@ -15360,8 +15360,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "fb8bc99f-f824-42bb-945f-b0d7ca476164",
-     "judgedThroughIat": 1796482484,
+     "chainKey": "75f51266-7924-42fe-90db-3bea591258df",
+     "judgedThroughIat": 1797446263,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -15424,21 +15424,21 @@
     "brokenAt": {
      "position": 1,
      "code": "BATCH_HEAD_INVALID",
-     "detail": "Batch head 01a246b3-4cab-75bf-ae15-4cf32711b0af's signature does not verify under key 607cffcecf2e74be."
+     "detail": "Batch head 01a28025-6452-755c-a899-b067b0fd919e's signature does not verify under key 607cffcecf2e74be."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "BATCH_HEAD_INVALID",
-      "detail": "Batch head 01a246b3-4cab-75bf-ae15-4cf32711b0af's signature does not verify under key 607cffcecf2e74be.",
+      "detail": "Batch head 01a28025-6452-755c-a899-b067b0fd919e's signature does not verify under key 607cffcecf2e74be.",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "BATCH_HEAD_INVALID",
-      "detail": "Batch head 01a246b3-4cab-75bf-ae15-4cf32711b0af's signature does not verify under key 607cffcecf2e74be.",
+      "detail": "Batch head 01a28025-6452-755c-a899-b067b0fd919e's signature does not verify under key 607cffcecf2e74be.",
       "signature": "not-checked"
      },
      {
@@ -15537,8 +15537,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "fb8bc99f-f824-42bb-945f-b0d7ca476164",
-     "judgedThroughIat": 1796482484,
+     "chainKey": "75f51266-7924-42fe-90db-3bea591258df",
+     "judgedThroughIat": 1797446263,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -15601,21 +15601,21 @@
     "brokenAt": {
      "position": 1,
      "code": "BATCH_HEAD_INVALID",
-     "detail": "Batch head 01a246b3-4cab-75bf-ae15-4cf32711b0af's signature does not verify under key 607cffcecf2e74be."
+     "detail": "Batch head 01a28025-6452-755c-a899-b067b0fd919e's signature does not verify under key 607cffcecf2e74be."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "BATCH_HEAD_INVALID",
-      "detail": "Batch head 01a246b3-4cab-75bf-ae15-4cf32711b0af's signature does not verify under key 607cffcecf2e74be.",
+      "detail": "Batch head 01a28025-6452-755c-a899-b067b0fd919e's signature does not verify under key 607cffcecf2e74be.",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "BATCH_HEAD_INVALID",
-      "detail": "Batch head 01a246b3-4cab-75bf-ae15-4cf32711b0af's signature does not verify under key 607cffcecf2e74be.",
+      "detail": "Batch head 01a28025-6452-755c-a899-b067b0fd919e's signature does not verify under key 607cffcecf2e74be.",
       "signature": "not-checked"
      },
      {
@@ -15714,8 +15714,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "fb8bc99f-f824-42bb-945f-b0d7ca476164",
-     "judgedThroughIat": 1796482484,
+     "chainKey": "75f51266-7924-42fe-90db-3bea591258df",
+     "judgedThroughIat": 1797446263,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -15778,21 +15778,21 @@
     "brokenAt": {
      "position": 1,
      "code": "BATCH_HEAD_INVALID",
-     "detail": "Batch head 01a246b3-4cab-75bf-ae15-4cf32711b0af's key d9522272b79e9a34 is not linked by any signed key statement to a pinned trust anchor."
+     "detail": "Batch head 01a28025-6452-755c-a899-b067b0fd919e's key d9522272b79e9a34 is not linked by any signed key statement to a pinned trust anchor."
     },
     "entries": [
      {
       "position": 1,
       "valid": false,
       "code": "BATCH_HEAD_INVALID",
-      "detail": "Batch head 01a246b3-4cab-75bf-ae15-4cf32711b0af's key d9522272b79e9a34 is not linked by any signed key statement to a pinned trust anchor.",
+      "detail": "Batch head 01a28025-6452-755c-a899-b067b0fd919e's key d9522272b79e9a34 is not linked by any signed key statement to a pinned trust anchor.",
       "signature": "not-checked"
      },
      {
       "position": 2,
       "valid": false,
       "code": "BATCH_HEAD_INVALID",
-      "detail": "Batch head 01a246b3-4cab-75bf-ae15-4cf32711b0af's key d9522272b79e9a34 is not linked by any signed key statement to a pinned trust anchor.",
+      "detail": "Batch head 01a28025-6452-755c-a899-b067b0fd919e's key d9522272b79e9a34 is not linked by any signed key statement to a pinned trust anchor.",
       "signature": "not-checked"
      },
      {
@@ -15891,8 +15891,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "fb8bc99f-f824-42bb-945f-b0d7ca476164",
-     "judgedThroughIat": 1796482484,
+     "chainKey": "75f51266-7924-42fe-90db-3bea591258df",
+     "judgedThroughIat": 1797446263,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -16059,8 +16059,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "c5592e75-e838-425b-bd2c-69d82d65345a",
-     "judgedThroughIat": 1796482485,
+     "chainKey": "e058c1e0-f941-4eca-ab73-874f96c4b67c",
+     "judgedThroughIat": 1797446265,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -16144,7 +16144,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=395e8291be17f44c1d1600a27211c11b7b25a8c1d2fca91595410279263312cc) diverges from row columns (position=3, prev=bd5e25abdf1d12e1a92c81634ae93f7ea03d5ec63f6738a6d3597adf1260811d).",
+      "detail": "Signed protected-header chain claim (position=3, prev=474a63489af671cab774c0aa7f2cd938b05bfb8ae3aedade4b5b7ca8bb3ddb2e) diverges from row columns (position=3, prev=a1812398c0fde90f32a60cdbf0dd385dce63243becc4cac122c34395a6ae55ac).",
       "signature": "not-checked"
      }
     ],
@@ -16229,8 +16229,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "c5592e75-e838-425b-bd2c-69d82d65345a",
-     "judgedThroughIat": 1796482485,
+     "chainKey": "e058c1e0-f941-4eca-ab73-874f96c4b67c",
+     "judgedThroughIat": 1797446265,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -16399,8 +16399,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "c5592e75-e838-425b-bd2c-69d82d65345a",
-     "judgedThroughIat": 1796482485,
+     "chainKey": "e058c1e0-f941-4eca-ab73-874f96c4b67c",
+     "judgedThroughIat": 1797446265,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -16565,8 +16565,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "8e796ad1-096b-4a7d-89d4-6d64b63c3c65",
-     "judgedThroughIat": 1796482487,
+     "chainKey": "c69bcd05-b429-4b6d-89fa-6cc305a0034f",
+     "judgedThroughIat": 1797446266,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -16650,7 +16650,7 @@
       "position": 3,
       "valid": false,
       "code": "CHAIN_COSE_HEADER_MISMATCH",
-      "detail": "Signed protected-header chain claim (position=3, prev=1869dd2576ffe9528638cd83e066a504f1697abd5421e064302e0452182adf7a) diverges from row columns (position=3, prev=ab113ddc2dcfa71a8ce150b8c787f11be52a92253f131ebeba40335a7e64968b).",
+      "detail": "Signed protected-header chain claim (position=3, prev=a73376f892d5fde1a99701f7976d9dae45d8fbbdc8689c38168b8b5ff5a7fd84) diverges from row columns (position=3, prev=138d51e212612d8e74d6612131a281c3a6075494a6f8fbe5e2cca38fbfcfc0f6).",
       "signature": "not-checked"
      }
     ],
@@ -16735,8 +16735,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "8e796ad1-096b-4a7d-89d4-6d64b63c3c65",
-     "judgedThroughIat": 1796482487,
+     "chainKey": "c69bcd05-b429-4b6d-89fa-6cc305a0034f",
+     "judgedThroughIat": 1797446266,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -16905,8 +16905,8 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "chainKey": "8e796ad1-096b-4a7d-89d4-6d64b63c3c65",
-     "judgedThroughIat": 1796482487,
+     "chainKey": "c69bcd05-b429-4b6d-89fa-6cc305a0034f",
+     "judgedThroughIat": 1797446266,
      "verdicts": [],
      "counts": {
       "agree": 0,
@@ -198256,7 +198256,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -198392,8 +198392,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -198440,7 +198440,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -198576,8 +198576,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -198624,7 +198624,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -198760,8 +198760,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -198834,22 +198834,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.494Z",
+     "exportDate": "2026-12-16T18:38:03.320Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.470Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.289Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       }
      ],
@@ -198858,7 +198858,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "none",
@@ -198939,7 +198939,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 7,
@@ -199082,8 +199082,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -199130,7 +199130,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 7,
@@ -199273,8 +199273,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -199321,7 +199321,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 7,
@@ -199464,8 +199464,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -199538,22 +199538,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.905Z",
+     "exportDate": "2026-12-16T18:38:03.763Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.905Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.763Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.905Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.763Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.905Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.763Z",
        "source": "pages"
       }
      ],
@@ -199562,7 +199562,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "none",
@@ -199642,7 +199642,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -199779,8 +199779,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -199827,7 +199827,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -199964,8 +199964,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -200012,7 +200012,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -200149,8 +200149,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -200223,22 +200223,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.894Z",
+     "exportDate": "2026-12-16T18:38:03.745Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.874Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.724Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.874Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.724Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.874Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.724Z",
        "source": "pages"
       }
      ],
@@ -200247,7 +200247,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "none",
@@ -200430,7 +200430,7 @@
        "anchors": {
         "applicability": "skipped_no_input",
         "chainKey": "00000000-0000-0000-0000-000000000000",
-        "judgedThroughIat": 1796482497,
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -200477,7 +200477,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -200613,8 +200613,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -200661,7 +200661,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -200797,8 +200797,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -200845,7 +200845,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -200981,8 +200981,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -201055,27 +201055,27 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.737Z",
+     "exportDate": "2026-12-16T18:38:03.593Z",
      "source": "pages",
      "chains": [
       {
        "chainKey": "00000000-0000-0000-0000-000000000000",
-       "exportDate": "2026-12-05T14:54:58.737Z",
+       "exportDate": "2026-12-16T18:38:03.593Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.737Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.593Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.737Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.593Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.737Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.593Z",
        "source": "pages"
       }
      ],
@@ -201084,7 +201084,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "platform-ops-chain",
@@ -201160,7 +201160,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 5,
       "lastPosition": 6,
@@ -201269,8 +201269,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -201317,7 +201317,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 5,
       "lastPosition": 6,
@@ -201426,8 +201426,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -201474,7 +201474,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 5,
       "lastPosition": 6,
@@ -201583,8 +201583,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -201657,22 +201657,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.642Z",
+     "exportDate": "2026-12-16T18:38:03.486Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.619Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.461Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.642Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.486Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.642Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.486Z",
        "source": "pages"
       }
      ],
@@ -201681,7 +201681,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "none",
@@ -201726,7 +201726,7 @@
      "established": true,
      "source": "query_hash",
      "filter": {
-      "from": "2026-12-05T14:54:58.284178Z",
+      "from": "2026-12-16T18:38:03.072606Z",
       "to": null,
       "recordId": null,
       "agentId": null,
@@ -201761,7 +201761,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -201897,8 +201897,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -201945,7 +201945,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -202081,8 +202081,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -202129,7 +202129,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -202265,8 +202265,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -202339,22 +202339,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.494Z",
+     "exportDate": "2026-12-16T18:38:03.320Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.470Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.289Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       }
      ],
@@ -202363,7 +202363,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "none",
@@ -202447,7 +202447,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -202581,8 +202581,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -202629,7 +202629,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -202763,8 +202763,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -202811,7 +202811,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -202938,8 +202938,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -202988,7 +202988,7 @@
     ],
     "findings": [],
     "brokenAt": {
-     "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+     "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
      "position": 5,
      "code": "CHAIN_POSITION_GAP",
      "detail": "Expected chainPosition 4, got 5."
@@ -203018,22 +203018,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.494Z",
+     "exportDate": "2026-12-16T18:38:03.320Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.470Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.289Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       }
      ],
@@ -203042,7 +203042,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "none",
@@ -203131,7 +203131,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -203268,8 +203268,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -203316,7 +203316,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -203453,8 +203453,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -203501,7 +203501,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -203638,8 +203638,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -203712,22 +203712,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.494Z",
+     "exportDate": "2026-12-16T18:38:03.320Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.470Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.289Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       }
      ],
@@ -203736,7 +203736,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "none",
@@ -203826,7 +203826,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -203963,8 +203963,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -204011,7 +204011,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -204148,8 +204148,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -204196,7 +204196,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -204333,8 +204333,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -204407,22 +204407,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.494Z",
+     "exportDate": "2026-12-16T18:38:03.320Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.470Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.289Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       }
      ],
@@ -204431,7 +204431,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "none",
@@ -204521,7 +204521,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -204658,8 +204658,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -204706,7 +204706,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -204843,8 +204843,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -204891,7 +204891,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -205028,8 +205028,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -205102,22 +205102,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.494Z",
+     "exportDate": "2026-12-16T18:38:03.320Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.470Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.289Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       }
      ],
@@ -205126,7 +205126,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "none",
@@ -205216,7 +205216,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -205353,8 +205353,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -205401,7 +205401,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -205538,8 +205538,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -205586,7 +205586,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -205723,8 +205723,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -205797,22 +205797,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.494Z",
+     "exportDate": "2026-12-16T18:38:03.320Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.470Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.289Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       }
      ],
@@ -205821,7 +205821,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "none",
@@ -205885,7 +205885,7 @@
    }
   },
   "cursor walk, read before an entry was signed": {
-   "refused": "verifyBulkExport: exportDate 2026-01-01T00:00:00Z is earlier than entry 01a246b3-7e11-7dda-8d78-01eb604fa3fc (position 1 of record 01a246b3-7e09-7472-943a-c3286824a38c), signed at iat 1796482498 (2026-12-05T14:54:58.000Z): the walk was read after that. Give the time the last page was read."
+   "refused": "verifyBulkExport: exportDate 2026-01-01T00:00:00Z is earlier than entry 01a28025-adf8-762d-b22a-593c9f25392d (position 1 of record 01a28025-aded-7440-9051-7fdcf148b45f), signed at iat 1797446282 (2026-12-16T18:38:02.000Z): the walk was read after that. Give the time the last page was read."
   },
   "cursor walk, a page dated before its entries": {
    "result": {
@@ -205912,7 +205912,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -206048,8 +206048,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -206096,7 +206096,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -206232,8 +206232,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -206280,7 +206280,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -206416,8 +206416,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -206468,14 +206468,14 @@
      {
       "code": "EXPORT_READ_TIME_INVALID",
       "page": 2,
-      "detail": "Page 2 states exportMetadata.exportDate 2026-01-01T00:00:00Z, and its entry 01a246b3-7e6d-7cd7-b872-4995bb31ffdd (position 2) is signed at iat 1796482498 (2026-12-05T14:54:58.000Z), later: the page's read time was moved earlier than the read, which can set aside an anchor that shows a cut."
+      "detail": "Page 2 states exportMetadata.exportDate 2026-01-01T00:00:00Z, and its entry 01a28025-ae94-7bab-99cb-19c326abb4a3 (position 2) is signed at iat 1797446282 (2026-12-16T18:38:02.000Z), later: the page's read time was moved earlier than the read, which can set aside an anchor that shows a cut."
      }
     ],
     "brokenAt": {
      "chainKey": null,
      "position": 0,
      "code": "EXPORT_READ_TIME_INVALID",
-     "detail": "Page 2 states exportMetadata.exportDate 2026-01-01T00:00:00Z, and its entry 01a246b3-7e6d-7cd7-b872-4995bb31ffdd (position 2) is signed at iat 1796482498 (2026-12-05T14:54:58.000Z), later: the page's read time was moved earlier than the read, which can set aside an anchor that shows a cut."
+     "detail": "Page 2 states exportMetadata.exportDate 2026-01-01T00:00:00Z, and its entry 01a28025-ae94-7bab-99cb-19c326abb4a3 (position 2) is signed at iat 1797446282 (2026-12-16T18:38:02.000Z), later: the page's read time was moved earlier than the read, which can set aside an anchor that shows a cut."
     },
     "keyTrust": {
      "status": "walked",
@@ -206502,22 +206502,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.494Z",
+     "exportDate": "2026-12-16T18:38:03.320Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.470Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.289Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       }
      ],
@@ -206526,7 +206526,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "none",
@@ -206611,7 +206611,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -206747,7 +206747,7 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
         "judgedThroughIat": 1893455999,
         "verdicts": [],
         "counts": {
@@ -206795,7 +206795,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -206931,7 +206931,7 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
         "judgedThroughIat": 1893455999,
         "verdicts": [],
         "counts": {
@@ -206979,7 +206979,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -207115,7 +207115,7 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
         "judgedThroughIat": 1893455999,
         "verdicts": [],
         "counts": {
@@ -207189,22 +207189,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.494Z",
+     "exportDate": "2026-12-16T18:38:03.320Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.470Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.289Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.494Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.320Z",
        "source": "pages"
       }
      ],
@@ -207296,7 +207296,7 @@
     },
     "chains": [
      {
-      "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
+      "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -207432,8 +207432,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -207480,7 +207480,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
+      "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -207616,8 +207616,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -207664,7 +207664,7 @@
       }
      },
      {
-      "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
+      "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
       "chain": "record",
       "firstPosition": 1,
       "lastPosition": 6,
@@ -207800,8 +207800,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-        "judgedThroughIat": 1796482497,
+        "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+        "judgedThroughIat": 1797446282,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -207874,22 +207874,22 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:58.599Z",
+     "exportDate": "2026-12-16T18:38:03.441Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "01a246b3-7e09-7472-943a-c3286824a38c",
-       "exportDate": "2026-12-05T14:54:58.577Z",
+       "chainKey": "01a28025-aded-7440-9051-7fdcf148b45f",
+       "exportDate": "2026-12-16T18:38:03.413Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e5b-7f1b-b3d3-bedb87a141c5",
-       "exportDate": "2026-12-05T14:54:58.599Z",
+       "chainKey": "01a28025-ae78-73cc-aa91-3725b6994d90",
+       "exportDate": "2026-12-16T18:38:03.441Z",
        "source": "pages"
       },
       {
-       "chainKey": "01a246b3-7e8c-7e01-8430-7faeb4b60fed",
-       "exportDate": "2026-12-05T14:54:58.599Z",
+       "chainKey": "01a28025-aec2-7463-b441-53702bbc2071",
+       "exportDate": "2026-12-16T18:38:03.441Z",
        "source": "pages"
       }
      ],
@@ -207898,7 +207898,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482497,
+     "judgedThroughIat": 1797446282,
      "judgedThroughSource": "pages",
      "acknowledgements": {
       "source": "none",
@@ -207979,7 +207979,7 @@
     },
     "chains": [
      {
-      "chainKey": "3540e345-21c2-8503-8d77-442483517b9e",
+      "chainKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
       "chain": "schema",
       "firstPosition": 1,
       "lastPosition": 5,
@@ -208114,8 +208114,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "3540e345-21c2-8503-8d77-442483517b9e",
-        "judgedThroughIat": 1796482498,
+        "chainKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
+        "judgedThroughIat": 1797446283,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -208188,12 +208188,12 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:59.233Z",
+     "exportDate": "2026-12-16T18:38:04.226Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "3540e345-21c2-8503-8d77-442483517b9e",
-       "exportDate": "2026-12-05T14:54:59.233Z",
+       "chainKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
+       "exportDate": "2026-12-16T18:38:04.226Z",
        "source": "pages"
       }
      ],
@@ -208202,7 +208202,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482498,
+     "judgedThroughIat": 1797446283,
      "judgedThroughSource": "checkpointEvidence",
      "acknowledgements": {
       "source": "checkpoint-evidence",
@@ -208226,9 +208226,9 @@
      "payload.registeredBy"
     ],
     "capped": [],
-    "orgId": "7139b52c-8e95-4679-9dab-1647ccef77ee",
+    "orgId": "173b59b6-eeb1-4dd7-8075-3c4f1e2cd20d",
     "orgIdSource": "signed",
-    "checkpointKey": "3540e345-21c2-8503-8d77-442483517b9e",
+    "checkpointKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
     "serverStatement": {
      "chainIntegrity": true,
      "chainIntegrityReason": null,
@@ -208366,7 +208366,7 @@
        "anchors": {
         "applicability": "skipped_no_input",
         "chainKey": "ad7b096a-f779-817c-8e78-579cb35fe463",
-        "judgedThroughIat": 1796482498,
+        "judgedThroughIat": 1797446283,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -208439,12 +208439,12 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:59.276Z",
+     "exportDate": "2026-12-16T18:38:04.286Z",
      "source": "pages",
      "chains": [
       {
        "chainKey": "ad7b096a-f779-817c-8e78-579cb35fe463",
-       "exportDate": "2026-12-05T14:54:59.276Z",
+       "exportDate": "2026-12-16T18:38:04.286Z",
        "source": "pages"
       }
      ],
@@ -208453,7 +208453,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482498,
+     "judgedThroughIat": 1797446283,
      "judgedThroughSource": "checkpointEvidence",
      "acknowledgements": {
       "source": "checkpoint-evidence",
@@ -208511,7 +208511,7 @@
     },
     "chains": [
      {
-      "chainKey": "3540e345-21c2-8503-8d77-442483517b9e",
+      "chainKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
       "chain": "schema",
       "firstPosition": 1,
       "lastPosition": 5,
@@ -208650,8 +208650,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "3540e345-21c2-8503-8d77-442483517b9e",
-        "judgedThroughIat": 1796482498,
+        "chainKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
+        "judgedThroughIat": 1797446283,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -208700,7 +208700,7 @@
     ],
     "findings": [],
     "brokenAt": {
-     "chainKey": "3540e345-21c2-8503-8d77-442483517b9e",
+     "chainKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
      "position": 1,
      "code": "CHAIN_PAYLOAD_BINDING_MISMATCH",
      "detail": "The entry's payload carries \"injected\", which the signed statement does not carry and the Server does not write on a SCHEMA_REGISTERED entry: the payload was edited."
@@ -208730,12 +208730,12 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:59.233Z",
+     "exportDate": "2026-12-16T18:38:04.226Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "3540e345-21c2-8503-8d77-442483517b9e",
-       "exportDate": "2026-12-05T14:54:59.233Z",
+       "chainKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
+       "exportDate": "2026-12-16T18:38:04.226Z",
        "source": "pages"
       }
      ],
@@ -208744,7 +208744,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482498,
+     "judgedThroughIat": 1797446283,
      "judgedThroughSource": "checkpointEvidence",
      "acknowledgements": {
       "source": "checkpoint-evidence",
@@ -208768,9 +208768,9 @@
      "payload.registeredBy"
     ],
     "capped": [],
-    "orgId": "7139b52c-8e95-4679-9dab-1647ccef77ee",
+    "orgId": "173b59b6-eeb1-4dd7-8075-3c4f1e2cd20d",
     "orgIdSource": "signed",
-    "checkpointKey": "3540e345-21c2-8503-8d77-442483517b9e",
+    "checkpointKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
     "serverStatement": {
      "chainIntegrity": true,
      "chainIntegrityReason": null,
@@ -208803,7 +208803,7 @@
     },
     "chains": [
      {
-      "chainKey": "3540e345-21c2-8503-8d77-442483517b9e",
+      "chainKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
       "chain": "schema",
       "firstPosition": 1,
       "lastPosition": 5,
@@ -208929,8 +208929,8 @@
        },
        "anchors": {
         "applicability": "skipped_no_input",
-        "chainKey": "3540e345-21c2-8503-8d77-442483517b9e",
-        "judgedThroughIat": 1796482498,
+        "chainKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
+        "judgedThroughIat": 1797446283,
         "verdicts": [],
         "counts": {
          "agree": 0,
@@ -208979,7 +208979,7 @@
     ],
     "findings": [],
     "brokenAt": {
-     "chainKey": "3540e345-21c2-8503-8d77-442483517b9e",
+     "chainKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
      "position": 5,
      "code": "CHAIN_POSITION_GAP",
      "detail": "Expected chainPosition 3, got 5."
@@ -209009,12 +209009,12 @@
      "consequences": []
     },
     "readTime": {
-     "exportDate": "2026-12-05T14:54:59.233Z",
+     "exportDate": "2026-12-16T18:38:04.226Z",
      "source": "pages",
      "chains": [
       {
-       "chainKey": "3540e345-21c2-8503-8d77-442483517b9e",
-       "exportDate": "2026-12-05T14:54:59.233Z",
+       "chainKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
+       "exportDate": "2026-12-16T18:38:04.226Z",
        "source": "pages"
       }
      ],
@@ -209023,7 +209023,7 @@
     },
     "anchors": {
      "applicability": "skipped_no_input",
-     "judgedThroughIat": 1796482498,
+     "judgedThroughIat": 1797446283,
      "judgedThroughSource": "checkpointEvidence",
      "acknowledgements": {
       "source": "checkpoint-evidence",
@@ -209052,9 +209052,9 @@
       "detail": "The walk does not end at a null nextCursor, or shows a page missing: Page 2 was requested with a cursor other than page 1's nextCursor: a page between them is missing, or the pages are not one walk."
      }
     ],
-    "orgId": "7139b52c-8e95-4679-9dab-1647ccef77ee",
+    "orgId": "173b59b6-eeb1-4dd7-8075-3c4f1e2cd20d",
     "orgIdSource": "signed",
-    "checkpointKey": "3540e345-21c2-8503-8d77-442483517b9e",
+    "checkpointKey": "666a7727-81a6-8f7a-8372-45f62a90b1e7",
     "serverStatement": {
      "chainIntegrity": true,
      "chainIntegrityReason": null,
@@ -209064,7 +209064,7 @@
    }
   },
   "schema read before an entry was signed": {
-   "refused": "verifySchemaChainExport: exportDate 2026-01-01T00:00:00Z is earlier than entry 01a246b3-8198-7726-ad51-188c5918dc5a (position 1 of the schema chain), signed at iat 1796482498 (2026-12-05T14:54:58.000Z): the walk was read after that. Give the time the last page was read."
+   "refused": "verifySchemaChainExport: exportDate 2026-01-01T00:00:00Z is earlier than entry 01a28025-b22a-742a-a5a9-aba34952d73b (position 1 of the schema chain), signed at iat 1797446283 (2026-12-16T18:38:03.000Z): the walk was read after that. Give the time the last page was read."
   },
   "anchor cut, acknowledgement given as a page": {
    "result": {

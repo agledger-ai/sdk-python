@@ -88,6 +88,9 @@ EXCLUDED_COMPONENTS: set[str] = {
     # models no rule shape, so there is nothing to field-check. TS models it as
     # SchemaFieldMapping. Move this into ALIASES if a typed model ever lands.
     "FieldMappingRule",
+    # Request bodies of POST /a2a, which a2a.dispatch takes as a plain dict.
+    "A2aRequest",
+    "A2aBatchItem",
 }
 
 # SDK-only fields that are intentional, not drift. Keyed by API component name.

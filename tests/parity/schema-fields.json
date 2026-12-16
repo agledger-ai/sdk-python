@@ -1,8 +1,20 @@
 {
   "generatedFrom": "components.schemas",
-  "apiVersion": "4.0.0",
-  "schemaCount": 15,
+  "apiVersion": "4.1.0",
+  "schemaCount": 17,
   "schemas": {
+    "A2aBatchItem": [
+      "id",
+      "jsonrpc",
+      "method",
+      "params"
+    ],
+    "A2aRequest": [
+      "id",
+      "jsonrpc",
+      "method",
+      "params"
+    ],
     "Completion": [
       "agentId",
       "createdAt",
