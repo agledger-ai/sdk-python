@@ -10,9 +10,7 @@ problem-detail codes, namespaced by sub-system:
     TENANT_*     org_admin_reads Merkle log + signed tree heads, their
                  inclusion proofs and witness co-signatures
     KEY_*        the vault key statements themselves (the key registry)
-    BATCH_*      entries signed through a batch head (the batched cadence);
-                 Server mirrors of ``batch_unattested``, ``batch_leaf_mismatch``
-                 and ``batch_head_invalid``
+    BATCH_*      entries signed through a batch head (the batched cadence)
     FEDERATION_* federation signatures and key histories read on their own
     HISTORY_*    what classical keys signed, held to the history seal an
                  ML-DSA key signed at their retirement
@@ -28,13 +26,12 @@ Mirrors ``@agledger/verify-core``'s ``failures`` exactly: the export verifier
 emits the subset reachable on the ``/audit-export`` wire; the dump verifier
 emits the full set.
 
-Server-side cert re-checks are not mirrored here. The Server's chain
-verification also reports ``cert_missing``, ``cert_actor_drift``,
-``cert_window_drift``, ``cert_expired`` and ``agent_signature_invalid``, by
-comparing what an entry sealed in ``predicate.on_behalf_of.cert`` against its
+The Server's chain verification also re-checks an entry's cert, by comparing
+what an entry sealed in ``predicate.on_behalf_of.cert`` against its
 own cert record. Neither the export nor the dump carries that record, so an
-offline verifier cannot reproduce those comparisons, and it does not need to: it trusts only the signed bytes, which already fix the sealed cert
-id, thumbprint and expiry. The one cert-related check that can run offline is
+offline verifier cannot reproduce those comparisons, and it does not need to:
+it trusts only the signed bytes, which already fix the sealed cert id,
+thumbprint and expiry. The one cert-related check that can run offline is
 the agent signature, and only when the caller supplies the cert's public key
 (``CHAIN_AGENT_SIGNATURE_INVALID``).
 """
@@ -206,7 +203,7 @@ _SUGGESTIONS: dict[str, str] = {
     "CHAIN_PAYLOAD_BINDING_MISMATCH": (
         "The signed payload's structure no longer matches the canonical projection of the"
         " row columns it is bound to: the visible (denormalised) payload was altered "
-        "after signing. This is a binding-integrity failure, not a judgement on content."
+        "after signing. Trust the signed payload, not the columns."
     ),
     "CHAIN_OIDC_ACTOR_MISMATCH": (
         "The denormalised actor OIDC issuer/subject columns disagree with the identity "

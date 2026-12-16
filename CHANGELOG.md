@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - **`agents.list_all()` and `records.list_all_sub_records()`**, sync and async. They walk the org agent directory and the direct sub-Records of a Record across every page, as `@agledger/sdk`'s `agents.listAll` and `records.listAllSubRecords`. Both take `limit` (page size) and `max_pages`; `list_all()` also takes `include_deactivated`, sent with every page.
 
+### Changed
+
+- The remediation text of `CHAIN_PAYLOAD_BINDING_MISMATCH` now ends with what to trust: the signed payload, not the columns.
+
 ### Fixed
 
 - A 408 the Server marks `retryable: true` (`REQUEST_BODY_TIMEOUT`, the request body did not finish arriving and nothing ran) is resent, like the 503 earlier Servers answered. A 408 without the flag, such as a proxy's own, is raised as before.

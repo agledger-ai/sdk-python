@@ -456,9 +456,7 @@ def _key_window_failure(
     codes: tuple[FailureCode, FailureCode],
 ) -> tuple[FailureCode, str] | None:
     """Hold a row whose signature verified to its key's signed window, by the
-    time the row was written (Server mirror of ``checkpoint_key_not_yet_active``,
-    ``checkpoint_key_expired``, ``leaf_key_not_yet_active`` and
-    ``leaf_key_expired``). Runs after the signature check, as the Server orders
+    time the row was written. Runs after the signature check, as the Server orders
     it. A row whose time cannot be read where its key has a window fails
     closed. ``codes`` is the (not yet active, expired) pair; returns
     ``(code, message)`` or ``None``."""
@@ -786,7 +784,7 @@ def _verify_vault_checkpoints(
             )
             continue
 
-        # Server mirror of `checkpoint_claim_mismatch`, after the row and hash
+        # The claim signed in the checkpoint, held to the row: after the row and hash
         # cross-checks and before anything about the key, as the Server orders it.
         vault_claim = _claim_disagreement(
             cp.get("cose_sign1"),
@@ -810,7 +808,7 @@ def _verify_vault_checkpoints(
 
         signing_key_id = cp.get("signing_key_id")
         # An unsigned checkpoint is legitimate only from before the install
-        # began signing (Server mirror: checkpoint_unsigned).
+        # began signing.
         if signing_key_id is None and written_while_signing(cp.get("created_at"), keys.signing_since):
             failures.append(
                 Failure(
@@ -941,7 +939,7 @@ def _verify_vault_checkpoints(
 
     chain_key = _checkpoint_chain_key(checkpoints[0])
     label = _chain_label(chain_key)
-    # Server mirror of `checkpoint_accounted_run_exceeded`: the chain is judged
+    # The chain is judged
     # against the newest checkpoint not set aside, and a longer run above it
     # than a rotation leaves is rows planted under the leaked key.
     newest_first = sorted(checkpoints, key=lambda c: position_key(c.get("chain_position")))
@@ -960,7 +958,7 @@ def _verify_vault_checkpoints(
             )
         )
         return held
-    # Server mirror of `accounted_checkpoint_only`, which the Server reports
+    # Nothing but set-aside checkpoints is left. The Server reports the same
     # for a record chain and the platform-ops chain.
     if (
         not by_chain.get(chain_key)
@@ -1308,7 +1306,7 @@ def _check_leaf_signature(
     The leaf has no signing-key column, so the envelope's signature-covered kid
     is the only marker it has. The unsigned sentinel kid is reduced coverage
     only before the install began signing and before any signed leaf in the
-    org's log (Server mirror: ``leaf_signature_missing``). Any other kid names
+    org's log. Any other kid names
     a key: it must be in the dumped registry and its signature must verify,
     because otherwise a forger could name any kid and skip the unsigned rule.
     ``must_sign.signed_before`` is set by any leaf naming a real key, whatever
@@ -1477,7 +1475,7 @@ def _verify_one_org_admin_reads_log(
                 )
             )
             return  # a tampered leaf stops the whole org
-        # Server mirror of `leaf_claim_mismatch`: the claim is what links each
+        # The claim is what links each
         # leaf to the one before it and to the record it says was read.
         previous = None if i == 0 else leaves[i - 1].get("leaf_hash")
         leaf_claim = _claim_disagreement(
@@ -1573,7 +1571,7 @@ def _verify_one_org_admin_reads_log(
             )
             continue
 
-        # Server mirror of the read log's `checkpoint_claim_mismatch`, after the
+        # The claim signed in the tree head, held to the row: after the
         # leaf-count and root cross-checks and before anything about the key.
         head_claim = _claim_disagreement(
             cp.get("cose_sign1"),

@@ -3264,7 +3264,7 @@ def verify_entry(
     # and fails CHAIN_SIGNATURE_MISSING_KEY below: a truthiness shortcut here
     # would let a tampered signingKeyId:"" row skip its signature check.
     if signing_key_id is None:
-        # Server mirror of `signature_missing`. An unsigned entry is reduced
+        # The Server applies the same rule. An unsigned entry is reduced
         # coverage only where the install had not yet begun to sign: before any
         # signed entry in this chain, and before the earliest key activation.
         # Anywhere else no process of the install could have written it; it is
@@ -3350,7 +3350,7 @@ def verify_entry(
             ),
         )
 
-    # Signed-kid binding (Server mirror: signing_key_drift), ahead of every
+    # Signed-kid binding, ahead of every
     # question about the key, as the Server orders it. The row's signingKeyId
     # column selected the key above, but the column is a convenience
     # copy; the kid at protected-header label 4 is signature-covered. A
@@ -3367,7 +3367,7 @@ def verify_entry(
             ),
         )
 
-    # Key anchoring (Server mirror: signing_key_unanchored). Runs when a
+    # Key anchoring. Runs when a
     # key-statement walk marked the registry. A key nothing signed links to a
     # pinned anchor is one anything with write access to the Server's database
     # can register, so an entry under it is a forgery until shown otherwise,
@@ -4625,10 +4625,10 @@ def decode_cose_kid(envelope: bytes) -> str | None:
 
 def _extract_kid(protected_bstr: bytes) -> str | None:
     """Extract the signature-covered ``kid`` (protected header label 4) as
-    lowercase hex, matching the Server's ``vault_signing_keys.key_id`` shape.
+    lowercase hex, matching the key id shape the Server's key registry uses.
     ``None`` when absent or malformed. The caller cross-checks it against the
     row's ``signingKeyId`` column: the column is a convenience copy,
-    the kid is signed (Server mirror: signing_key_drift)."""
+    the kid is signed."""
     try:
         header_obj: Any = cbor_whole(protected_bstr) if protected_bstr else {}
     except Exception:
