@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 - **`agents.list_all()` and `records.list_all_sub_records()`**, sync and async. They walk the org agent directory and the direct sub-Records of a Record across every page, as `@agledger/sdk`'s `agents.listAll` and `records.listAllSubRecords`. Both take `limit` (page size) and `max_pages`; `list_all()` also takes `include_deactivated`, sent with every page.
 
+### Fixed
+
+- A 408 the Server marks `retryable: true` (`REQUEST_BODY_TIMEOUT`, the request body did not finish arriving and nothing ran) is resent, like the 503 earlier Servers answered. A 408 without the flag, such as a proxy's own, is raised as before.
+
 ## [4.0.0] - 2026-12-05
 
 Built for AGLedger Server 4.0.0. The routes and fields new in this release need a 4.0.0 Server, and so does OIDC cert exchange: a Server before 4.0.0 accepts only an Ed25519 cert key, so against an older Server keep 3.2.0 for cert exchange. API-key use works against a Server 2.0 or later, as before.

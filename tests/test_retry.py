@@ -136,8 +136,24 @@ def test_no_retry_on_409_conflict():
 
 
 @respx.mock
-def test_no_retry_on_408():
-    """408 is excluded from retry set (the API never emits it)."""
+def test_a_408_the_server_marks_retryable_is_resent(monkeypatch: pytest.MonkeyPatch):
+    """REQUEST_BODY_TIMEOUT: the body did not finish arriving and nothing ran."""
+    monkeypatch.setattr("agledger._http.time.sleep", lambda s: None)
+    route = respx.post("https://agledger.example.com/v1/records")
+    route.side_effect = [
+        httpx.Response(408, json={"error": "REQUEST_BODY_TIMEOUT", "detail": "x", "retryable": True}),
+        httpx.Response(201, json=RECORD_JSON),
+    ]
+    client = AgledgerClient(base_url="https://agledger.example.com", api_key="test-key", max_retries=1)
+    assert client.records.create(type="notarize-generic-v1", criteria={}).id == "rec-123"
+    assert len(route.calls) == 2
+    first, second = (c.request.headers["idempotency-key"] for c in route.calls)
+    assert first == second
+
+
+@respx.mock
+def test_no_retry_on_a_408_without_the_flag():
+    """A proxy's own 408 does not say that nothing ran."""
     route = respx.get("https://agledger.example.com/v1/records/rec-123")
     route.mock(return_value=httpx.Response(408, json={"detail": "Request timeout"}))
     client = AgledgerClient(base_url="https://agledger.example.com", api_key="test-key", max_retries=3)

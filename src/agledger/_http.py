@@ -69,10 +69,10 @@ HELD_BACK_MAX_PAGES = 20
 HELD_BACK_DEFAULT_WAIT_SECONDS = 5
 HELD_BACK_MIN_WAIT_SECONDS = 1
 
-# Aligned with TS SDK (http.ts:#DEFAULT_RETRY_STATUSES). 408 is excluded
-# because the API never emits it. A 409 is not retried by status: most are
+# Aligned with @agledger/sdk (isRetryableStatus in http.ts). Neither 408 nor 409
+# is retried by status: a 408 may be a proxy's own, and most 409s are
 # structural ("this idempotency key was already used with a different request
-# body"). Only a 409 whose body says ``retryable: true`` is, see
+# body"). Only one whose body says ``retryable: true`` is, see
 # :func:`_should_retry`. 503 covers ``SERVER_SHUTTING_DOWN``.
 _RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
 
@@ -86,9 +86,15 @@ def _should_retry(status: int, error: APIError, method: str, headers: Mapping[st
     safe: the request carries an ``Idempotency-Key`` or is a read. A 409 with
     ``retryable: false`` such as ``IDEMPOTENT_WRITE_COMMITTED`` is raised at
     once; the first attempt committed, and ``refresh_url`` reads what it wrote.
+
+    A 408 is when the Server marks it ``retryable: true``
+    (``REQUEST_BODY_TIMEOUT``: the body did not finish arriving and nothing
+    ran, so resending is safe for every method).
     """
     if status in _RETRYABLE_STATUSES:
         return True
+    if status == 408:
+        return error.retryable is True
     return (
         status == 409
         and error.retryable is True
