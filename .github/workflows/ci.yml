@@ -65,7 +65,7 @@ jobs:
 
       - name: Install at the declared floors
         run: |
-          pip install uv==0.12.12
+          pip install uv==0.13.15
           uv pip install --system --resolution lowest-direct -e '.[dev,verify,oidc]'
 
       - name: Test
