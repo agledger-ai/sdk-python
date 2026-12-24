@@ -14,19 +14,24 @@ from __future__ import annotations
 from typing import Final
 
 RECORD_TRANSITIONS: Final[dict[str, tuple[str, ...]]] = {
-    "CREATED": ("ACTIVE", "CANCELLED", "EXPIRED", "PROPOSED"),
+    "CREATED": ("ACTIVE", "CANCELLED", "EXPIRED", "PROPOSED", "REJECTED"),
     "PROPOSED": ("CANCELLED", "CREATED", "EXPIRED", "REJECTED"),
-    "ACTIVE": ("CANCELLED", "EXPIRED", "PROCESSING"),
+    "ACTIVE": ("CANCELLED", "EXPIRED", "PROCESSING", "REJECTED"),
     "PROCESSING": ("ACTIVE", "CANCELLED", "EXPIRED", "FAILED", "FULFILLED"),
-    "REVISION_REQUESTED": ("ACTIVE", "CANCELLED", "EXPIRED", "PROCESSING"),
+    "REVISION_REQUESTED": ("ACTIVE", "CANCELLED", "EXPIRED", "PROCESSING", "REJECTED"),
     "DISPUTED": ("FAILED", "FULFILLED", "REMEDIATED"),
-    "FULFILLED": ("DISPUTED",),
-    "FAILED": ("DISPUTED", "FULFILLED", "REVISION_REQUESTED"),
-    "REMEDIATED": ("DISPUTED",),
+    "FULFILLED": ("DISPUTED", "FAILED"),
+    "FAILED": ("CANCELLED", "DISPUTED", "FULFILLED", "REVISION_REQUESTED"),
+    "REMEDIATED": ("DISPUTED", "FAILED"),
     "EXPIRED": (),
     "CANCELLED": (),
     "REJECTED": (),
     "RECORDED": (),
+    "PENDING_APPROVAL": ("APPROVED", "DENIED", "EXPIRED", "REVOKED"),
+    "APPROVED": ("EXPIRED", "REDEEMED", "REVOKED"),
+    "REDEEMED": (),
+    "DENIED": (),
+    "REVOKED": (),
 }
 
 TERMINAL_STATUSES: Final[tuple[str, ...]] = (
@@ -36,6 +41,9 @@ TERMINAL_STATUSES: Final[tuple[str, ...]] = (
     "CANCELLED",
     "REJECTED",
     "RECORDED",
+    "REDEEMED",
+    "DENIED",
+    "REVOKED",
 )
 """Terminal outcomes, as ``GET /lifecycle`` marks them. FULFILLED and REMEDIATED
 are terminal although a dispute can still reopen them, so a terminal status is

@@ -276,6 +276,8 @@ SPEC_CHAIN_INTEGRITY_REASON = {
     "signing_key_distrusted", "signing_key_material_invalid",
     "content_field_drift", "content_hash_mismatch", "content_row_missing",
     "content_row_record_mismatch", "content_row_unsigned", "schema_ref_drift",
+    # Actor columns that are not the actor the entry signs.
+    "actor_drift",
     # A checkpoint written outside its key's published window, and a run of
     # more accounted-for distrusted checkpoints than the Server walks past.
     "checkpoint_key_not_yet_active", "checkpoint_key_expired",
@@ -292,6 +294,8 @@ SPEC_CHAIN_FAILURE = {
     "signing_key_unanchored", "signing_key_distrusted",
     "content_field_drift", "content_hash_mismatch", "content_row_missing",
     "content_row_record_mismatch", "content_row_unsigned", "schema_ref_drift",
+    # Actor columns that are not the actor the entry signs.
+    "actor_drift",
     "batch_unattested", "batch_leaf_mismatch", "batch_head_invalid",
 }
 
@@ -716,28 +720,37 @@ def test_a_status_component_names_the_worker_and_signing_key_causes():
 
 
 def test_the_lifecycle_table_is_the_graph_get_lifecycle_serves():
-    # Server 2.0.0, record.states[s].validTransitions on GET /lifecycle.
+    # record.states[s].validTransitions on GET /lifecycle.
     assert RECORD_TRANSITIONS == {
-        "CREATED": ("ACTIVE", "CANCELLED", "EXPIRED", "PROPOSED"),
+        "CREATED": ("ACTIVE", "CANCELLED", "EXPIRED", "PROPOSED", "REJECTED"),
         "PROPOSED": ("CANCELLED", "CREATED", "EXPIRED", "REJECTED"),
-        "ACTIVE": ("CANCELLED", "EXPIRED", "PROCESSING"),
+        "ACTIVE": ("CANCELLED", "EXPIRED", "PROCESSING", "REJECTED"),
         "PROCESSING": ("ACTIVE", "CANCELLED", "EXPIRED", "FAILED", "FULFILLED"),
-        "REVISION_REQUESTED": ("ACTIVE", "CANCELLED", "EXPIRED", "PROCESSING"),
+        "REVISION_REQUESTED": ("ACTIVE", "CANCELLED", "EXPIRED", "PROCESSING", "REJECTED"),
         "DISPUTED": ("FAILED", "FULFILLED", "REMEDIATED"),
-        "FULFILLED": ("DISPUTED",),
-        "FAILED": ("DISPUTED", "FULFILLED", "REVISION_REQUESTED"),
-        "REMEDIATED": ("DISPUTED",),
+        "FULFILLED": ("DISPUTED", "FAILED"),
+        "FAILED": ("CANCELLED", "DISPUTED", "FULFILLED", "REVISION_REQUESTED"),
+        "REMEDIATED": ("DISPUTED", "FAILED"),
         "EXPIRED": (),
         "CANCELLED": (),
         "REJECTED": (),
         "RECORDED": (),
+        "PENDING_APPROVAL": ("APPROVED", "DENIED", "EXPIRED", "REVOKED"),
+        "APPROVED": ("EXPIRED", "REDEEMED", "REVOKED"),
+        "REDEEMED": (),
+        "DENIED": (),
+        "REVOKED": (),
     }
     assert is_terminal_status("FULFILLED") and is_terminal_status("REMEDIATED")
     assert not is_terminal_status("FAILED")
+    assert all(is_terminal_status(s) for s in ("REDEEMED", "DENIED", "REVOKED"))
+    assert not is_terminal_status("PENDING_APPROVAL") and not is_terminal_status("APPROVED")
 
 
 def test_a_record_s_own_valid_transitions_win_over_the_status_table():
     row = RecordRow.model_validate(_record(status="FAILED", validTransitions=["REVISION_REQUESTED"]))
     assert _client().records.get_valid_transitions(row) == ("REVISION_REQUESTED",)
     bare = RecordRow.model_validate({**_record(status="FAILED"), "validTransitions": None})
-    assert _client().records.get_valid_transitions(bare) == ("DISPUTED", "FULFILLED", "REVISION_REQUESTED")
+    assert _client().records.get_valid_transitions(bare) == (
+        "CANCELLED", "DISPUTED", "FULFILLED", "REVISION_REQUESTED",
+    )

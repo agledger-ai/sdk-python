@@ -27,7 +27,7 @@ from agledger.verify import (
     verify_org_read_proof,
 )
 
-from .read_log_fixtures import REAL, fixed_key, make_log, proof_of
+from .read_log_fixtures import REAL, agent_reader_leaf, fixed_key, make_log, proof_of
 
 
 def _pinned() -> dict[str, Any]:
@@ -219,3 +219,19 @@ def test_a_leaf_whose_bytes_do_not_hash_to_its_leaf_hash_reads_not_checked() -> 
     assert r.broken_at is not None
     assert r.broken_at.code == "TENANT_READ_LEAF_HASH_MISMATCH"
     assert r.leaf.signature == "not_checked"
+
+
+def test_an_agent_readers_leaf_signs_the_agent_as_its_owner_and_not_the_org() -> None:
+    agent = "01a2a98b-4447-7a71-bbdd-fce45d834e72"
+    t = make_log(1)
+    opts: dict[str, Any] = {"public_keys": t.keys, "trust_anchors": [t.pin]}
+    leaf = agent_reader_leaf(t.key, t.rows[0], agent)
+    r = verify_org_read_log([leaf], [], **opts)
+    assert r.findings == []
+    assert r.valid
+    # The reading key is still held to the signed actor.
+    other = verify_org_read_log([{**leaf, "caller_key_id": "16089b1c-0000-4000-8000-000000000000"}], [], **opts)
+    assert other.findings[0].code == "TENANT_READ_CLAIM_MISMATCH"
+    # Any other reader's owner is the org the log is of.
+    moved = verify_org_read_log([{**t.rows[0], "org_id": agent}], [], **opts)
+    assert moved.findings[0].code == "TENANT_READ_CLAIM_MISMATCH"

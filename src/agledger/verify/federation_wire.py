@@ -39,6 +39,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, cast
 
+from agledger._canonical_json import canonicalize_json as canonicalize_json
 from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
 from agledger.verify._host_refusal import host_refused, judging_key_statements
 from agledger.verify.key_statements import rfc3339_ms
@@ -189,69 +190,6 @@ _FIELD_PAIRS: Mapping[str, Sequence[tuple[str, str, Callable[[Mapping[str, Any]]
         ("idempotencyKey", "idempotencyKey", _never),
     ),
 }
-
-
-def _js_number(value: float) -> str:
-    """A float as ECMAScript ``Number::toString`` writes it, which is what
-    RFC 8785 specifies: the shortest round-trip digits, positional for
-    exponents in [-6, 21), exponential outside."""
-    if math.isnan(value) or math.isinf(value):
-        return "null"
-    if value == 0:
-        return "0"
-    if value.is_integer() and abs(value) < 1e21:
-        return str(int(value))
-    text = repr(value)
-    sign = "-" if text.startswith("-") else ""
-    text = text.lstrip("-")
-    if "e" in text:
-        mantissa, exponent_text = text.split("e")
-        exponent = int(exponent_text)
-    else:
-        mantissa, exponent = text, 0
-    integer_part, _, fraction_part = mantissa.partition(".")
-    all_digits = integer_part + fraction_part
-    stripped = all_digits.lstrip("0")
-    digits = stripped.rstrip("0") or "0"
-    trailing = len(stripped) - len(digits)
-    k = len(digits)
-    # value = digits * 10 ** (n - k)
-    n = exponent - len(fraction_part) + trailing + k
-    if k <= n <= 21:
-        return sign + digits + "0" * (n - k)
-    if 0 < n <= 21:
-        return sign + digits[:n] + "." + digits[n:]
-    if -6 < n <= 0:
-        return sign + "0." + "0" * (-n) + digits
-    e = n - 1
-    e_text = ("+" if e >= 0 else "-") + str(abs(e))
-    if k == 1:
-        return sign + digits + "e" + e_text
-    return sign + digits[0] + "." + digits[1:] + "e" + e_text
-
-
-def canonicalize_json(value: object) -> str:
-    """RFC 8785 (JCS) canonical JSON, as the Server's ``canonicalize`` writes
-    it: object keys sorted by UTF-16 code unit, no whitespace, ``-0`` as ``0``,
-    non-finite numbers as ``null``, numbers in ECMAScript's shortest form."""
-    if value is None:
-        return "null"
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, int):
-        return str(value)
-    if isinstance(value, float):
-        return _js_number(value)
-    if isinstance(value, str):
-        return json.dumps(value, ensure_ascii=False)
-    if isinstance(value, (list, tuple)):
-        items = cast("Sequence[object]", value)
-        return "[" + ",".join(canonicalize_json(v) for v in items) + "]"
-    if isinstance(value, Mapping):
-        obj = cast("Mapping[object, object]", value)
-        keys = sorted((k for k in obj if isinstance(k, str)), key=lambda k: k.encode("utf-16-be"))
-        return "{" + ",".join(json.dumps(k, ensure_ascii=False) + ":" + canonicalize_json(obj[k]) for k in keys) + "}"
-    return "null"
 
 
 def normalize_federation_key(public_key_base64: object) -> str | None:

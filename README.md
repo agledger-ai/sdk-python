@@ -233,6 +233,10 @@ asyncio.run(main())
 `verification_keys`, `scitt` (SCITT/SCRAPI entries + Transparency Service keys),
 `predicates` (predicate schema discovery).
 
+`records` also works a permit (`approve`, `deny`, `revoke`, `redeem`,
+`get_permit_evidence`; see [Permits](#permits)), and `admin` holds the gate
+policy (`get_gate_policy`, `set_gate_policy`).
+
 Needs AGLedger Server 4.0.0. A performer hands a Record back with `records.decline(id, reason)` or answers a
 notarized one with `records.performer_response(id, "ACKNOWLEDGED" | "CONTESTED")`;
 `record.performer_decline` and `record.performer_response` read the result.
@@ -1746,6 +1750,125 @@ record_id = sys.argv[1]  # the id of a Record
 
 checkpoints = admin.audit.vault_checkpoints.list(record_id=record_id)
 ```
+
+## Permits
+
+A permit is a Record of a Type whose lifecycle is `permit`: an action proposed
+before it runs, an approver's signed decision on it, and each use of the
+approval. The agent in front of the action (a gateway, a tool wrapper) creates
+the permit and names the party that asked; an approver that is neither of them
+approves or denies it; the creating agent redeems it just before the action
+runs. Every step is a signed entry on the permit's chain.
+
+```python
+import os
+
+from agledger import AgledgerClient, action_digest
+
+base_url = os.environ["AGLEDGER_API_URL"]
+checker = AgledgerClient(api_key=os.environ["AGLEDGER_CHECKER_KEY"], base_url=base_url)  # scope profile agent-checker
+approver = AgledgerClient(api_key=os.environ["AGLEDGER_APPROVER_KEY"], base_url=base_url)  # scope profile agent-approver
+
+criteria = {
+    "action": "payments.refund",
+    "target": "order:4711",
+    "parameters": {"amountMinor": 12500, "currency": "EUR"},
+    "reason": "Goods returned undamaged",
+}
+
+# 1. Propose the action. `requested_by` is the party the checker authenticated.
+permit = checker.records.create(
+    type="permit-generic-v1",
+    requested_by={"subject": "user:alice@example.com", "issuer": "https://idp.example.com"},
+    criteria=criteria,
+)
+print(permit.status, permit.awaiting_actor)  # PENDING_APPROVAL approver
+
+# 2. The approver reads its queue and decides.
+queue = approver.records.search(awaiting_actor="approver")
+print([waiting.id for waiting in queue.data])
+approver.records.approve(permit.id, "Return confirmed by the warehouse")
+# or: approver.records.deny(permit.id, "Out of policy")
+
+# 3. Just before the action runs, use the approval. `request_id` names this
+#    use: sending the same one again returns the same answer (`replayed`).
+use = checker.records.redeem(
+    permit.id,
+    action_digest=action_digest(criteria),
+    request_id="refund-4711-attempt-1",
+)
+print(use.redemption_number, use.redemptions_remaining, use.status)  # 1 0 REDEEMED
+```
+
+`action_digest(criteria)` is the SHA-256, in lowercase hex, of the RFC 8785
+canonical form of `criteria`, which is what the Server stores as the permit's
+`action_digest`. Compute it from the action you are about to run: a redeem whose
+digest differs from the approved one is refused, so an approval covers exactly
+the action the approver read. `records.search(action_digest=..., status="APPROVED")`
+finds an approval that already covers an action.
+
+A permit Type declares `approval`: how long a request waits for a decision
+(`pendingTtlSeconds`), how long an approval lasts (`approvedTtlSeconds`) and
+how many uses it allows (`maxRedemptions`). A request or approval that runs out
+of time reads `EXPIRED`. `records.revoke(id, reason)` ends a pending or approved
+permit early, from the agent that created it or from an approver. `next_actions`
+on a permit lists the calls its current status allows the caller.
+
+`records.get_permit_evidence(id)` returns the whole story in one read: the exact
+action, who asked, who decided and when, every use, and named checks over the
+signed chain (`overall` is `consistent` when every one passed). It needs
+`audit:read`, as an admin key has. The same checks run offline over the permit's
+audit export, with the `[verify]` extra:
+
+```python
+import os
+import sys
+
+from agledger import AgledgerClient
+from agledger.verify import verify_permit_evidence
+
+permit_id = sys.argv[1]
+admin = AgledgerClient(api_key=os.environ["AGLEDGER_ADMIN_API_KEY"], base_url=os.environ["AGLEDGER_API_URL"])
+
+print(admin.records.get_permit_evidence(permit_id).overall)
+
+exported = admin.records.get_audit_export(permit_id)
+evidence = verify_permit_evidence(exported)  # takes verify_export's options: pass trust_anchors to pin the Server's key
+if evidence is not None:  # None when the export is not a permit's
+    print(evidence.overall, evidence.decision.outcome, len(evidence.redemptions))
+    for check in evidence.checks:
+        print(check.name, check.passed, check.detail)
+```
+
+An API gateway can ask the Server whether a request needs an approval before
+forwarding it. Which requests it holds is the org's gate policy:
+`admin.get_gate_policy()` and `admin.set_gate_policy(routes=[...])`, an ordered
+list in which the first matching route names the permit Type its approval is
+asked under. A request no route matches is forwarded with nothing recorded.
+
+The Server refuses a UUID in a JSON body that is not lowercase. The client sends
+identifier fields (`principal_agent_id`, `ids`, `completion_id` and the like) in
+lowercase whatever you pass; `criteria`, `metadata` and every other value of
+yours goes out as given.
+
+## Record Lifecycle
+
+| Status | Can move to |
+|---|---|
+| `CREATED` | `ACTIVE`, `PROPOSED`, `REJECTED` (the performer declined), `CANCELLED`, `EXPIRED` |
+| `PROPOSED` | `CREATED` (the performer accepted), `REJECTED`, `CANCELLED`, `EXPIRED` |
+| `ACTIVE` | `PROCESSING`, `REJECTED` (the performer declined), `CANCELLED`, `EXPIRED` |
+| `PROCESSING` | `FULFILLED`, `FAILED`, `ACTIVE`, `CANCELLED`, `EXPIRED` |
+| `FAILED` | `REVISION_REQUESTED`, `DISPUTED`, `FULFILLED`, `CANCELLED` |
+| `REVISION_REQUESTED` | `PROCESSING` (resubmitted), `ACTIVE`, `REJECTED`, `CANCELLED`, `EXPIRED` |
+| `FULFILLED`, `REMEDIATED` | `DISPUTED`, `FAILED` |
+| `DISPUTED` | `FULFILLED`, `FAILED`, `REMEDIATED` |
+| `PENDING_APPROVAL` (a permit awaiting its approver) | `APPROVED`, `DENIED`, `REVOKED`, `EXPIRED` |
+| `APPROVED` | `REDEEMED` (its last use), `REVOKED`, `EXPIRED` |
+| `CANCELLED`, `EXPIRED`, `REJECTED`, `RECORDED`, `REDEEMED`, `DENIED`, `REVOKED` | none |
+
+A given Record can reach fewer of these; its own `valid_transitions` is the
+answer for that Record.
 
 ## Licensing
 

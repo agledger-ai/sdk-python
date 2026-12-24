@@ -27,7 +27,7 @@ EXPECTED: dict[str, tuple[str, ...]] = {
         "disputes:read", "disputes:write", "drift:read", "schemas:read", "schemas:write",
         "webhooks:read", "webhooks:manage", "agents:read", "agents:manage",
         "admin:keys", "admin:system", "records:read", "records:write",
-        "completions:read", "completions:write",
+        "completions:read", "completions:write", "permits:approve", "permits:redeem",
     ),
     "admin-iac": (
         "admin:keys", "agents:read", "agents:manage", "webhooks:read", "webhooks:manage",
@@ -44,10 +44,12 @@ EXPECTED: dict[str, tuple[str, ...]] = {
         "records:read", "completions:read", "completions:write", "schemas:read",
         "audit:read", "compliance:read",
     ),
+    "agent-approver": ("records:read", "permits:approve"),
+    "agent-checker": ("records:read", "records:write", "permits:redeem"),
 }
 
 
-def test_the_profile_names_are_exactly_the_seven_the_server_serves() -> None:
+def test_the_profile_names_are_exactly_the_ones_the_server_serves() -> None:
     assert sorted(SCOPE_PROFILES) == sorted(EXPECTED)
 
 

@@ -11,6 +11,8 @@ from agledger._paths import seg
 from agledger.types import (
     ApiKeyRole,
     AutoProvisionScopeProfile,
+    GatePolicy,
+    GatePolicyRoute,
     KeyOwnerType,
     TrustedIssuer,
     TrustedIssuerAlg,
@@ -584,6 +586,26 @@ class AdminResource:
             body["config"] = config
         return self._http.post("/v1/admin/orgs", json=body)
 
+    def get_gate_policy(self, *, org_id: str | None = None) -> GatePolicy:
+        """The org's gate policy: the ordered list of requests an API gateway
+        holds for approval when it asks ``/v1/gate/check`` or
+        ``/v1/gate/forward-auth`` before forwarding. An org that never wrote one
+        holds nothing. A platform key names the org with ``org_id``; an admin
+        key is bound to its own."""
+        return self._http.get("/v1/admin/gate/policy", params={"orgId": org_id} if org_id is not None else None)
+
+    def set_gate_policy(self, *, routes: list[GatePolicyRoute], org_id: str | None = None) -> GatePolicy:
+        """Replace the org's whole gate policy. The first route in list order
+        that matches a request decides which permit Type its approval is asked
+        under; a request no route matches is allowed with nothing recorded.
+        ``routes=[]`` holds nothing. A list the provisioning directory declares
+        refuses this with 409 ``PROVISIONING_MANAGED``."""
+        return self._http.put(
+            "/v1/admin/gate/policy",
+            json={"routes": routes},
+            params={"orgId": org_id} if org_id is not None else None,
+        )
+
     def get_org_config(self, org_id: str) -> dict[str, Any]:
         """Get an org's configuration.
 
@@ -1039,7 +1061,9 @@ class AdminResource:
     # --- Provisioning + discovery ---
 
     def reload_provisioning(self) -> dict[str, Any]:
-        """Reload the static-provisioning config from disk."""
+        """Reload the static-provisioning config from disk. The result counts
+        what each section created, updated and pruned; ``gatePolicies`` counts
+        the gate policies the provisioning directory declares, one per org."""
         return self._http.post("/v1/admin/provisioning/reload", json={})
 
     def get_provisioning_status(self) -> dict[str, Any]:
@@ -1377,6 +1401,26 @@ class AsyncAdminResource:
         if config is not None:
             body["config"] = config
         return await self._http.post("/v1/admin/orgs", json=body)
+
+    async def get_gate_policy(self, *, org_id: str | None = None) -> GatePolicy:
+        """The org's gate policy: the ordered list of requests an API gateway
+        holds for approval when it asks ``/v1/gate/check`` or
+        ``/v1/gate/forward-auth`` before forwarding. An org that never wrote one
+        holds nothing. A platform key names the org with ``org_id``; an admin
+        key is bound to its own."""
+        return await self._http.get("/v1/admin/gate/policy", params={"orgId": org_id} if org_id is not None else None)
+
+    async def set_gate_policy(self, *, routes: list[GatePolicyRoute], org_id: str | None = None) -> GatePolicy:
+        """Replace the org's whole gate policy. The first route in list order
+        that matches a request decides which permit Type its approval is asked
+        under; a request no route matches is allowed with nothing recorded.
+        ``routes=[]`` holds nothing. A list the provisioning directory declares
+        refuses this with 409 ``PROVISIONING_MANAGED``."""
+        return await self._http.put(
+            "/v1/admin/gate/policy",
+            json={"routes": routes},
+            params={"orgId": org_id} if org_id is not None else None,
+        )
 
     async def get_org_config(self, org_id: str) -> dict[str, Any]:
         """Get an org's configuration, alongside the resolved ``enforcement``

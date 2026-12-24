@@ -62,6 +62,7 @@ class APIError(AgledgerError):
     - ``inapplicable_fields``: the fields a 422 ``notarize_only_field`` refused on a notarize-only create
     - ``retry_after``: seconds the Server or a proxy asked the client to wait, from the
       ``Retry-After`` header on any status (the body's ``retryAfterSeconds``, on a 429 or a retryable 409 such as ``GATE_PASS_IN_FLIGHT``, fills it too)
+    - ``cooldown_seconds``: how long a 422 ``permit_denied_recently`` still refuses the same permit request
     - ``body``: the parsed error body as sent, every field included, for anything this
       class does not name
     """
@@ -200,6 +201,10 @@ class APIError(AgledgerError):
     as the Server does on a 429), or from a 429 body's ``retryAfterSeconds``
     when the header was stripped. None when neither was given. The SDK's own
     retries wait at least this long."""
+    cooldown_seconds: int | None
+    """On a 422 whose ``reason`` is ``permit_denied_recently``: the seconds for
+    which the same permit request is still refused after its denial. The refusal
+    is not retryable, so this is not a wait after which to resend."""
     body: dict[str, Any]
     """The error body as the Server sent it, parsed, every field included.
     Everything this class names is a typed view onto it; read this for a
@@ -261,6 +266,7 @@ class APIError(AgledgerError):
         previous_status: str | None = None,
         current_status: str | None = None,
         retry_after: float | None = None,
+        cooldown_seconds: int | None = None,
         body: dict[str, Any] | None = None,
     ) -> None:
         self.status = status
@@ -290,6 +296,7 @@ class APIError(AgledgerError):
         self.previous_status = previous_status
         self.current_status = current_status
         self.retry_after = retry_after
+        self.cooldown_seconds = cooldown_seconds
         self.body = body if body is not None else {}
         self.request_id = request_id
         self.details = details

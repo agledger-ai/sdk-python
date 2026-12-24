@@ -4334,6 +4334,18 @@ def _check_oidc_actor(
         synthesized is _UNDEFINED and (row_iss is not None or row_sub is not None)
     ):
         obo = predicate.get("on_behalf_of") if isinstance(predicate, Mapping) else None
+        if synthesized is True and not _is_actor_on_behalf_of(obo):
+            return EntryVerificationResult(
+                position=position,
+                valid=False,
+                code="CHAIN_OIDC_ACTOR_MISMATCH",
+                detail=(
+                    "actor_oidc_synthesized=true but the signed predicate.on_behalf_of is a caller's assertion or a "
+                    "delegation, not the actor's own identity."
+                    if isinstance(obo, Mapping)
+                    else "actor_oidc_synthesized=true but the entry signs no predicate.on_behalf_of."
+                ),
+            )
         signed_oidc = cast("Mapping[str, Any]", obo).get("oidc") if isinstance(obo, Mapping) else None
         signed_iss_raw = (
             cast("Mapping[str, Any]", signed_oidc).get("iss")
@@ -4372,7 +4384,32 @@ def _check_oidc_actor(
                 f"({js_or_null(row_iss)}/{js_or_null(row_sub)})."
             ),
         )
+    # The flag is held to the signed bytes too, so clearing it together with
+    # the pair does not pass.
+    if synthesized is False and _is_actor_on_behalf_of(
+        predicate.get("on_behalf_of") if isinstance(predicate, Mapping) else None
+    ):
+        return EntryVerificationResult(
+            position=position,
+            valid=False,
+            code="CHAIN_OIDC_ACTOR_MISMATCH",
+            detail=(
+                "actor_oidc_synthesized=false but the signed predicate.on_behalf_of is the actor's own identity "
+                "(not asserted, no delegation binding)."
+            ),
+        )
     return None
+
+
+def _is_actor_on_behalf_of(obo: object) -> bool:
+    """Whether a signed ``on_behalf_of`` is the actor's own identity, the one
+    shape the Server writes with ``actor_oidc_synthesized`` set. A caller's
+    assertion carries ``provenance: "asserted"`` and a validated delegation
+    carries its ``binding``."""
+    if not isinstance(obo, Mapping):
+        return False
+    signed = cast("Mapping[str, Any]", obo)
+    return signed.get("provenance") != "asserted" and "binding" not in signed
 
 
 def _build_predicate_for_row(

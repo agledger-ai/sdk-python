@@ -24,6 +24,11 @@ class Scopes:
     COMPLETIONS_READ: str = "completions:read"
     COMPLETIONS_WRITE: str = "completions:write"
 
+    # Permits. ``permits:approve`` decides a permit (approve, deny, revoke);
+    # ``permits:redeem`` lets the agent that created one use it.
+    PERMITS_APPROVE: str = "permits:approve"
+    PERMITS_REDEEM: str = "permits:redeem"
+
     # Webhooks
     WEBHOOKS_READ: str = "webhooks:read"
     WEBHOOKS_MANAGE: str = "webhooks:manage"
@@ -87,6 +92,8 @@ ScopeProfileName = Literal[
     "agent-full",
     "agent-readonly",
     "agent-performer-only",
+    "agent-approver",
+    "agent-checker",
 ]
 
 SCOPE_PROFILES: dict[ScopeProfileName, ScopeProfile] = {
@@ -111,7 +118,11 @@ SCOPE_PROFILES: dict[ScopeProfileName, ScopeProfile] = {
         "description": (
             "Default admin for an org: manages agents, webhooks, API keys and the org's own Types, acts on any "
             "record in the org, and reads audit and compliance data. Cannot manage platform-level Types or other "
-            "orgs; use admin-schema for platform-level Type authority."
+            "orgs; use admin-schema for platform-level Type authority. It holds permits:approve and permits:redeem so "
+            "that it can mint approver and checker keys; permits:approve also lets the admin key itself deny and "
+            "revoke any permit in the org, but not approve one: an admin key carries no identity to compare with the "
+            "party that asked, so an approval takes an agent-approver key or an admin OIDC bearer; and "
+            "permits:redeem gives it nothing to call, because only the agent that created a permit redeems it."
         ),
         "allowed_roles": ("admin",),
         "scopes": (
@@ -134,6 +145,8 @@ SCOPE_PROFILES: dict[ScopeProfileName, ScopeProfile] = {
             Scopes.RECORDS_WRITE,
             Scopes.COMPLETIONS_READ,
             Scopes.COMPLETIONS_WRITE,
+            Scopes.PERMITS_APPROVE,
+            Scopes.PERMITS_REDEEM,
         ),
     },
     "admin-iac": {
@@ -220,6 +233,28 @@ SCOPE_PROFILES: dict[ScopeProfileName, ScopeProfile] = {
             Scopes.AUDIT_READ,
             Scopes.COMPLIANCE_READ,
         ),
+    },
+    "agent-approver": {
+        "name": "agent-approver",
+        "description": (
+            "Approver; reads and lists the permits of its org (GET /v1/records/search?awaitingActor=approver is its "
+            "queue, or ListTasks over A2A with the filter `awaitingActor = \"approver\"`) and approves, denies or "
+            "revokes them, over REST or A2A. It is party to none of them, and reads no record that is not a permit. "
+            "It cannot approve a permit its own agent created or asked for. Each permit it opens is logged as a read "
+            "by a non-party."
+        ),
+        "allowed_roles": ("agent",),
+        "scopes": (Scopes.RECORDS_READ, Scopes.PERMITS_APPROVE),
+    },
+    "agent-checker": {
+        "name": "agent-checker",
+        "description": (
+            "Checker in front of an action, such as a gateway; creates a permit for each action a requester "
+            "proposes, reads and searches the records it created, redeems an approved permit just before the action "
+            "runs, and revokes one it no longer needs. It cannot approve."
+        ),
+        "allowed_roles": ("agent",),
+        "scopes": (Scopes.RECORDS_READ, Scopes.RECORDS_WRITE, Scopes.PERMITS_REDEEM),
     },
 }
 

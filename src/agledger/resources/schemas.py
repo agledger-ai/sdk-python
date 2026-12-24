@@ -80,7 +80,10 @@ class SchemasResource:
         this org; without it that case is a 422 ``/problems/ambiguous-publisher``
         listing the candidates. See ``list()``. ``versionDisabled`` is True when
         this version is retired on its own (:meth:`disable_version`); it stays
-        DISABLED through a type-level enable.
+        DISABLED through a type-level enable. ``lifecycle``
+        (:data:`~agledger.types.SchemaLifecycle`) says what Records of the Type
+        do, and ``approval`` (:class:`~agledger.types.SchemaApproval`) holds a
+        permit Type's approval terms.
         """
         return self._http.get(f"/v1/schemas/{seg(type)}", params=_scope(publisher))
 
@@ -201,7 +204,11 @@ class SchemasResource:
 
         A body that repeats the latest version of the type registers nothing:
         the Server answers 200 with that version rather than 201 with a new
-        one, so a retried registration is safe."""
+        one, so a retried registration is safe.
+
+        ``approval`` (:class:`~agledger.types.SchemaApproval`) declares a permit
+        Type: a Record of it is one proposed action that waits for an approver,
+        and is then redeemed before the action runs."""
         return self._http.post("/v1/schemas", json=schema_input)
 
     def get_versions(self, type: str, *, publisher: str | None = None) -> Page[dict[str, Any]]:

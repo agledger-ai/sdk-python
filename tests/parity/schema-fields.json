@@ -80,6 +80,7 @@
       "attemptedTransition",
       "constraint",
       "constraintViolations",
+      "cooldownSeconds",
       "currentState",
       "currentStatus",
       "currentTier",
@@ -177,6 +178,7 @@
       "attemptedTransition",
       "constraint",
       "constraintViolations",
+      "cooldownSeconds",
       "currentState",
       "currentStatus",
       "currentTier",
@@ -242,6 +244,7 @@
     "RecordRow": [
       "acceptanceRespondedAt",
       "acceptanceStatus",
+      "actionDigest",
       "activatedAt",
       "advisoryWarnings",
       "awaitingActor",
@@ -334,6 +337,7 @@
     "RecordRowCompact": [
       "acceptanceRespondedAt",
       "acceptanceStatus",
+      "actionDigest",
       "activatedAt",
       "advisoryWarnings",
       "awaitingActor",
@@ -460,7 +464,7 @@
       "url"
     ]
   },
-  "enumCount": 73,
+  "enumCount": 76,
   "enums": {
     "AgentClass": {
       "values": [
@@ -476,6 +480,7 @@
     },
     "AuditChainFailureCode": {
       "values": [
+        "actor_drift",
         "agent_signature_invalid",
         "audit_vault_truncated",
         "batch_head_invalid",
@@ -514,6 +519,7 @@
     },
     "AuditChainIntegrityReasonCode": {
       "values": [
+        "actor_drift",
         "agent_signature_invalid",
         "audit_vault_empty",
         "audit_vault_row_missing_for_checkpoint",
@@ -587,6 +593,8 @@
     },
     "AutoProvisionScopeProfile": {
       "values": [
+        "agent-approver",
+        "agent-checker",
         "agent-full",
         "agent-performer-only",
         "agent-readonly"
@@ -823,6 +831,11 @@
         "record.gate_complete",
         "record.gate_held",
         "record.performer_responded",
+        "record.permit_approved",
+        "record.permit_denied",
+        "record.permit_redeemed",
+        "record.permit_requested",
+        "record.permit_revoked",
         "record.proposal_accepted",
         "record.proposal_rejected",
         "record.proposed",
@@ -1095,7 +1108,9 @@
         "checkpoint_root_mismatch",
         "checkpoint_signature_invalid",
         "checkpoint_unsigned",
+        "leaf_actor_drift",
         "leaf_claim_mismatch",
+        "leaf_context_drift",
         "leaf_hash_mismatch",
         "leaf_index_gap",
         "leaf_key_expired",
@@ -1128,6 +1143,21 @@
         "components/schemas/RecordRow/properties/performerResponse/properties/response"
       ]
     },
+    "PermitEvidenceCheckName": {
+      "values": [
+        "action_digest_consistent",
+        "chain_intact",
+        "decider_is_separate",
+        "no_redemption_after_end",
+        "record_matches_chain",
+        "redemption_numbers_complete",
+        "redemptions_match_chain",
+        "redemptions_within_approval"
+      ],
+      "specSites": [
+        "paths//v1/records/{id}/permit-evidence/get/responses/200/content/application/json/schema/properties/checks/items/properties/name"
+      ]
+    },
     "RecordCountGroupBy": {
       "values": [
         "category",
@@ -1157,6 +1187,21 @@
         "components/schemas/RecordRowCompact/properties/federationStatus"
       ]
     },
+    "RecordNextAction": {
+      "values": [
+        "activate",
+        "approve",
+        "cancel",
+        "deny",
+        "propose",
+        "redeem",
+        "register",
+        "revoke"
+      ],
+      "specSites": [
+        "components/schemas/RecordRow/properties/nextActions/items"
+      ]
+    },
     "RecordSchemaBinding": {
       "values": [
         "not_checked",
@@ -1171,18 +1216,23 @@
     "RecordStatus": {
       "values": [
         "ACTIVE",
+        "APPROVED",
         "CANCELLED",
         "CREATED",
+        "DENIED",
         "DISPUTED",
         "EXPIRED",
         "FAILED",
         "FULFILLED",
+        "PENDING_APPROVAL",
         "PROCESSING",
         "PROPOSED",
         "RECORDED",
+        "REDEEMED",
         "REJECTED",
         "REMEDIATED",
-        "REVISION_REQUESTED"
+        "REVISION_REQUESTED",
+        "REVOKED"
       ],
       "specSites": [
         "components/schemas/RecordRow/properties/status"
@@ -1191,18 +1241,23 @@
     "RecordStatusFilter": {
       "values": [
         "ACTIVE",
+        "APPROVED",
         "CANCELLED",
         "CREATED",
+        "DENIED",
         "DISPUTED",
         "EXPIRED",
         "FAILED",
         "FULFILLED",
+        "PENDING_APPROVAL",
         "PROCESSING",
         "PROPOSED",
         "RECORDED",
+        "REDEEMED",
         "REJECTED",
         "REMEDIATED",
-        "REVISION_REQUESTED"
+        "REVISION_REQUESTED",
+        "REVOKED"
       ],
       "specSites": [
         "paths//v1/records/get/parameters/status/schema",
@@ -1218,7 +1273,7 @@
         "register"
       ],
       "specSites": [
-        "components/schemas/RecordRow/properties/nextActions/items"
+        "paths//v1/records/{id}/transition/post/requestBody/content/application/json/schema/properties/action"
       ]
     },
     "RecordView": {
@@ -1254,6 +1309,16 @@
       ],
       "specSites": [
         "paths//v1/schemas/post/requestBody/content/application/json/schema/properties/fieldMappings/items/properties/valueType"
+      ]
+    },
+    "SchemaLifecycle": {
+      "values": [
+        "gated",
+        "notarize",
+        "permit"
+      ],
+      "specSites": [
+        "paths//v1/schemas/{type}/get/responses/200/content/application/json/schema/properties/lifecycle"
       ]
     },
     "SchemaVersionStatus": {
@@ -1374,6 +1439,7 @@
     "VaultScanBreakReason": {
       "values": [
         "accounted_checkpoint_only",
+        "actor_drift",
         "agent_signature_invalid",
         "audit_vault_row_missing_for_checkpoint",
         "batch_head_invalid",
@@ -1503,6 +1569,11 @@
         "record.gate_complete",
         "record.gate_held",
         "record.performer_responded",
+        "record.permit_approved",
+        "record.permit_denied",
+        "record.permit_redeemed",
+        "record.permit_requested",
+        "record.permit_revoked",
         "record.proposal_accepted",
         "record.proposal_rejected",
         "record.proposed",
@@ -1533,6 +1604,7 @@
   },
   "enumsUnpinned": [
     "AcceptanceStatus",
+    "PermitAction",
     "RecordType",
     "RevocationReason"
   ]

@@ -19,6 +19,7 @@ import base64
 import hashlib
 import inspect
 import json
+import math
 import threading
 import time
 from collections.abc import Awaitable, Callable, Mapping
@@ -29,6 +30,7 @@ from typing import Any, Literal, cast, get_args
 
 import httpx
 
+from agledger._body_uuids import with_lowercase_ids
 from agledger._credentials import AsyncCredentialContext, CredentialContext
 from agledger._errors import APIError, ConfigurationError
 from agledger._http import SDK_VERSION, build_error, encode_json
@@ -184,6 +186,23 @@ def _parse_instant(value: object) -> float | None:
         return None
 
 
+def _minted_at(cert_jws: str) -> float | None:
+    """The mint instant a cert JWS signs as ``iat``, in seconds, or None when
+    it carries none."""
+    parts = cert_jws.split(".")
+    if len(parts) < 2:
+        return None
+    try:
+        claims: Any = json.loads(_b64url_decode(parts[1]))
+        iat: Any = cast("dict[str, Any]", claims).get("iat") if isinstance(claims, dict) else None
+        if isinstance(iat, bool) or not isinstance(iat, (int, float)):
+            return None
+        minted = float(iat)
+    except (ValueError, OverflowError, RecursionError):
+        return None
+    return minted if math.isfinite(minted) else None
+
+
 # After a scheduled refresh fails while the cert still works, ask again after
 # this long, or a quarter of the remaining lifetime if that is shorter, and
 # never sooner than a second. Matches the TypeScript SDK.
@@ -303,7 +322,7 @@ class _CertState:
         }
         if self._agent_id is not None:
             body["agentId"] = self._agent_id
-        return encode_json(body)
+        return encode_json(with_lowercase_ids("POST", EXCHANGE_PATH, body))
 
     def _accept(self, response: httpx.Response, token: str) -> str:
         if response.status_code >= 400:
@@ -361,11 +380,15 @@ class _CertState:
                     "validity window."
                 ),
             )
-        # The lifetime comes from the Server's own two timestamps and is laid
+        # The lifetime comes from the Server's own two instants and is laid
         # onto this host's monotonic clock from the moment the cert arrived, so
         # clock skew against the Server can neither make a fresh cert look
-        # stale nor an expired one look fresh.
-        lifetime = max(expires - issued, 0.0)
+        # stale nor an expired one look fresh. It runs from the mint, which the
+        # cert JWS signs as ``iat``: ``cert.issuedAt`` is the start of validity,
+        # which a Server sets before the mint to cover a replica whose clock is
+        # behind, and time counted from it would outlast the cert.
+        minted = _minted_at(cert_jws)
+        lifetime = max(expires - (issued if minted is None else minted), 0.0)
         received = _monotonic()
         self._current = _Cert(
             cert_jws=cert_jws,

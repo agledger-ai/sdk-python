@@ -6,8 +6,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+Permits, on a Server that serves them (`GET /lifecycle` lists `PENDING_APPROVAL`). Everything else works with the same Servers as 4.1.0.
+
+### Added
+
+- Permits, sync and async: `records.approve(id, note)`, `records.deny(id, reason)`, `records.revoke(id, reason)`, `records.redeem(id, action_digest=, request_id=)` and `records.get_permit_evidence(id)`. A permit is a Record of a Type whose `lifecycle` is `permit`: an action proposed before it runs, an approver's signed decision, and each use of the approval.
+- `action_digest(criteria)`, from the package root and from `agledger.verify`: the SHA-256 over the RFC 8785 canonical form of an action's `criteria`, the value `redeem` sends and the Server stores.
+- `verify_permit_evidence(export)` and `is_permit_export` in `agledger.verify`: the permit evidence checks, offline, over a permit's audit export.
+- `admin.get_gate_policy()` and `admin.set_gate_policy(routes=)`: the ordered list of requests an API gateway holds for approval.
+- `records.search()` and `records.counts()` take `action_digest` and `awaiting_actor="approver"` (the approver's queue).
+- Types: the statuses `PENDING_APPROVAL`, `APPROVED`, `REDEEMED`, `DENIED` and `REVOKED`; `RecordRow.action_digest`; the members of `next_actions`; `requested_by` on a create as `{"subject", "issuer"?, "agentId"?}`; `SchemaLifecycle` and `SchemaApproval` for a Type; the five `record.permit_*` event types; `PermitRedemption`, `PermitEvidenceReport`, `GatePolicy` and their parts.
+- The scopes `permits:approve` and `permits:redeem`, and the scope profiles `agent-approver` and `agent-checker`. `admin-standard` holds both scopes, as the Server's does.
+- `caller_agent_id` on an org-read log entry, `cooldown_seconds` on an API error, and the break reasons `actor_drift`, `leaf_actor_drift` and `leaf_context_drift`.
+
+### Fixed
+
+- A permit can be read. `RecordRow` raised `ValidationError` on every one: `requested_by` was typed as a string, and `awaiting_actor` did not name `approver`. `awaiting_actor` now also takes a role a later Server adds.
+- `verify_org_read_log` and `verify_org_read_proof` read a leaf written for an agent reader, such as a permit's approver. That leaf signs the agent as its owner, and it was reported `TENANT_READ_CLAIM_MISMATCH` against the org.
+- A dump's read-log rows are held to everything their envelopes sign (`agledger-verify` on a dump, `verify_dump`). A leaf row whose `caller_key_id`, `filter_applied`, `read_context`, `export_batch_id` or `org_id` was edited after the leaf was signed verified as genuine, because only the position, the previous hash and the record id were compared; so did a tree head row whose `org_id` or `log_id` named another log. Each now fails `TENANT_READ_CLAIM_MISMATCH` or `TENANT_CHECKPOINT_CLAIM_MISMATCH`, naming the signed value and the row's.
+- An OIDC cert is refreshed on time against a Server that starts the cert's validity before its mint. The refresh point was measured from `cert.issuedAt`, which such a Server sets 30 seconds before the mint, so the client counted 30 seconds more lifetime than the cert had; with `refresh_fraction` near 1 a request could go out on an expired cert and cost a 401 and a second exchange. The lifetime is now measured from the `iat` the cert signs.
+- Identifier fields in a request body go out in lowercase. A Server that refuses a UUID in a JSON body unless it is lowercase answered 400 to `records.batch_get([id.upper()])` and the like; `criteria`, `metadata` and every other caller value are sent as given.
+- `RECORD_TRANSITIONS`, `get_valid_transitions` and `can_transition_to` follow the graph `GET /lifecycle` serves: a performer's decline takes `CREATED`, `ACTIVE` and `REVISION_REQUESTED` to `REJECTED`, `FAILED` can be cancelled, and a dispute can take `FULFILLED` and `REMEDIATED` to `FAILED`.
+- The canonical JSON the verifier hashes writes an integer past 2**53 as the double a JSON reader holds, and a lone surrogate as its escape, as the Server does.
+
 ### Changed
 
+- The `actorOidcSynthesized` flag of an export is held to the signed `on_behalf_of`: set on an entry that signs none, or that signs a caller's assertion or a delegation, and cleared on an entry that signs the actor's own identity, both report `CHAIN_OIDC_ACTOR_MISMATCH`.
+- The README has the permit walk and lists every status a Record can move to.
 - The README states what the client retries and that a `Retry-After` over 30 seconds raises; it said a 429 is always waited out. `agledger-verify --help` lists every cause of exit 3.
 
 ## [4.1.0] - 2026-12-16

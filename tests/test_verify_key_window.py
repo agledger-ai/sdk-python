@@ -173,18 +173,18 @@ class TestRowsADistrustedKeysEntryAccountsFor:
         # April: the read log, four leaves and a tree head.
         accounted = report.org_admin_reads.accounted
         assert [f"{a.org_id} {a.kind} {a.at}" for a in accounted] == [
-            "enterprise-1 leaf 0",
-            "enterprise-1 leaf 1",
-            "enterprise-1 leaf 2",
-            "enterprise-1 checkpoint 3",
-            "enterprise-2 leaf 0",
+            "0e000000-0000-4000-8000-000000000001 leaf 0",
+            "0e000000-0000-4000-8000-000000000001 leaf 1",
+            "0e000000-0000-4000-8000-000000000001 leaf 2",
+            "0e000000-0000-4000-8000-000000000001 checkpoint 3",
+            "0e000000-0000-4000-8000-000000000002 leaf 0",
         ]
         assert (accounted[0].code, accounted[0].key_id) == ("CHAIN_SIGNED_BY_DISTRUSTED_KEY", k1.key_id)
         out = report.to_json()["orgAdminReads"]
         assert (out["accountedCount"], len(out["accounted"])) == (5, 5)
         assert out["accounted"][3] == {
             "code": "CHAIN_SIGNED_BY_DISTRUSTED_KEY",
-            "orgId": "enterprise-1",
+            "orgId": "0e000000-0000-4000-8000-000000000001",
             "kind": "checkpoint",
             "at": 3,
             "keyId": k1.key_id,
@@ -196,8 +196,8 @@ class TestRowsADistrustedKeysEntryAccountsFor:
         )
         text = _format_dump_text(report)
         assert re.search(r"accounted for {4}: 5 \(signed by a distrusted key", text)
-        assert "Org enterprise-1 tree head at size 3" in text
-        assert "Org enterprise-1 leaf 0 key" in text
+        assert "Org 0e000000-0000-4000-8000-000000000001 tree head at size 3" in text
+        assert "Org 0e000000-0000-4000-8000-000000000001 leaf 0 key" in text
 
     def test_lists_a_vault_checkpoint_written_inside_the_span_and_compares_no_chain_with_it(self) -> None:
         dump, k1, k2 = _rotated()
@@ -234,8 +234,8 @@ class TestRowsADistrustedKeysEntryAccountsFor:
 
     def test_compares_no_root_and_finds_no_fork_among_tree_heads_set_aside(self) -> None:
         dump, k1, k2 = _rotated()
-        leaves = [leaf for leaf in dump.org_admin_reads if leaf["org_id"] == "enterprise-1"]
-        forged = build_org_admin_reads_checkpoint("enterprise-1", list(reversed(leaves)), k1, 3)
+        leaves = [leaf for leaf in dump.org_admin_reads if leaf["org_id"] == "0e000000-0000-4000-8000-000000000001"]
+        forged = build_org_admin_reads_checkpoint("0e000000-0000-4000-8000-000000000001", list(reversed(leaves)), k1, 3)
         dump.org_admin_reads_checkpoints.append({**forged, "id": "forged"})
         report = verify_dump(dump, **_distrusting(k1, k2))
         assert _codes(report) == []
@@ -321,7 +321,7 @@ class TestAChainLeftWithOnlyCheckpointsSetAside:
         dump.vault_entries = [e for e in dump.vault_entries if e["record_id"] != self.uuid]
         cp = dump.vault_checkpoints[0]
         cp["created_at"] = "2026-04-01T00:00:00.000Z"
-        cp["chain_key"] = "schema:enterprise-1"
+        cp["chain_key"] = "schema:0e000000-0000-4000-8000-000000000001"
         report = verify_dump(dump, **_distrusting(k1, k2))
         assert _codes(report) == []
         assert len(report.vault.accounted_checkpoints) == 1

@@ -20,6 +20,7 @@ from typing import Any, cast
 
 import httpx
 
+from agledger._body_uuids import with_lowercase_ids
 from agledger._credentials import (
     AsyncBearerCredential,
     AsyncBearerToken,
@@ -221,6 +222,10 @@ def _str_or_none(value: object) -> str | None:
     return value if isinstance(value, str) else None
 
 
+def _int_or_none(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
 def _str_list_or_none(value: object) -> list[str] | None:
     if not isinstance(value, list):
         return None
@@ -331,6 +336,7 @@ def build_error(response: httpx.Response) -> APIError:
         # body also carries `retryAfterSeconds`, which covers a proxy that
         # strips headers. Only the delay-seconds form is read.
         "retry_after": _retry_after_seconds(response.headers.get("retry-after"), body.get("retryAfterSeconds")),
+        "cooldown_seconds": _int_or_none(body.get("cooldownSeconds")),
         "body": raw,
     }
 
@@ -791,7 +797,7 @@ class HttpClient:
         key = idempotency_key or f"{self._idempotency_key_prefix}{uuid.uuid4()}"
         request_headers = _base_headers(method, key)
         request_headers.update(headers or {})
-        content = encode_json(json) if json is not None else None
+        content = encode_json(with_lowercase_ids(method, path, json)) if json is not None else None
         request_headers.update(self._signature_headers(content, auth_override))
         response = self._send(
             method, path, headers=request_headers, content=content, params=params,
@@ -1132,7 +1138,7 @@ class AsyncHttpClient:
         key = idempotency_key or f"{self._idempotency_key_prefix}{uuid.uuid4()}"
         request_headers = _base_headers(method, key)
         request_headers.update(headers or {})
-        content = encode_json(json) if json is not None else None
+        content = encode_json(with_lowercase_ids(method, path, json)) if json is not None else None
         request_headers.update(self._signature_headers(content, auth_override))
         response = await self._send(
             method, path, headers=request_headers, content=content, params=params,

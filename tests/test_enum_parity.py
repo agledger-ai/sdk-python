@@ -78,7 +78,7 @@ COVERED = sorted(set(SDK_LITERALS) & set(PINNED))
 #   KeyOwnerType        the owner kind each role pairs with, likewise
 #   RecordType          customer-registered, so the API cannot enumerate it
 #   RiskClassification  EU AI Act tiers plus ``unclassified``, an SDK addition
-UNCOVERED = ["AcceptanceStatus", "ApiKeyRole", "KeyOwnerType", "RecordType", "RiskClassification"]
+UNCOVERED = ["AcceptanceStatus", "ApiKeyRole", "KeyOwnerType", "PermitAction", "RecordType", "RiskClassification"]
 
 
 # Pinned unions the TS SDK names and this one does not yet. The comparison

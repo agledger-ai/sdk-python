@@ -255,6 +255,18 @@ def leaves_under(key: TestKey, n: int, shift_seconds: int = 0) -> list[dict[str,
     return out
 
 
+def agent_reader_leaf(key: TestKey, row: dict[str, Any], agent_id: str) -> dict[str, Any]:
+    """``row`` as an agent reader's leaf: the signed actor is the agent's key
+    with the agent as its owner, the way the Server signs a read by a permit's
+    approver. The row keeps its org."""
+    header, stmt = _decoded(row["cose_sign1"])
+    actor = header[15][-65539]
+    actor[2] = "agent"
+    actor[3] = _uuid_bytes(agent_id)
+    envelope = signed_envelope(key, header, stmt)
+    return {**row, "leaf_hash": _leaf_hash_of(envelope), "cose_sign1": base64.b64encode(envelope).decode()}
+
+
 def checkpoint_under(
     key: TestKey,
     *,

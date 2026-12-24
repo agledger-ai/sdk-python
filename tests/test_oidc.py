@@ -910,3 +910,70 @@ async def test_the_async_credential_refuses_a_second_server_too():
         with pytest.raises(ConfigurationError, match="Build a separate credential"):
             await other.request("GET", "/v1/auth/me")
     assert len(recorder.bodies) == 1
+
+
+# --- the lifetime runs from the mint ---
+
+
+def _lead_response(request: httpx.Request) -> httpx.Response:
+    """A cert minted at 00:00:30 for 100 seconds, valid from 30 seconds before
+    its mint: ``issuedAt`` to ``expiresAt`` is 130 s."""
+    body = json.loads(_cert_response(1, 130).content)
+    minted = 1789689630  # 2026-09-18T00:00:30Z
+    claims = {"iat": minted, "nbf": minted - 30, "exp": minted + 100}
+    body["certJws"] = f"h.{_b64url(json.dumps(claims).encode())}.s"
+    return httpx.Response(201, json=body)
+
+
+@respx.mock
+def test_the_cert_is_timed_from_its_mint_not_from_the_start_of_its_validity(clock: list[float]):
+    exchange = respx.post(EXCHANGE).mock(side_effect=_lead_response)
+    respx.get(f"{BASE}/v1/auth/me").mock(return_value=httpx.Response(200, json={}))
+    client = AgledgerClient(
+        bearer_token=oidc_cert_credential(get_oidc_token=FakeIdp(), refresh_fraction=1), base_url=BASE
+    )
+    client.request("GET", "/v1/auth/me")
+    clock[0] += 99
+    client.request("GET", "/v1/auth/me")
+    assert exchange.call_count == 1
+    clock[0] += 1
+    client.request("GET", "/v1/auth/me")
+    assert exchange.call_count == 2
+
+
+@respx.mock
+async def test_the_async_cert_is_timed_from_its_mint(clock: list[float]):
+    exchange = respx.post(EXCHANGE).mock(side_effect=_lead_response)
+    respx.get(f"{BASE}/v1/auth/me").mock(return_value=httpx.Response(200, json={}))
+    client = AsyncAgledgerClient(
+        bearer_token=async_oidc_cert_credential(get_oidc_token=FakeIdp(), refresh_fraction=1), base_url=BASE
+    )
+    await client.request("GET", "/v1/auth/me")
+    clock[0] += 99
+    await client.request("GET", "/v1/auth/me")
+    assert exchange.call_count == 1
+    clock[0] += 1
+    await client.request("GET", "/v1/auth/me")
+    assert exchange.call_count == 2
+
+
+@pytest.mark.parametrize(
+    "claims", [{}, {"iat": None}, {"iat": True}, {"iat": "1789689630"}, {"iat": float("nan")}, {"iat": 10**400}, []]
+)
+def test_a_cert_with_no_readable_iat_is_timed_from_issued_at(claims: object):
+    assert oidc_module._minted_at(f"h.{_b64url(json.dumps(claims).encode())}.s") is None
+    assert oidc_module._minted_at("cert-jws-1") is None
+    assert oidc_module._minted_at("h.%%%.s") is None
+
+
+@respx.mock
+def test_an_uppercase_agent_id_goes_out_in_lowercase():
+    recorder = ExchangeRecorder()
+    respx.post(EXCHANGE).mock(side_effect=recorder)
+    respx.get(f"{BASE}/v1/auth/me").mock(return_value=httpx.Response(200, json={}))
+    agent = "01a2a98b-4447-7a71-bbdd-fce45d834e72"
+    client = AgledgerClient(
+        bearer_token=oidc_cert_credential(get_oidc_token=FakeIdp(), agent_id=agent.upper()), base_url=BASE
+    )
+    client.request("GET", "/v1/auth/me")
+    assert recorder.bodies[0]["agentId"] == agent

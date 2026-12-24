@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-16T19:36:20.138Z",
+  "generatedAt": "2026-12-24T19:55:19.500Z",
   "sourceKind": "local",
   "apiVersion": "4.1.0",
-  "count": 213,
+  "count": 223,
   "routes": [
     {
       "method": "DELETE",
@@ -774,6 +774,29 @@
         "includeRevoked",
         "limit",
         "trustedIssuerId"
+      ],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/gate/policy",
+      "operationId": "adminGetGatePolicy",
+      "tag": "Admin",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [
+        "orgId"
       ],
       "pathParams": [],
       "responseCodes": [
@@ -1785,6 +1808,41 @@
     },
     {
       "method": "GET",
+      "path": "/v1/gate/forward-auth",
+      "operationId": "checkGateForwardAuth",
+      "tag": "Permits",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        400,
+        403,
+        413,
+        422,
+        429,
+        431,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/gate/forward-auth/basic",
+      "operationId": "checkGateForwardAuthBasic",
+      "tag": "Permits",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        403,
+        431
+      ]
+    },
+    {
+      "method": "GET",
       "path": "/v1/peer-agents",
       "operationId": "listPeerAgents",
       "tag": "Agents",
@@ -1941,6 +1999,31 @@
         403,
         404,
         414,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/v1/records/{id}/permit-evidence",
+      "operationId": "getPermitEvidence",
+      "tag": "Permits",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [],
+      "pathParams": [
+        "id"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        414,
+        422,
         429,
         431,
         500,
@@ -2262,6 +2345,8 @@
       "requiredFields": [],
       "bodyFields": [],
       "queryFields": [
+        "actionDigest",
+        "awaitingActor",
         "category",
         "correlationId",
         "criteria",
@@ -2345,6 +2430,8 @@
       "requiredFields": [],
       "bodyFields": [],
       "queryFields": [
+        "actionDigest",
+        "awaitingActor",
         "category",
         "correlationId",
         "criteria",
@@ -3426,6 +3513,10 @@
         "peerHubId",
         "recordId"
       ],
+      "uuidBodyFields": [
+        "peerHubId",
+        "recordId"
+      ],
       "queryFields": [],
       "pathParams": [],
       "responseCodes": [
@@ -3455,6 +3546,10 @@
       "bodyFields": [
         "boundOrgId",
         "label",
+        "peerHubId"
+      ],
+      "uuidBodyFields": [
+        "boundOrgId",
         "peerHubId"
       ],
       "queryFields": [],
@@ -3519,6 +3614,9 @@
         "limit",
         "recordId",
         "since"
+      ],
+      "uuidBodyFields": [
+        "recordId"
       ],
       "queryFields": [],
       "pathParams": [
@@ -3840,6 +3938,9 @@
         "oidcSub",
         "orgId"
       ],
+      "uuidBodyFields": [
+        "orgId"
+      ],
       "queryFields": [],
       "pathParams": [],
       "responseCodes": [
@@ -3963,6 +4064,9 @@
         "scopeProfile",
         "scopes"
       ],
+      "uuidBodyFields": [
+        "ownerId"
+      ],
       "queryFields": [],
       "pathParams": [],
       "responseCodes": [
@@ -3996,6 +4100,10 @@
         "ownerId",
         "reason",
         "role"
+      ],
+      "uuidBodyFields": [
+        "keyIds[]",
+        "ownerId"
       ],
       "queryFields": [],
       "pathParams": [],
@@ -4238,6 +4346,11 @@
         "records",
         "source"
       ],
+      "uuidBodyFields": [
+        "orgId",
+        "records[].performerAgentId",
+        "records[].principalAgentId"
+      ],
       "queryFields": [],
       "pathParams": [],
       "responseCodes": [
@@ -4283,6 +4396,9 @@
         "maxCredentialTtlSeconds",
         "orgId",
         "subjectAllowlist"
+      ],
+      "uuidBodyFields": [
+        "orgId"
       ],
       "queryFields": [],
       "pathParams": [],
@@ -4366,6 +4482,9 @@
         "chainPosition",
         "recordId"
       ],
+      "uuidBodyFields": [
+        "recordId"
+      ],
       "queryFields": [],
       "pathParams": [],
       "responseCodes": [
@@ -4419,6 +4538,10 @@
       "bodyFields": [
         "recordId",
         "recordIds"
+      ],
+      "uuidBodyFields": [
+        "recordId",
+        "recordIds[]"
       ],
       "queryFields": [],
       "pathParams": [],
@@ -4644,6 +4767,9 @@
         "proofOfPossession",
         "publicKeyJwk"
       ],
+      "uuidBodyFields": [
+        "agentId"
+      ],
       "queryFields": [],
       "pathParams": [],
       "responseCodes": [
@@ -4676,6 +4802,11 @@
         "fields",
         "filters",
         "format"
+      ],
+      "uuidBodyFields": [
+        "filters.orgId",
+        "filters.recordIds[]",
+        "filters.rootRecordId"
       ],
       "queryFields": [],
       "pathParams": [],
@@ -4730,6 +4861,28 @@
     },
     {
       "method": "POST",
+      "path": "/v1/gate/check/{requestPath}",
+      "operationId": "checkGate",
+      "tag": "Permits",
+      "requiredFields": [],
+      "bodyFields": [],
+      "queryFields": [],
+      "pathParams": [
+        "requestPath"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        403,
+        413,
+        422,
+        429,
+        431,
+        503
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/v1/records",
       "operationId": "createRecord",
       "tag": "Records",
@@ -4772,9 +4925,19 @@
         "tolerance",
         "type"
       ],
+      "uuidBodyFields": [
+        "dependsOn[]",
+        "orgId",
+        "parentRecordId",
+        "performerAgentId",
+        "principalAgentId",
+        "requestedBy.agentId",
+        "supersedesRecordId"
+      ],
       "queryFields": [],
       "pathParams": [],
       "responseCodes": [
+        200,
         201,
         400,
         401,
@@ -4802,6 +4965,37 @@
         "message",
         "notes",
         "reason"
+      ],
+      "queryFields": [],
+      "pathParams": [
+        "id"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        408,
+        409,
+        413,
+        414,
+        415,
+        422,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/records/{id}/approve",
+      "operationId": "approvePermit",
+      "tag": "Permits",
+      "requiredFields": [],
+      "bodyFields": [
+        "note"
       ],
       "queryFields": [],
       "pathParams": [
@@ -4891,12 +5085,46 @@
     },
     {
       "method": "POST",
+      "path": "/v1/records/{id}/deny",
+      "operationId": "denyPermit",
+      "tag": "Permits",
+      "requiredFields": [],
+      "bodyFields": [
+        "reason"
+      ],
+      "queryFields": [],
+      "pathParams": [
+        "id"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        408,
+        409,
+        413,
+        414,
+        415,
+        422,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/v1/records/{id}/evaluate",
       "operationId": "evaluateGate",
       "tag": "Gate",
       "requiredFields": [],
       "bodyFields": [
         "completionIds"
+      ],
+      "uuidBodyFields": [
+        "completionIds[]"
       ],
       "queryFields": [],
       "pathParams": [
@@ -4929,6 +5157,41 @@
       "bodyFields": [
         "response",
         "statement"
+      ],
+      "queryFields": [],
+      "pathParams": [
+        "id"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        408,
+        409,
+        413,
+        414,
+        415,
+        422,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/v1/records/{id}/redeem",
+      "operationId": "redeemPermit",
+      "tag": "Permits",
+      "requiredFields": [
+        "actionDigest",
+        "requestId"
+      ],
+      "bodyFields": [
+        "actionDigest",
+        "requestId"
       ],
       "queryFields": [],
       "pathParams": [
@@ -5052,6 +5315,37 @@
     },
     {
       "method": "POST",
+      "path": "/v1/records/{id}/revoke",
+      "operationId": "revokePermit",
+      "tag": "Permits",
+      "requiredFields": [],
+      "bodyFields": [
+        "reason"
+      ],
+      "queryFields": [],
+      "pathParams": [
+        "id"
+      ],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        408,
+        409,
+        413,
+        414,
+        415,
+        422,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/v1/records/{id}/transition",
       "operationId": "transitionRecord",
       "tag": "Records",
@@ -5101,6 +5395,9 @@
         "reason",
         "signatureMeaning",
         "verdict"
+      ],
+      "uuidBodyFields": [
+        "completionId"
       ],
       "queryFields": [],
       "pathParams": [
@@ -5344,6 +5641,9 @@
       "bodyFields": [
         "ids"
       ],
+      "uuidBodyFields": [
+        "ids[]"
+      ],
       "queryFields": [],
       "pathParams": [],
       "responseCodes": [
@@ -5371,6 +5671,14 @@
       ],
       "bodyFields": [
         "records"
+      ],
+      "uuidBodyFields": [
+        "records[].dependsOn[]",
+        "records[].orgId",
+        "records[].parentRecordId",
+        "records[].performerAgentId",
+        "records[].principalAgentId",
+        "records[].supersedesRecordId"
       ],
       "queryFields": [],
       "pathParams": [],
@@ -5400,6 +5708,7 @@
         "type"
       ],
       "bodyFields": [
+        "approval",
         "category",
         "coSignRequired",
         "compatibilityMode",
@@ -5428,6 +5737,7 @@
         413,
         414,
         415,
+        422,
         429,
         431,
         500,
@@ -5489,6 +5799,9 @@
         "nextSteps",
         "orgId"
       ],
+      "uuidBodyFields": [
+        "orgId"
+      ],
       "queryFields": [],
       "pathParams": [],
       "responseCodes": [
@@ -5502,6 +5815,7 @@
         413,
         414,
         415,
+        422,
         429,
         431,
         500,
@@ -5518,6 +5832,7 @@
         "type"
       ],
       "bodyFields": [
+        "approval",
         "category",
         "coSignRequired",
         "compatibilityMode",
@@ -5786,6 +6101,39 @@
         413,
         414,
         415,
+        429,
+        431,
+        500,
+        503
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/gate/policy",
+      "operationId": "adminPutGatePolicy",
+      "tag": "Admin",
+      "requiredFields": [
+        "routes"
+      ],
+      "bodyFields": [
+        "routes"
+      ],
+      "queryFields": [
+        "orgId"
+      ],
+      "pathParams": [],
+      "responseCodes": [
+        200,
+        400,
+        401,
+        403,
+        404,
+        408,
+        409,
+        413,
+        414,
+        415,
+        422,
         429,
         431,
         500,

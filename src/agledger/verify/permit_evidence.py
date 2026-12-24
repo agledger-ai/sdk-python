@@ -1,0 +1,592 @@
+"""The evidence on one permit, read off its record audit export: who asked for
+which exact action, who decided it and when, and every use, with the checks
+that hold those entries to each other.
+
+The check names and their meaning are the Server's
+(``GET /v1/records/{id}/permit-evidence``), computed here from the export alone.
+Two of the Server's checks compare the chain with rows only its database holds
+(the record row and the stored redemptions); they are listed under
+``not_checked``. Mirrors ``verifyPermitEvidence`` in ``@agledger/verify-core``.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any, Final, Literal, cast
+
+from pydantic import BaseModel
+
+from agledger._canonical_json import digest_of
+from agledger.verify.anchors import AnchorDocumentInput
+from agledger.verify.key_statements import DistrustedKey, rfc3339_ms
+from agledger.verify.verify_dump import (
+    _decode_signed_claim,  # pyright: ignore[reportPrivateUsage]
+    _SignedClaim,  # pyright: ignore[reportPrivateUsage]
+)
+from agledger.verify.verify_export import (
+    VerifyExportResult,
+    _b64_or_empty,  # pyright: ignore[reportPrivateUsage]
+    _extract_actor_claim,  # pyright: ignore[reportPrivateUsage]
+    _iso_of_ms,  # pyright: ignore[reportPrivateUsage]
+    decode_cose_parts,
+    safe_int,
+    verify_export,
+)
+
+PermitEvidenceCheckName = Literal[
+    "chain_intact",
+    "decider_is_separate",
+    "action_digest_consistent",
+    "redemptions_within_approval",
+    "redemption_numbers_complete",
+    "no_redemption_after_end",
+]
+
+#: The checks this module computes, in report order.
+PERMIT_EVIDENCE_CHECKS: Final[tuple[PermitEvidenceCheckName, ...]] = (
+    "chain_intact",
+    "decider_is_separate",
+    "action_digest_consistent",
+    "redemptions_within_approval",
+    "redemption_numbers_complete",
+    "no_redemption_after_end",
+)
+
+#: How far the Server host's clock, which dates an entry's signed time, may run
+#: ahead of the database's, which judges the deadline. A signed time this far
+#: past the deadline still reads as within it.
+REDEMPTION_MAX_LEAD_SECONDS: Final = 30
+
+
+@dataclass
+class PermitEvidenceCheck:
+    name: PermitEvidenceCheckName
+    passed: bool
+    detail: str
+
+
+@dataclass
+class PermitEvidenceNotChecked:
+    name: Literal[
+        "record_matches_chain",
+        "redemptions_match_chain",
+        "registered_identities",
+        "entry_times",
+        "action_performed",
+    ]
+    detail: str
+
+
+@dataclass(frozen=True)
+class PermitEvidenceIdentity:
+    """An OIDC identity: the issuer and the subject it names."""
+
+    iss: str
+    sub: str
+
+
+@dataclass
+class PermitEvidenceActor:
+    """Who wrote an entry, as its envelope signs it."""
+
+    key_id: str | None
+    role: str | None
+    owner_id: str | None
+    oidc_iss: str | None
+    oidc_sub: str | None
+    #: The party a validated delegation token said the call was for.
+    on_behalf_of: PermitEvidenceIdentity | None
+
+
+@dataclass
+class PermitEvidenceRequest:
+    """The creation entry of a permit."""
+
+    requested_at: str | None
+    actor: PermitEvidenceActor
+    deadline: str | None
+
+
+@dataclass
+class PermitEvidenceDecision:
+    """What was decided on a permit, by whom and when."""
+
+    outcome: Literal["approved", "denied", "none"]
+    decided_at: str | None
+    actor: PermitEvidenceActor | None
+    #: The approver's note, or its reason for a denial.
+    statement: str | None
+    #: When the approval ends.
+    deadline: str | None
+    redemptions_allowed: int | None
+
+
+@dataclass
+class PermitEvidenceRedemption:
+    """One use of a permit."""
+
+    redemption_number: int | None
+    request_id: str | None
+    redeemed_at: str | None
+    redeemed_by_key_id: str | None
+    chain_position: int
+
+
+@dataclass
+class PermitEvidenceRevocation:
+    """Who withdrew a permit, when and why."""
+
+    revoked_at: str | None
+    actor: PermitEvidenceActor
+    reason: str | None
+
+
+@dataclass
+class PermitEvidenceExpiry:
+    """When a permit ran out of time, and from which status."""
+
+    expired_at: str | None
+    previous_status: str | None
+
+
+@dataclass
+class PermitEvidence:
+    """What a permit's export shows (:func:`verify_permit_evidence`)."""
+
+    record_id: str
+    overall: Literal["consistent", "inconsistent"]
+    #: The Server's display status the last entry sets, or None when no entry names one.
+    status: str | None
+    action_digest: str | None
+    criteria: dict[str, Any] | None
+    requested_by: dict[str, Any] | None
+    principal_agent_id: str | None
+    request: PermitEvidenceRequest | None
+    decision: PermitEvidenceDecision
+    revocation: PermitEvidenceRevocation | None
+    expiry: PermitEvidenceExpiry | None
+    #: The chain verification the checks rest on.
+    chain: VerifyExportResult
+    redemptions: list[PermitEvidenceRedemption] = field(default_factory=list[PermitEvidenceRedemption])
+    checks: list[PermitEvidenceCheck] = field(default_factory=list[PermitEvidenceCheck])
+    not_checked: list[PermitEvidenceNotChecked] = field(default_factory=list[PermitEvidenceNotChecked])
+
+
+_Entry = Mapping[str, Any]
+_Verdict = tuple[bool, str]
+
+
+def _mapping(value: object) -> Mapping[str, Any] | None:
+    return cast("Mapping[str, Any]", value) if isinstance(value, Mapping) else None
+
+
+def _dict_or_none(value: object) -> dict[str, Any] | None:
+    held = _mapping(value)
+    return dict(held) if held is not None else None
+
+
+def _text(value: object) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def _lower(value: str | None) -> str | None:
+    return value.lower() if value is not None else None
+
+
+def _iso(value: object) -> str | None:
+    ms = rfc3339_ms(value)
+    return None if ms is None else _iso_of_ms(ms)
+
+
+def _count(n: int, one: str, many: str | None = None) -> str:
+    return f"{n} {one if n == 1 else many or one + 's'}"
+
+
+def _at(positions: Sequence[int]) -> str:
+    return f"{'entry' if len(positions) == 1 else 'entries'} {', '.join(map(str, positions))}"
+
+
+def _position_of(entry: _Entry) -> int:
+    raw = entry.get("chainPosition")
+    return safe_int(raw if raw is not None else entry.get("position")) or 0
+
+
+def _payload_of(entry: _Entry | None) -> Mapping[str, Any]:
+    return (_mapping(entry.get("payload")) if entry is not None else None) or {}
+
+
+def _is_permit_entry(entry: _Entry) -> bool:
+    return (_text(entry.get("entryType")) or "").startswith("PERMIT_")
+
+
+def _envelope_of(entry: _Entry) -> bytes:
+    integrity = _mapping(entry.get("integrity"))
+    cose = integrity.get("coseSign1") if integrity is not None else None
+    return _b64_or_empty(cose) if isinstance(cose, str) else b""
+
+
+def _claim_of(entry: _Entry) -> _SignedClaim | None:
+    return _decode_signed_claim(_envelope_of(entry))
+
+
+def _delegated_subject(entry: _Entry) -> PermitEvidenceIdentity | None:
+    """The party a validated delegation names, when the entry was not written
+    under the actor's own OIDC identity."""
+    claim = _claim_of(entry)
+    obo = _mapping(claim.predicate.get("on_behalf_of")) if claim is not None else None
+    if obo is None or obo.get("validated") is not True or entry.get("actorOidcIss") is not None:
+        return None
+    oidc = _mapping(obo.get("oidc")) or {}
+    iss, sub = _text(oidc.get("iss")), _text(oidc.get("sub"))
+    return PermitEvidenceIdentity(iss, sub) if iss is not None and sub is not None else None
+
+
+def _actor_of(entry: _Entry) -> PermitEvidenceActor:
+    parts = decode_cose_parts(_envelope_of(entry))
+    signed = _extract_actor_claim(parts[0]) if parts is not None else None
+    key_id, role, owner_id = signed or (
+        _text(entry.get("actorId")), _text(entry.get("actorRole")), _text(entry.get("actorOwnerId"))
+    )
+    return PermitEvidenceActor(
+        key_id=key_id,
+        role=role,
+        owner_id=owner_id,
+        oidc_iss=_text(entry.get("actorOidcIss")),
+        oidc_sub=_text(entry.get("actorOidcSub")),
+        on_behalf_of=_delegated_subject(entry),
+    )
+
+
+@dataclass
+class _PermitChain:
+    created: _Entry | None
+    approved: _Entry | None
+    denied: _Entry | None
+    revoked: _Entry | None
+    expired: _Entry | None
+    redeemed: list[_Entry]
+
+
+def _read_chain(entries: Sequence[_Entry]) -> _PermitChain:
+    def first(entry_type: str) -> _Entry | None:
+        return next((e for e in entries if e.get("entryType") == entry_type), None)
+
+    return _PermitChain(
+        created=first("RECORD_CREATED"),
+        approved=first("PERMIT_APPROVED"),
+        denied=first("PERMIT_DENIED"),
+        revoked=first("PERMIT_REVOKED"),
+        expired=next(
+            (
+                e
+                for e in entries
+                if e.get("entryType") == "RECORD_STATE_CHANGE" and _payload_of(e).get("newState") == "TIMED_OUT"
+            ),
+            None,
+        ),
+        redeemed=[e for e in entries if e.get("entryType") == "PERMIT_REDEEMED"],
+    )
+
+
+def _chain_intact(chain: VerifyExportResult, total: int) -> _Verdict:
+    if chain.valid:
+        return True, (
+            f"{_count(total, 'entry', 'entries')} at consecutive positions, each linked to the hash of the one "
+            "before it, and no signature on them fails."
+        )
+    where = f" (`{chain.broken_at.code}` at position {chain.broken_at.position})" if chain.broken_at else ""
+    return False, f"The chain does not verify{where}, so what its entries say here is not proven."
+
+
+def _credential_identity(entry: _Entry) -> PermitEvidenceIdentity | None:
+    iss, sub = _text(entry.get("actorOidcIss")), _text(entry.get("actorOidcSub"))
+    return PermitEvidenceIdentity(iss, sub) if iss is not None and sub is not None else None
+
+
+def _decider_is_separate(read: _PermitChain) -> _Verdict:
+    """The approve call's own rule, over the identities the entries record."""
+    if read.approved is None:
+        return True, (
+            "The permit was denied, which the party that asked may do too."
+            if read.denied is not None
+            else "No approval was given, so there is no approver to compare."
+        )
+    creation = _payload_of(read.created)
+    requester = _mapping(creation.get("requestedBy")) or {}
+    subject = _text(requester.get("subject"))
+    issuer = _text(requester.get("issuer"))
+    agent_id = _lower(_text(requester.get("agentId")))
+    if read.created is None or subject is None:
+        return False, "The chain does not say who asked, so the approver cannot be compared with them."
+    approver = _actor_of(read.approved)
+    oidc = _credential_identity(read.approved)
+    if approver.role == "admin" and oidc is None:
+        return False, (
+            "The approval was made with an admin key, whose entry names no person to compare with the party that asked."
+        )
+    approver_id = _lower(approver.owner_id)
+    identities = [identity for identity in (oidc, approver.on_behalf_of) if identity is not None]
+    creator_id = _lower(_text(creation.get("principalAgentId")))
+    if (creator_id is not None and creator_id == approver_id) or _credential_identity(read.created) in identities:
+        return False, (
+            "The approval was made by the agent that created the permit, or by the identity its creation entry records."
+        )
+    if (agent_id is not None and agent_id == approver_id) or any(
+        subject == identity.sub and issuer in (None, identity.iss) for identity in identities
+    ):
+        return False, "The approval was made by the party `requestedBy` names."
+    return True, (
+        "The approver is neither the creator nor the party `requestedBy` names, by every identity the entries record."
+    )
+
+
+def _action_digest_consistent(entries: Sequence[_Entry], read: _PermitChain) -> _Verdict:
+    signed = _payload_of(read.created)
+    digest = _text(signed.get("actionDigest"))
+    criteria = _mapping(signed.get("criteria"))
+    if digest is None or criteria is None or digest_of(criteria) != digest:
+        return False, "The creation entry does not sign an `actionDigest` over `criteria` that hash to it."
+    others = [e for e in entries if _is_permit_entry(e)]
+    wrong = [_position_of(e) for e in others if _payload_of(e).get("actionDigest") != digest]
+    if wrong:
+        return False, f"Chain {_at(wrong)} name another action digest than the creation entry's."
+    return True, (
+        "The digest recomputed from `criteria` is the one on the creation entry and "
+        f"{_count(len(others), 'later permit entry', 'later permit entries')}."
+    )
+
+
+def _redemptions_within_approval(read: _PermitChain) -> _Verdict:
+    if not read.redeemed:
+        return True, "The permit was never redeemed."
+    if read.approved is None:
+        return False, f"The chain holds no approval, and the permit has {_count(len(read.redeemed), 'redemption')}."
+    deadline = rfc3339_ms(_payload_of(read.approved).get("deadline"))
+    if deadline is None:
+        return False, "The approval entry names no deadline to hold the redemptions to."
+    approved_at = _position_of(read.approved)
+    early = [_position_of(e) for e in read.redeemed if _position_of(e) < approved_at]
+    if early:
+        return False, f"Chain {_at(early)} redeem the permit before entry {approved_at} approved it."
+    # The envelope's time is a whole second on the host's clock, so the
+    # deadline is taken up to one and the clock allowance added.
+    last_second = -(-deadline // 1000) + REDEMPTION_MAX_LEAD_SECONDS
+    late: list[int] = []
+    for entry in read.redeemed:
+        claim = _claim_of(entry)
+        if claim is not None and claim.iat > last_second:
+            late.append(_position_of(entry))
+    ended = _iso_of_ms(deadline)
+    if late:
+        return False, f"Chain {_at(late)}, by the time the envelope signs, came after the approval ended at {ended}."
+    return True, (
+        f"{_count(len(read.redeemed), 'redemption')} after the approval at entry {approved_at} and within its "
+        f"deadline at {ended}, by the time each envelope signs."
+    )
+
+
+def _redemption_numbers_complete(read: _PermitChain) -> _Verdict:
+    numbers = [safe_int(_payload_of(e).get("redemptionNumber")) for e in read.redeemed]
+    used = len(numbers)
+    if numbers != list(range(1, used + 1)):
+        shown = ", ".join("?" if n is None else str(n) for n in numbers)
+        return False, f"The chain's redemptions are numbered {shown}, not 1 to {used} in order."
+    if len({_text(_payload_of(e).get("requestId")) for e in read.redeemed}) != used:
+        return False, "Two redemptions carry the same `requestId`; each use has its own."
+    if used == 0:
+        return True, "There is no redemption to number."
+    allowed = safe_int(_payload_of(read.approved).get("redemptionsAllowed")) if read.approved is not None else 0
+    if allowed is None:
+        return False, "The approval entry does not say how many redemptions it allowed."
+    if used > allowed:
+        return False, f"The permit has {_count(used, 'redemption')}, and its approval allowed {allowed}."
+    return True, f"Numbered 1 to {used} with no gap or repeat, of {allowed} allowed."
+
+
+def _no_redemption_after_end(read: _PermitChain) -> _Verdict:
+    ends = [_position_of(e) for e in (read.denied, read.revoked, read.expired) if e is not None]
+    if not ends:
+        return True, "The permit was not denied, revoked or expired."
+    end = min(ends)
+    after = [_position_of(e) for e in read.redeemed if _position_of(e) > end]
+    if after:
+        return False, f"Chain {_at(after)} redeem the permit after entry {end} ended it."
+    return True, f"Nothing was redeemed after chain entry {end} ended the permit."
+
+
+def _entries_of(export_data: Mapping[str, Any]) -> list[_Entry]:
+    raw = export_data.get("entries")
+    if not isinstance(raw, (list, tuple)):
+        return []
+    return [entry for entry in map(_mapping, cast("Sequence[object]", raw)) if entry is not None]
+
+
+def _as_document(export_data: Mapping[str, Any] | BaseModel) -> Mapping[str, Any]:
+    return export_data.model_dump(by_alias=True) if isinstance(export_data, BaseModel) else export_data
+
+
+def is_permit_export(export_data: Mapping[str, Any] | BaseModel) -> bool:
+    """Whether a record audit export is a permit's: its creation entry signs an
+    action digest, or it holds a permit entry."""
+    document = _mapping(_as_document(export_data))
+    return document is not None and any(
+        _is_permit_entry(e)
+        or (e.get("entryType") == "RECORD_CREATED" and isinstance(_payload_of(e).get("actionDigest"), str))
+        for e in _entries_of(document)
+    )
+
+
+def verify_permit_evidence(
+    export_data: Mapping[str, Any] | BaseModel,
+    *,
+    public_keys: Mapping[str, str] | Sequence[Any] | BaseModel | None = None,
+    require_key_id: str | None = None,
+    require_supplied_keys: bool = False,
+    agent_keys: Sequence[Mapping[str, Any]] | None = None,
+    federation_keys: Mapping[str, str] | Sequence[Mapping[str, Any]] | None = None,
+    trust_anchors: str | Sequence[str] | None = None,
+    distrusted_keys: str | Sequence[str | DistrustedKey] | None = None,
+    allow_after_retirement: bool = False,
+    expected_entry_count: int | None = None,
+    anchor_documents: Sequence[AnchorDocumentInput | Mapping[str, Any]] | None = None,
+    compliance_records: object = None,
+    export_date: str | None = None,
+    acknowledgements: Sequence[object] | None = None,
+) -> PermitEvidence | None:
+    """Read a permit's evidence off its record audit export
+    (``client.records.get_audit_export()``, or the parsed JSON) and run the
+    checks. Returns ``None`` for an export that is not a permit's.
+
+    The options are :func:`~agledger.verify.verify_export`'s: the chain is
+    verified with them and ``chain_intact`` reports the result, so pass
+    ``trust_anchors`` and keys here as for any export. ``overall`` rests on
+    ``chain.valid``; read ``chain.verdict`` for whether a pinned key anchors
+    it."""
+    document = _as_document(export_data)
+    chain = verify_export(
+        document,
+        public_keys=public_keys,
+        require_key_id=require_key_id,
+        require_supplied_keys=require_supplied_keys,
+        agent_keys=agent_keys,
+        federation_keys=federation_keys,
+        trust_anchors=trust_anchors,
+        distrusted_keys=distrusted_keys,
+        allow_after_retirement=allow_after_retirement,
+        expected_entry_count=expected_entry_count,
+        anchor_documents=anchor_documents,
+        compliance_records=compliance_records,
+        export_date=export_date,
+        acknowledgements=acknowledgements,
+    )
+    if not is_permit_export(document):
+        return None
+    entries = sorted(_entries_of(document), key=_position_of)
+    read = _read_chain(entries)
+    signed = _payload_of(read.created)
+    approval = _payload_of(read.approved)
+    decided = read.approved if read.approved is not None else read.denied
+
+    verdicts: dict[PermitEvidenceCheckName, _Verdict] = {
+        "chain_intact": _chain_intact(chain, len(entries)),
+        "decider_is_separate": _decider_is_separate(read),
+        "action_digest_consistent": _action_digest_consistent(entries, read),
+        "redemptions_within_approval": _redemptions_within_approval(read),
+        "redemption_numbers_complete": _redemption_numbers_complete(read),
+        "no_redemption_after_end": _no_redemption_after_end(read),
+    }
+    checks = [PermitEvidenceCheck(name, *verdicts[name]) for name in PERMIT_EVIDENCE_CHECKS]
+
+    status: str | None = None
+    for entry in entries:
+        payload = _payload_of(entry)
+        named = _text(payload.get("newStatus"))
+        status = named if named is not None else _text(payload.get("status")) or status
+
+    note = approval.get("note")
+    metadata = _mapping(document.get("exportMetadata")) or {}
+    record_id = _text(metadata.get("recordId"))
+    if record_id is None and read.created is not None:
+        record_id = _text(read.created.get("recordId"))
+
+    not_checked = [
+        PermitEvidenceNotChecked(
+            "record_matches_chain",
+            "The record row is in the Server's database, not in the export; "
+            "GET /v1/records/{id}/permit-evidence compares it with the chain.",
+        ),
+        PermitEvidenceNotChecked(
+            "redemptions_match_chain",
+            "The stored redemption rows are in the Server's database, not in the export; "
+            "GET /v1/records/{id}/permit-evidence compares them with the chain.",
+        ),
+    ]
+    if read.approved is not None:
+        not_checked.append(
+            PermitEvidenceNotChecked(
+                "registered_identities",
+                "The approve call also compared the identities registered on the agents involved, which the "
+                "entries do not record.",
+            )
+        )
+    not_checked += [
+        PermitEvidenceNotChecked(
+            "entry_times",
+            "The time shown for an entry is the database's stamp, which no signature covers. The envelope signs its "
+            "own time, to the second, and the deadline check reads that one.",
+        ),
+        PermitEvidenceNotChecked(
+            "action_performed",
+            "A redemption says the creator was cleared to act; whether the action was then performed is not in the "
+            "ledger.",
+        ),
+    ]
+
+    return PermitEvidence(
+        record_id=record_id or "",
+        overall="consistent" if all(c.passed for c in checks) else "inconsistent",
+        status=status,
+        action_digest=_text(signed.get("actionDigest")),
+        criteria=_dict_or_none(signed.get("criteria")),
+        requested_by=_dict_or_none(signed.get("requestedBy")),
+        principal_agent_id=_text(signed.get("principalAgentId")),
+        request=PermitEvidenceRequest(
+            _iso(read.created.get("createdAt")), _actor_of(read.created), _iso(signed.get("deadline"))
+        )
+        if read.created is not None
+        else None,
+        decision=PermitEvidenceDecision(
+            outcome="approved" if read.approved is not None else "denied" if read.denied is not None else "none",
+            decided_at=_iso(decided.get("createdAt")) if decided is not None else None,
+            actor=_actor_of(decided) if decided is not None else None,
+            statement=_text(note if note is not None else _payload_of(read.denied).get("reason")),
+            deadline=_iso(approval.get("deadline")),
+            redemptions_allowed=safe_int(approval.get("redemptionsAllowed")),
+        ),
+        redemptions=[
+            PermitEvidenceRedemption(
+                redemption_number=safe_int(_payload_of(e).get("redemptionNumber")),
+                request_id=_text(_payload_of(e).get("requestId")),
+                redeemed_at=_iso(e.get("createdAt")),
+                redeemed_by_key_id=_actor_of(e).key_id,
+                chain_position=_position_of(e),
+            )
+            for e in read.redeemed
+        ],
+        revocation=PermitEvidenceRevocation(
+            _iso(read.revoked.get("createdAt")),
+            _actor_of(read.revoked),
+            _text(_payload_of(read.revoked).get("reason")),
+        )
+        if read.revoked is not None
+        else None,
+        expiry=PermitEvidenceExpiry(
+            _iso(read.expired.get("createdAt")), _text(_payload_of(read.expired).get("previousStatus"))
+        )
+        if read.expired is not None
+        else None,
+        checks=checks,
+        not_checked=not_checked,
+        chain=chain,
+    )

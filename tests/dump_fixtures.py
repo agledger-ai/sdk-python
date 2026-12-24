@@ -87,8 +87,10 @@ def build_cose_sign1(
     previous_hash: str | None,
     subject: list[dict[str, Any]],
     predicate: dict[str, Any],
+    actor: dict[str, str] | None = None,
 ) -> bytes:
     """A tagged COSE_Sign1 envelope as the Server writes one."""
+    signed_actor = _ACTOR if actor is None else actor
     header = {
         1: _COSE_ALG_EDDSA if isinstance(key, KeyMaterial) else _STATEMENT_ALG[key.alg],
         3: _IN_TOTO_CBOR_CTY,
@@ -98,9 +100,9 @@ def build_cose_sign1(
             2: sub,
             6: iat,
             _AGLEDGER_LABEL_ACTOR: {
-                1: _uuid_bytes(_ACTOR["key_id"]),
-                2: _ACTOR["role"],
-                3: _uuid_bytes(_ACTOR["owner_id"]),
+                1: _uuid_bytes(signed_actor["key_id"]),
+                2: signed_actor["role"],
+                3: _uuid_bytes(signed_actor["owner_id"]),
             },
         },
         _AGLEDGER_LABEL_CHAIN: {1: chain_position, 2: None if previous_hash is None else bytes.fromhex(previous_hash)},
@@ -212,11 +214,33 @@ def merkle_root_local(leaves: list[str]) -> str:
     return root(0, len(leaves)).hex()
 
 
+#: The API key a fixture leaf is read with, unless a test names another.
+READER_KEY_ID = "0a0a0a0a-0a0a-4a0a-8a0a-0a0a0a0a0a0a"
+
+
 def build_org_admin_read(
-    org_id: str, leaf_index: int, key: KeyMaterial, record: str | None = None, previous_hash: str | None = None
+    org_id: str,
+    leaf_index: int,
+    key: KeyMaterial,
+    record: str | None = None,
+    previous_hash: str | None = None,
+    *,
+    caller_key_id: str = READER_KEY_ID,
+    actor_role: str = "admin",
+    actor_owner_id: str | None = None,
+    filter_applied: str = "org-admin",
+    read_context: str = "interactive:audit-export",
+    export_batch_id: str | None = None,
 ) -> dict[str, Any]:
+    """A leaf as a Server signs one: the reader's key as the actor and as a
+    digest in the predicate, and the filter and context of the read as traces.
+    The owner the actor signs is the org, unless ``actor_owner_id`` names an
+    agent."""
     record_uuid = stable_uuid_from_string(record or f"record-{leaf_index}")
-    caller = "0a" * 8
+    caller = caller_key_id
+    traces: dict[str, Any] = {"read_context": read_context, "filter_applied": filter_applied}
+    if export_batch_id is not None:
+        traces["export_batch_id"] = export_batch_id
     envelope = build_cose_sign1(
         kind="org-read",
         key=key,
@@ -225,16 +249,22 @@ def build_org_admin_read(
         chain_position=leaf_index + 1,
         previous_hash=previous_hash,
         subject=_uuid_subject(record_uuid),
-        predicate={"record_id": record_uuid, "reader_key_id": caller, "signed_checkpoint_ref": None},
+        predicate={
+            "traces": traces,
+            "record_id": record_uuid,
+            "reader_key_id": hashlib.sha256(_uuid_bytes(caller)).hexdigest()[:32],
+            "signed_checkpoint_ref": None,
+        },
+        actor={"key_id": caller, "role": actor_role, "owner_id": actor_owner_id or org_id},
     )
     return {
         "id": f"oar-{org_id}-{leaf_index}",
         "org_id": org_id,
         "caller_key_id": caller,
         "record_id": record_uuid,
-        "filter_applied": "org-admin",
-        "read_context": "interactive",
-        "export_batch_id": None,
+        "filter_applied": filter_applied,
+        "read_context": read_context,
+        "export_batch_id": export_batch_id,
         "read_at": f"2026-04-25T12:00:{leaf_index:02d}.000Z",
         "leaf_index": leaf_index,
         "leaf_hash": rfc9162_leaf_hash(envelope),
@@ -317,9 +347,9 @@ def build_happy_dump() -> tuple[Dump, KeyMaterial]:
             entries.append(e)
             previous = e["payload_hash"]
     checkpoint = build_vault_checkpoint("record-bbbb", 3, entries[-1]["payload_hash"], key)
-    leaves1 = build_org_admin_read_log("enterprise-1", 3, key)
-    head1 = build_org_admin_reads_checkpoint("enterprise-1", leaves1, key, 3)
-    leaves2 = [build_org_admin_read("enterprise-2", 0, key)]
+    leaves1 = build_org_admin_read_log("0e000000-0000-4000-8000-000000000001", 3, key)
+    head1 = build_org_admin_reads_checkpoint("0e000000-0000-4000-8000-000000000001", leaves1, key, 3)
+    leaves2 = [build_org_admin_read("0e000000-0000-4000-8000-000000000002", 0, key)]
     dump = Dump(
         vault_entries=entries,
         vault_checkpoints=[checkpoint],

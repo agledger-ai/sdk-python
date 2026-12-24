@@ -15,6 +15,9 @@ from agledger.types import (
     DisputeStatus,
     Page,
     PerformerResponseKind,
+    PermitEvidenceReport,
+    PermitRedemption,
+    PermitRequesterInput,
     ProducedByInput,
     RecordAuditExport,
     RecordCountGroupBy,
@@ -104,6 +107,7 @@ def _build_search_params(
     parent_record_id: str | None, correlation_id: str | None, updated_after: str | None,
     updated_before: str | None, gate_mode: str | None, operating_mode: str | None,
     superseded: bool | None, supersedes_record_id: str | None,
+    action_digest: str | None, awaiting_actor: str | None,
     criteria: dict[str, Any] | None, metadata: dict[str, Any] | None,
     has_dispute: bool | None, dispute_status: DisputeStatus | str | None,
     imported: bool | None, source: str | None, ref_system: str | None,
@@ -141,6 +145,8 @@ def _build_search_params(
     if operating_mode is not None: params["operatingMode"] = operating_mode
     if superseded is not None: params["superseded"] = superseded
     if supersedes_record_id is not None: params["supersedesRecordId"] = supersedes_record_id
+    if action_digest is not None: params["actionDigest"] = action_digest
+    if awaiting_actor is not None: params["awaitingActor"] = awaiting_actor
     if criteria is not None: params["criteria"] = criteria
     if metadata is not None: params["metadata"] = metadata
     if has_dispute is not None: params["hasDispute"] = has_dispute
@@ -216,7 +222,7 @@ class RecordsResource:
         metadata: dict[str, Any] | None = None,
         outcome: str | None = None,
         correlation_id: str | None = None,
-        requested_by: str | None = None,
+        requested_by: str | PermitRequesterInput | None = None,
         auto_activate: bool | None = None,
         constraint_inheritance: str | None = None,
         enforcement_overrides: dict[str, Any] | None = None,
@@ -246,6 +252,11 @@ class RecordsResource:
         against a trusted issuer whose ``applies_to`` is ``principal`` or
         ``any`` and seals ``predicate.on_behalf_of`` into the signed chain
         entry.
+
+        ``requested_by`` says who asked for the work: a free-form string on most
+        Types. A permit Type requires the object form
+        (:class:`~agledger.types.PermitRequesterInput`): the party this key
+        authenticated, which is the party that cannot approve.
 
         ``produced_by`` records what produced the Record: ``modelProvider``,
         ``modelId``, ``modelVersion``, ``agentSoftware``,
@@ -505,6 +516,8 @@ class RecordsResource:
         operating_mode: str | None = None,
         superseded: bool | None = None,
         supersedes_record_id: str | None = None,
+        action_digest: str | None = None,
+        awaiting_actor: Literal["approver"] | None = None,
         criteria: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
         has_dispute: bool | None = None,
@@ -555,6 +568,8 @@ class RecordsResource:
         operating_mode: str | None = None,
         superseded: bool | None = None,
         supersedes_record_id: str | None = None,
+        action_digest: str | None = None,
+        awaiting_actor: Literal["approver"] | None = None,
         criteria: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
         has_dispute: bool | None = None,
@@ -604,6 +619,8 @@ class RecordsResource:
         operating_mode: str | None = None,
         superseded: bool | None = None,
         supersedes_record_id: str | None = None,
+        action_digest: str | None = None,
+        awaiting_actor: Literal["approver"] | None = None,
         criteria: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
         has_dispute: bool | None = None,
@@ -662,6 +679,11 @@ class RecordsResource:
         key for a window. ``criteria`` equality keys and range keys share five
         slots per request. No index serves a range, so pair it with ``type``, a
         time bound or an equality filter on a large org.
+
+        ``awaiting_actor="approver"`` lists the permits waiting for a decision,
+        which is an approver's queue. ``action_digest`` lists the permits for one
+        action: the value :func:`agledger.action_digest` computes over its
+        ``criteria``.
         """
         params = _build_search_params(
             org_id=org_id, status=status, type=type, role=role, performer_agent_id=performer_agent_id,
@@ -669,7 +691,8 @@ class RecordsResource:
             external_task_id=external_task_id, parent_record_id=parent_record_id,
             correlation_id=correlation_id, updated_after=updated_after, updated_before=updated_before,
             gate_mode=gate_mode, operating_mode=operating_mode, superseded=superseded,
-            supersedes_record_id=supersedes_record_id, criteria=criteria, metadata=metadata,
+            supersedes_record_id=supersedes_record_id, action_digest=action_digest,
+            awaiting_actor=awaiting_actor, criteria=criteria, metadata=metadata,
             has_dispute=has_dispute, dispute_status=dispute_status, imported=imported, source=source,
             ref_system=ref_system, ref_type=ref_type, ref_id=ref_id, trace_id=trace_id,
             origin_record_id=origin_record_id, shared_with_peer=shared_with_peer, produced_by=produced_by,
@@ -705,6 +728,8 @@ class RecordsResource:
         operating_mode: str | None = None,
         superseded: bool | None = None,
         supersedes_record_id: str | None = None,
+        action_digest: str | None = None,
+        awaiting_actor: Literal["approver"] | None = None,
         criteria: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
         has_dispute: bool | None = None,
@@ -752,7 +777,8 @@ class RecordsResource:
             external_task_id=external_task_id, parent_record_id=parent_record_id,
             correlation_id=correlation_id, updated_after=updated_after, updated_before=updated_before,
             gate_mode=gate_mode, operating_mode=operating_mode, superseded=superseded,
-            supersedes_record_id=supersedes_record_id, criteria=criteria, metadata=metadata,
+            supersedes_record_id=supersedes_record_id, action_digest=action_digest,
+            awaiting_actor=awaiting_actor, criteria=criteria, metadata=metadata,
             has_dispute=has_dispute, dispute_status=dispute_status, imported=imported, source=source,
             ref_system=ref_system, ref_type=ref_type, ref_id=ref_id, trace_id=trace_id,
             origin_record_id=origin_record_id, shared_with_peer=shared_with_peer, produced_by=produced_by,
@@ -795,6 +821,79 @@ class RecordsResource:
         return RecordRow.model_validate(self._http.post(
                 f"/v1/records/{seg(record_id)}/cancel", json=body, headers=on_behalf_of_headers(on_behalf_of)
             )
+        )
+
+    def approve(self, record_id: str, note: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
+        """Approve a permit: the one action in its ``criteria``. The permit moves
+        from PENDING_APPROVAL to APPROVED and its ``deadline`` becomes the end of
+        the approval. Needs ``permits:approve`` and an identity to compare: an
+        ``agent-approver`` key or an admin sign-in, not a static admin API key.
+        The party that created the permit and the party ``requested_by`` names
+        are refused (403 ``permit_approver_is_creator`` /
+        ``permit_approver_is_requester``). The optional ``note`` (at most 2000
+        characters) is signed into the entry. ``on_behalf_of`` is sent as the
+        ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
+        body = {"note": note} if note else {}
+        return RecordRow.model_validate(
+            self._http.post(
+                f"/v1/records/{seg(record_id)}/approve", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
+
+    def deny(self, record_id: str, reason: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
+        """Deny a permit waiting for a decision. It ends at DENIED. The optional
+        ``reason`` is signed into the entry. ``on_behalf_of`` is sent as the
+        ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
+        body = {"reason": reason} if reason else {}
+        return RecordRow.model_validate(
+            self._http.post(
+                f"/v1/records/{seg(record_id)}/deny", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
+
+    def revoke(self, record_id: str, reason: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
+        """Withdraw a pending or approved permit, as an approver or as the agent
+        that created it. It ends at REVOKED; uses already made stand.
+        ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on
+        :meth:`create`."""
+        body = {"reason": reason} if reason else {}
+        return RecordRow.model_validate(
+            self._http.post(
+                f"/v1/records/{seg(record_id)}/revoke", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
+
+    def redeem(
+        self, record_id: str, *, action_digest: str, request_id: str, on_behalf_of: str | None = None
+    ) -> PermitRedemption:
+        """Redeem an approved permit just before performing its action. Only the
+        agent that created the permit can, with ``permits:redeem``. Perform the
+        action on the answer this returns and on nothing else: a refusal is an
+        ``UnprocessableError`` whose ``reason`` says why
+        (``permit_not_approved``, ``permit_expired``,
+        ``permit_redemptions_exhausted``, ``permit_digest_mismatch``, ...).
+
+        ``action_digest`` is :func:`agledger.action_digest` over the
+        ``criteria`` of the action about to run. ``request_id`` names this one
+        use, 1 to 128 characters. If the response is lost, send the same
+        ``request_id`` again: it returns the first answer with
+        ``replayed=True`` and uses nothing. ``on_behalf_of`` is sent as the
+        ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
+        return PermitRedemption.model_validate(
+            self._http.post(
+                f"/v1/records/{seg(record_id)}/redeem",
+                json={"actionDigest": action_digest, "requestId": request_id},
+                headers=on_behalf_of_headers(on_behalf_of),
+            )
+        )
+
+    def get_permit_evidence(self, record_id: str) -> PermitEvidenceReport:
+        """The evidence on one permit: who asked for which action, who decided
+        and when, every use, and the checks that hold them together. Needs
+        ``audit:read``. :func:`agledger.verify.verify_permit_evidence` runs the
+        checks an export can answer offline, over the permit's audit export."""
+        return PermitEvidenceReport.model_validate(
+            self._http.get(f"/v1/records/{seg(record_id)}/permit-evidence")
         )
 
     def accept(self, record_id: str, message: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
@@ -1131,7 +1230,7 @@ class AsyncRecordsResource:
         metadata: dict[str, Any] | None = None,
         outcome: str | None = None,
         correlation_id: str | None = None,
-        requested_by: str | None = None,
+        requested_by: str | PermitRequesterInput | None = None,
         auto_activate: bool | None = None,
         constraint_inheritance: str | None = None,
         enforcement_overrides: dict[str, Any] | None = None,
@@ -1386,6 +1485,8 @@ class AsyncRecordsResource:
         operating_mode: str | None = None,
         superseded: bool | None = None,
         supersedes_record_id: str | None = None,
+        action_digest: str | None = None,
+        awaiting_actor: Literal["approver"] | None = None,
         criteria: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
         has_dispute: bool | None = None,
@@ -1436,6 +1537,8 @@ class AsyncRecordsResource:
         operating_mode: str | None = None,
         superseded: bool | None = None,
         supersedes_record_id: str | None = None,
+        action_digest: str | None = None,
+        awaiting_actor: Literal["approver"] | None = None,
         criteria: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
         has_dispute: bool | None = None,
@@ -1485,6 +1588,8 @@ class AsyncRecordsResource:
         operating_mode: str | None = None,
         superseded: bool | None = None,
         supersedes_record_id: str | None = None,
+        action_digest: str | None = None,
+        awaiting_actor: Literal["approver"] | None = None,
         criteria: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
         has_dispute: bool | None = None,
@@ -1532,7 +1637,8 @@ class AsyncRecordsResource:
             external_task_id=external_task_id, parent_record_id=parent_record_id,
             correlation_id=correlation_id, updated_after=updated_after, updated_before=updated_before,
             gate_mode=gate_mode, operating_mode=operating_mode, superseded=superseded,
-            supersedes_record_id=supersedes_record_id, criteria=criteria, metadata=metadata,
+            supersedes_record_id=supersedes_record_id, action_digest=action_digest,
+            awaiting_actor=awaiting_actor, criteria=criteria, metadata=metadata,
             has_dispute=has_dispute, dispute_status=dispute_status, imported=imported, source=source,
             ref_system=ref_system, ref_type=ref_type, ref_id=ref_id, trace_id=trace_id,
             origin_record_id=origin_record_id, shared_with_peer=shared_with_peer, produced_by=produced_by,
@@ -1568,6 +1674,8 @@ class AsyncRecordsResource:
         operating_mode: str | None = None,
         superseded: bool | None = None,
         supersedes_record_id: str | None = None,
+        action_digest: str | None = None,
+        awaiting_actor: Literal["approver"] | None = None,
         criteria: dict[str, Any] | None = None,
         metadata: dict[str, Any] | None = None,
         has_dispute: bool | None = None,
@@ -1599,7 +1707,8 @@ class AsyncRecordsResource:
             external_task_id=external_task_id, parent_record_id=parent_record_id,
             correlation_id=correlation_id, updated_after=updated_after, updated_before=updated_before,
             gate_mode=gate_mode, operating_mode=operating_mode, superseded=superseded,
-            supersedes_record_id=supersedes_record_id, criteria=criteria, metadata=metadata,
+            supersedes_record_id=supersedes_record_id, action_digest=action_digest,
+            awaiting_actor=awaiting_actor, criteria=criteria, metadata=metadata,
             has_dispute=has_dispute, dispute_status=dispute_status, imported=imported, source=source,
             ref_system=ref_system, ref_type=ref_type, ref_id=ref_id, trace_id=trace_id,
             origin_record_id=origin_record_id, shared_with_peer=shared_with_peer, produced_by=produced_by,
@@ -1636,6 +1745,79 @@ class AsyncRecordsResource:
             await self._http.post(
                 f"/v1/records/{seg(record_id)}/cancel", json=body, headers=on_behalf_of_headers(on_behalf_of)
             )
+        )
+
+    async def approve(self, record_id: str, note: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
+        """Approve a permit: the one action in its ``criteria``. The permit moves
+        from PENDING_APPROVAL to APPROVED and its ``deadline`` becomes the end of
+        the approval. Needs ``permits:approve`` and an identity to compare: an
+        ``agent-approver`` key or an admin sign-in, not a static admin API key.
+        The party that created the permit and the party ``requested_by`` names
+        are refused (403 ``permit_approver_is_creator`` /
+        ``permit_approver_is_requester``). The optional ``note`` (at most 2000
+        characters) is signed into the entry. ``on_behalf_of`` is sent as the
+        ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
+        body = {"note": note} if note else {}
+        return RecordRow.model_validate(
+            await self._http.post(
+                f"/v1/records/{seg(record_id)}/approve", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
+
+    async def deny(self, record_id: str, reason: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
+        """Deny a permit waiting for a decision. It ends at DENIED. The optional
+        ``reason`` is signed into the entry. ``on_behalf_of`` is sent as the
+        ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
+        body = {"reason": reason} if reason else {}
+        return RecordRow.model_validate(
+            await self._http.post(
+                f"/v1/records/{seg(record_id)}/deny", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
+
+    async def revoke(self, record_id: str, reason: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:
+        """Withdraw a pending or approved permit, as an approver or as the agent
+        that created it. It ends at REVOKED; uses already made stand.
+        ``on_behalf_of`` is sent as the ``AGLedger-On-Behalf-Of`` header, as on
+        :meth:`create`."""
+        body = {"reason": reason} if reason else {}
+        return RecordRow.model_validate(
+            await self._http.post(
+                f"/v1/records/{seg(record_id)}/revoke", json=body, headers=on_behalf_of_headers(on_behalf_of)
+            )
+        )
+
+    async def redeem(
+        self, record_id: str, *, action_digest: str, request_id: str, on_behalf_of: str | None = None
+    ) -> PermitRedemption:
+        """Redeem an approved permit just before performing its action. Only the
+        agent that created the permit can, with ``permits:redeem``. Perform the
+        action on the answer this returns and on nothing else: a refusal is an
+        ``UnprocessableError`` whose ``reason`` says why
+        (``permit_not_approved``, ``permit_expired``,
+        ``permit_redemptions_exhausted``, ``permit_digest_mismatch``, ...).
+
+        ``action_digest`` is :func:`agledger.action_digest` over the
+        ``criteria`` of the action about to run. ``request_id`` names this one
+        use, 1 to 128 characters. If the response is lost, send the same
+        ``request_id`` again: it returns the first answer with
+        ``replayed=True`` and uses nothing. ``on_behalf_of`` is sent as the
+        ``AGLedger-On-Behalf-Of`` header, as on :meth:`create`."""
+        return PermitRedemption.model_validate(
+            await self._http.post(
+                f"/v1/records/{seg(record_id)}/redeem",
+                json={"actionDigest": action_digest, "requestId": request_id},
+                headers=on_behalf_of_headers(on_behalf_of),
+            )
+        )
+
+    async def get_permit_evidence(self, record_id: str) -> PermitEvidenceReport:
+        """The evidence on one permit: who asked for which action, who decided
+        and when, every use, and the checks that hold them together. Needs
+        ``audit:read``. :func:`agledger.verify.verify_permit_evidence` runs the
+        checks an export can answer offline, over the permit's audit export."""
+        return PermitEvidenceReport.model_validate(
+            await self._http.get(f"/v1/records/{seg(record_id)}/permit-evidence")
         )
 
     async def accept(self, record_id: str, message: str | None = None, *, on_behalf_of: str | None = None) -> RecordRow:

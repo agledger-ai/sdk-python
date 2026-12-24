@@ -33,6 +33,10 @@ EXPECTED: dict[str, tuple[str, str]] = {
     "records.decline": ("POST", "/v1/records/r1/decline"),
     "records.performer_response": ("POST", "/v1/records/r1/performer-response"),
     "records.submit_verdict": ("POST", "/v1/records/r1/verdict"),
+    "records.approve": ("POST", "/v1/records/r1/approve"),
+    "records.deny": ("POST", "/v1/records/r1/deny"),
+    "records.revoke": ("POST", "/v1/records/r1/revoke"),
+    "records.redeem": ("POST", "/v1/records/r1/redeem"),
     "references.add_record_references": ("POST", "/v1/records/r1/references"),
     "completions.submit": ("POST", "/v1/records/r1/completions"),
     "disputes.create": ("POST", "/v1/records/r1/dispute"),
@@ -61,6 +65,12 @@ CALLS: dict[str, Callable[[Any], Any]] = {
     ),
     "records.submit_verdict": lambda c: c.records.submit_verdict(
         "r1", completion_id="c1", verdict="accept", on_behalf_of=TOKEN
+    ),
+    "records.approve": lambda c: c.records.approve("r1", on_behalf_of=TOKEN),
+    "records.deny": lambda c: c.records.deny("r1", on_behalf_of=TOKEN),
+    "records.revoke": lambda c: c.records.revoke("r1", on_behalf_of=TOKEN),
+    "records.redeem": lambda c: c.records.redeem(
+        "r1", action_digest="ab" * 32, request_id="u1", on_behalf_of=TOKEN
     ),
     "references.add_record_references": lambda c: c.references.add_record_references(
         "r1", [{"system": "s", "type": "t", "id": "i"}], on_behalf_of=TOKEN

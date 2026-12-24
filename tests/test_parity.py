@@ -36,6 +36,11 @@ CRITICAL_ROUTES: list[tuple[str, str]] = [
     ("POST", "/v1/records/{id}/accept"),
     ("POST", "/v1/records/{id}/reject"),
     ("POST", "/v1/records/{id}/verdict"),
+    ("POST", "/v1/records/{id}/approve"),
+    ("POST", "/v1/records/{id}/deny"),
+    ("POST", "/v1/records/{id}/revoke"),
+    ("POST", "/v1/records/{id}/redeem"),
+    ("GET", "/v1/records/{id}/permit-evidence"),
     ("POST", "/v1/records/{recordId}/completions"),
     ("GET", "/v1/records/{recordId}/completions"),
     ("POST", "/v1/records/{id}/evaluate"),
@@ -79,6 +84,8 @@ CRITICAL_ROUTES: list[tuple[str, str]] = [
     ("POST", "/v1/admin/agents/{id}/deactivate"),
     ("POST", "/v1/admin/api-keys"),
     ("POST", "/v1/admin/agents"),
+    ("GET", "/v1/admin/gate/policy"),
+    ("PUT", "/v1/admin/gate/policy"),
     ("GET", "/v1/admin/records"),
     ("POST", "/v1/admin/records/import"),
     ("GET", "/v1/admin/vault/anchors"),
@@ -156,6 +163,10 @@ def test_records_post_exposes_principal_agent_id(
 ) -> None:
     entry = route_map["POST /v1/records"]
     assert "principalAgentId" in entry["bodyFields"]
+
+
+def test_redeem_requires_the_digest_and_the_request_id(route_map: dict[str, dict[str, Any]]) -> None:
+    assert route_map["POST /v1/records/{id}/redeem"]["requiredFields"] == ["actionDigest", "requestId"]
 
 
 def test_webhook_create_requires_event_types(

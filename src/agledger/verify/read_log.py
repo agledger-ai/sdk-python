@@ -1069,13 +1069,18 @@ def _judge_leaf_envelope(leaf: _LeafView, previous_hash: object, ctx: _Context, 
                 ("export_batch_id", export_signed, export_row),
                 ("reader_key_id", claim.predicate.get("reader_key_id", _MISSING), reader_key_id),
                 ("actor key_id", actor[0] if actor is not None else _MISSING, caller_key_id),
+            ]
+        )
+        # An agent's leaf signs the agent as its owner, so its org is not in
+        # the signed actor; any other reader's owner is the org the log is of.
+        if actor is None or actor[1] != "agent":
+            fields.append(
                 (
                     "actor owner_id (the org)",
                     actor[2] if actor is not None else _MISSING,
                     raw_org.lower() if isinstance(raw_org, str) else raw_org,
-                ),
-            ]
-        )
+                )
+            )
         disagreement = _first_disagreement(fields) or read_log_stamp_disagreement(
             "read_at", claim.iat, row.get("read_at")
         )

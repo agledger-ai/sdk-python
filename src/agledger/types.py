@@ -77,9 +77,32 @@ RecordStatus = Literal[
     "CANCELLED",
     "REJECTED",
     "RECORDED",
+    "PENDING_APPROVAL",
+    "APPROVED",
+    "REDEEMED",
+    "DENIED",
+    "REVOKED",
 ]
+"""A Record's status. A permit runs PENDING_APPROVAL, APPROVED, then REDEEMED
+after its last use, or ends at DENIED, REVOKED or EXPIRED."""
 
 RecordTransitionAction = Literal["register", "propose", "activate", "cancel"]
+
+RecordNextAction = (
+    Literal["register", "propose", "activate", "cancel", "approve", "deny", "revoke", "redeem"] | str
+)
+"""What a Record's ``next_actions`` can name: the ``/transition`` actions, and
+on a permit its own calls (:data:`PermitAction`), each of which is its own
+route."""
+
+PermitAction = Literal["approve", "deny", "revoke", "redeem"]
+"""A permit's own calls, as a permit's ``next_actions`` names them. Each is its
+own route (``records.approve()``, ``deny()``, ``revoke()``, ``redeem()``), not a
+``/transition`` action."""
+
+SchemaLifecycle = Literal["notarize", "gated", "permit"] | str
+"""What Records of a Type do, the ``lifecycle`` on a schema read: notarize-only,
+completion plus verdict, or approval before an action."""
 
 OperatingMode = Literal["cleartext", "encrypted"]
 GateMode = Literal["auto", "principal"]
@@ -414,6 +437,39 @@ class ProducedBy(BaseModel):
     config_digest: str | None = Field(None, alias="configDigest")
 
 
+class PermitRequesterInput(TypedDict):
+    """The party a permit is asked for, the ``requested_by`` that
+    ``records.create()`` takes on a permit Type. Keyed by the wire (camelCase)
+    names."""
+
+    subject: str
+    """The requesting party, as the identity provider or gateway that
+    authenticated it names it."""
+    issuer: NotRequired[str]
+    """URI of the identity provider ``subject`` is a name in. Without it, an
+    approver carrying this ``subject`` at any issuer is taken to be this party."""
+    agentId: NotRequired[str]
+    """The AGLedger agent this party is, when it is one. An agent in the
+    Record's org."""
+
+
+class PermitRequester(BaseModel):
+    """The party a permit is asked for, as the creating key authenticated it. An
+    approver whose identity matches it cannot approve."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    subject: str
+    """The requesting party, as the identity provider or gateway that
+    authenticated it names it."""
+    issuer: str | None = None
+    """URI of the identity provider ``subject`` is a name in."""
+    agent_id: str | None = Field(None, alias="agentId")
+    """The AGLedger agent this party is, when it is one."""
+
+
 class FederationOrigin(BaseModel):
     """Where a Record received from a peer came from: the sending Server and the
     id that Server uses for it. ``RecordRow.id`` is this Server's own id, which
@@ -716,7 +772,8 @@ class _RecordRowFields(BaseModel):
     immutable thereafter. Orthogonal to delegation: ``parent_record_id`` says
     what this Record is part of, this says which earlier Record it makes stale.
     It sits inside the create-time signature, so an offline verifier
-    reconstructs the same lineage the API reports."""
+    reconstructs the same lineage the API reports. None on a Record that
+    replaces none."""
     superseded_by_count: int | None = Field(None, alias="supersededByCount")
     """How many later Records name this one as their ``supersedesRecordId``. 0
     means this Record is current. Greater than 1 is a FORK: two writers
@@ -758,8 +815,9 @@ class _RecordRowFields(BaseModel):
     """ISO 8601 timestamp when activated."""
     fulfilled_at: str | None = Field(None, alias="fulfilledAt")
     """ISO 8601 timestamp when fulfilled."""
-    next_actions: list[str] | None = Field(None, alias="nextActions")
-    """Valid next actions from current state."""
+    next_actions: list[RecordNextAction] | None = Field(None, alias="nextActions")
+    """What the caller can do now. On most Records, the action names
+    ``/transition`` accepts; on a permit, its own calls (:data:`PermitAction`)."""
     valid_transitions: list[str] | None = Field(None, alias="validTransitions")
     """Valid target statuses from current state."""
     completion_hint: dict[str, Any] | None = Field(None, alias="completionHint")
@@ -813,8 +871,14 @@ class _RecordRowFields(BaseModel):
     """Optional free-form outcome (success/failure/denied/partial)."""
     correlation_id: str | None = Field(None, alias="correlationId")
     """Optional grouping ID for related Records."""
-    requested_by: str | None = Field(None, alias="requestedBy")
-    """Free-form identifier of the human or upstream system that asked for the work."""
+    requested_by: str | PermitRequester | None = Field(None, alias="requestedBy")
+    """Who asked for the work: a free-form identifier on most Records, and on a
+    permit the :class:`PermitRequester` the creating key authenticated."""
+    action_digest: str | None = Field(None, alias="actionDigest")
+    """On a permit, SHA-256 (lowercase hex) of the RFC 8785 canonical form of
+    ``criteria``: the one action the approval covers.
+    :func:`agledger.action_digest` computes the same value. None on any other
+    Record."""
     references: list[EntityReference] | None = None
     """External references attached to this Record (present on single-Record fetch only)."""
     signed_statement: SignedStatement | None = Field(None, alias="signedStatement")
@@ -825,10 +889,11 @@ class _RecordRowFields(BaseModel):
     """True when this Record has child (delegated) Records."""
     latest_completion_id: str | None = Field(None, alias="latestCompletionId")
     """ID of the most recent Completion submitted against this Record, or None."""
-    awaiting_actor: Literal["principal", "performer", "system"] | None = Field(
+    awaiting_actor: Literal["principal", "performer", "system", "approver"] | str | None = Field(
         None, alias="awaitingActor"
     )
-    """Which role the Record is currently awaiting, or None when not blocked."""
+    """Which role the Record is currently awaiting, or None when not blocked.
+    ``approver`` is a permit waiting for its decision."""
     terminal_reason: str | None = Field(None, alias="terminalReason")
     """Terminal-state reason string, or None while non-terminal."""
     expired_at: str | None = Field(None, alias="expiredAt")
@@ -1335,6 +1400,12 @@ WebhookEventType = (
         # Entity references
         "record.reference_added",
         "agent.reference_added",
+        # Permits
+        "record.permit_requested",
+        "record.permit_approved",
+        "record.permit_denied",
+        "record.permit_revoked",
+        "record.permit_redeemed",
     ]
     | str
 )
@@ -1405,6 +1476,12 @@ EventType = Literal[
     # Entity references
     "record.reference_added",
     "agent.reference_added",
+    # Permits
+    "record.permit_requested",
+    "record.permit_approved",
+    "record.permit_denied",
+    "record.permit_revoked",
+    "record.permit_redeemed",
 ]
 """The full ``GET /v1/events`` ``eventType`` query enum: a deliberate superset
 of :data:`WebhookEventType`. Types queryable here but not subscribable there
@@ -1718,6 +1795,8 @@ AuditChainIntegrityReasonCode = (
         "content_row_record_mismatch",
         "content_row_unsigned",
         "schema_ref_drift",
+        # The row's actor columns do not match the actor the entry signs.
+        "actor_drift",
     ]
     | str
 )
@@ -1772,6 +1851,8 @@ AuditChainFailureCode = (
         "content_row_record_mismatch",
         "content_row_unsigned",
         "schema_ref_drift",
+        # The row's actor columns do not match the actor the entry signs.
+        "actor_drift",
     ]
     | str
 )
@@ -2244,6 +2325,9 @@ class OrgAdminRead(BaseModel):
     an OIDC bearer, which has no key: ``caller_oidc`` names it then."""
     caller_oidc: dict[str, str] | None = Field(None, alias="callerOidc")
     """The OIDC identity (``iss``, ``sub``) that performed the read, None for an API-key caller."""
+    caller_agent_id: str | None = Field(None, alias="callerAgentId")
+    """The agent the reading key belongs to, when an agent read it (a permit's
+    approver); None for any other reader."""
     read_at: str = Field(alias="readAt")
     read_context: str = Field(alias="readContext")
     """``interactive``, ``scheduled-job``, or ``export-batch:<uuid>``."""
@@ -2345,6 +2429,7 @@ VaultScanBreakReason = (
         "accounted_checkpoint_only",
         "verification_error",
         "signing_key_distrusted",
+        "actor_drift",
     ]
     | str
 )
@@ -2393,6 +2478,8 @@ OrgReadsBreakReason = (
         "checkpoint_key_not_yet_active",
         "checkpoint_key_expired",
         "verification_error",
+        "leaf_actor_drift",
+        "leaf_context_drift",
     ]
     | str
 )
@@ -3054,7 +3141,7 @@ KeyOwnerType = Literal["org", "agent", "platform"]
 an ``org``, ``agent`` an ``agent``, ``platform`` the ``platform``."""
 
 AutoProvisionScopeProfile = Literal[
-    "agent-full", "agent-readonly", "agent-performer-only"
+    "agent-full", "agent-readonly", "agent-performer-only", "agent-approver", "agent-checker"
 ]
 """The agent scope profiles a trusted issuer may grant to the agents it creates.
 
@@ -3706,6 +3793,21 @@ takes an ``expression`` string instead. Closed: register and preview declare a
 strict enum."""
 
 
+class SchemaApproval(TypedDict):
+    """The ``approval`` block of a schema registration (``schemas.register()``),
+    which makes the Type a permit Type: a Record of it is one proposed action
+    that waits for an approver, and is then redeemed before the action runs. A
+    schema read carries it back, None or absent on any other Type. Keyed by the
+    wire (camelCase) names."""
+
+    pendingTtlSeconds: int
+    """How long a permit waits for a decision, in seconds."""
+    approvedTtlSeconds: int
+    """How long an approval lasts, in seconds."""
+    maxRedemptions: NotRequired[int]
+    """How many uses one approval covers."""
+
+
 class SchemaVersionUpdate(TypedDict):
     """The body of ``schemas.update_version()``. The route declares
     ``additionalProperties: false`` and takes this one field."""
@@ -3819,3 +3921,286 @@ class PeerHandshakeResult(BaseModel):
     None when that Server has no UUID instance id, and then it cannot send you
     anything until one is set."""
     next_steps: list[NextStep] | None = Field(None, alias="nextSteps")
+
+
+# Permits: approval before an action
+
+
+class PermitRedemption(BaseModel):
+    """One use of an approved permit (``records.redeem()``). Perform the action
+    on this answer and on nothing else."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    record_id: str = Field(alias="recordId")
+    action_digest: str = Field(alias="actionDigest")
+    """The digest of the action the approval covers."""
+    request_id: str = Field(alias="requestId")
+    redemption_number: int = Field(alias="redemptionNumber")
+    """Which use of the permit this is, from 1."""
+    redemptions_allowed: int = Field(alias="redemptionsAllowed")
+    """How many uses the approval allows."""
+    redemptions_remaining: int = Field(alias="redemptionsRemaining")
+    """How many uses were left after this one."""
+    redeemed_at: str = Field(alias="redeemedAt")
+    status: RecordStatus | str
+    """The permit's status as this redemption left it: REDEEMED after the last
+    use, else APPROVED."""
+    deadline: str
+    """When the approval ends."""
+    replayed: bool
+    """True when this ``request_id`` had already been redeemed and this is that
+    answer again."""
+    next_steps: list[NextStep] | None = Field(None, alias="nextSteps")
+
+
+class PermitEvidenceDelegator(BaseModel):
+    """The party a validated ``AGLedger-On-Behalf-Of`` token said a call was
+    for."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    iss: str
+    sub: str
+
+
+class PermitEvidenceActor(BaseModel):
+    """Who wrote a permit entry, as the chain records it."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    key_id: str = Field(alias="keyId")
+    """The API key that called. A sign-in or an ephemeral cert has none and
+    carries one fixed id; ``oidc_iss`` and ``oidc_sub`` say who that was."""
+    role: str
+    """``agent``, ``admin`` or ``platform``."""
+    owner_id: str = Field(alias="ownerId")
+    """The agent for an agent key, the org for an admin one."""
+    display_name: str | None = Field(None, alias="displayName")
+    """The owner's name now. Not part of the entry."""
+    oidc_iss: str | None = Field(None, alias="oidcIss")
+    oidc_sub: str | None = Field(None, alias="oidcSub")
+    on_behalf_of: PermitEvidenceDelegator | None = Field(None, alias="onBehalfOf")
+    """The party a validated ``AGLedger-On-Behalf-Of`` token said the call was
+    for."""
+
+
+PermitEvidenceCheckName = (
+    Literal[
+        "chain_intact",
+        "record_matches_chain",
+        "decider_is_separate",
+        "action_digest_consistent",
+        "redemptions_within_approval",
+        "redemption_numbers_complete",
+        "redemptions_match_chain",
+        "no_redemption_after_end",
+    ]
+    | str
+)
+"""The names of the checks ``GET /v1/records/{id}/permit-evidence`` runs. Open
+with ``| str`` because it is read off a response."""
+
+
+class PermitEvidenceRequest(BaseModel):
+    """The creation entry of a permit."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    requested_at: str = Field(alias="requestedAt")
+    actor: PermitEvidenceActor
+    deadline: str | None = None
+    """How long it could wait undecided."""
+
+
+class PermitEvidenceDecision(BaseModel):
+    """What was decided on a permit, by whom and when."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    outcome: Literal["approved", "denied", "none"] | str
+    """``none`` when no approver decided it."""
+    decided_at: str | None = Field(None, alias="decidedAt")
+    actor: PermitEvidenceActor | None = None
+    statement: str | None = None
+    """The approver's ``note``, or its ``reason`` for a denial."""
+    deadline: str | None = None
+    """When the approval ends; None unless approved."""
+    redemptions_allowed: int | None = Field(None, alias="redemptionsAllowed")
+    """How many uses the approval allowed; None unless approved."""
+
+
+class PermitEvidenceRedemption(BaseModel):
+    """One use of a permit, from its chain entry and the stored use."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    redemption_number: int | None = Field(None, alias="redemptionNumber")
+    request_id: str | None = Field(None, alias="requestId")
+    redeemed_at: str | None = Field(None, alias="redeemedAt")
+    redeemed_by_key_id: str | None = Field(None, alias="redeemedByKeyId")
+    chain_position: int | None = Field(None, alias="chainPosition")
+    """Its PERMIT_REDEEMED entry; None when the chain holds none."""
+
+
+class PermitEvidenceRevocation(BaseModel):
+    """Who withdrew a permit, when and why."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    revoked_at: str = Field(alias="revokedAt")
+    actor: PermitEvidenceActor
+    reason: str | None = None
+
+
+class PermitEvidenceExpiry(BaseModel):
+    """When a permit ran out of time, and from which status."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    expired_at: str = Field(alias="expiredAt")
+    previous_status: str | None = Field(None, alias="previousStatus")
+
+
+class PermitEvidenceCheck(BaseModel):
+    """One check of a permit's evidence, passed or failed."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    name: PermitEvidenceCheckName
+    passed: bool
+    detail: str
+
+
+class PermitEvidenceNotChecked(BaseModel):
+    """Something a permit's evidence does not establish, and why."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    name: str
+    detail: str
+
+
+class PermitEvidenceReport(BaseModel):
+    """The evidence on one permit (``records.get_permit_evidence()``): who asked
+    for which exact action, who decided and when, every use, and the checks that
+    hold the signed entries, the Record and the stored uses to each other. It
+    describes what happened; only a redeem clears an action to run."""
+
+    model_config: ClassVar[ConfigDict] = ConfigDict(
+        extra="allow", populate_by_name=True
+    )
+
+    record_id: str = Field(alias="recordId")
+    type: str
+    contract_version: str = Field(alias="contractVersion")
+    """The Type version the permit is pinned to."""
+    status: RecordStatus | str
+    overall: Literal["consistent", "inconsistent"] | str
+    """``inconsistent`` when any check failed."""
+    action_digest: str | None = Field(None, alias="actionDigest")
+    criteria: dict[str, Any]
+    """The exact action, from the signed creation entry."""
+    requested_by: PermitRequester | None = Field(None, alias="requestedBy")
+    principal_agent_id: str = Field(alias="principalAgentId")
+    """The agent that created the permit."""
+    request: PermitEvidenceRequest | None = None
+    """The creation entry. None when the chain holds none."""
+    decision: PermitEvidenceDecision
+    redemptions: list[PermitEvidenceRedemption]
+    """Every use, in chain order, then any stored use no entry accounts for."""
+    revocation: PermitEvidenceRevocation | None = None
+    expiry: PermitEvidenceExpiry | None = None
+    checks: list[PermitEvidenceCheck]
+    """Every check, passed or failed."""
+    not_checked: list[PermitEvidenceNotChecked] = Field(alias="notChecked")
+    """What this answer does not establish, and why."""
+    next_steps: list[NextStep] | None = Field(None, alias="nextSteps")
+    record_read: RecordReadCompletion | None = Field(None, alias="recordRead")
+    """Present on a read the Server logs: one by a caller that is not a party to
+    the Record."""
+
+
+# Gate policy: which requests an API gateway holds for approval
+
+
+class GatePolicyPath(TypedDict, total=False):
+    """The path a gate policy route matches: one of ``exact`` or ``prefix``."""
+
+    exact: str
+    """This path and no other."""
+    prefix: str
+    """This path and every path below it."""
+
+
+class GatePolicyCaller(TypedDict):
+    """Where the gateway puts the caller it authenticated, which becomes the
+    permit's ``requested_by``."""
+
+    subjectHeader: str
+    issuerHeader: NotRequired[str]
+
+
+class GatePolicyRoute(TypedDict):
+    """One route of a gate policy: the requests it matches are held until a
+    permit of ``type`` is approved. Keyed by the wire (camelCase) names, so a
+    route read from ``admin.get_gate_policy()`` goes back to
+    ``admin.set_gate_policy()`` as it is."""
+
+    hosts: NotRequired[list[str]]
+    """Exact host names, lowercase, without a port. Omit to match any host."""
+    methods: NotRequired[list[str]]
+    """HTTP methods, uppercase. Omit to match any method. A route that lists GET
+    holds HEAD too."""
+    path: GatePolicyPath
+    type: str
+    """The permit Type the approval is asked for under.
+    ``permit-http-request-v1`` is seeded for this."""
+    boundHeaders: list[str]
+    """Headers whose values are part of the approved action."""
+    body: Literal["full", "digest", "none"]
+    """How much of the body the action carries: its digest and readable JSON,
+    its digest only, or nothing."""
+    caller: GatePolicyCaller
+
+
+class GatePolicy(TypedDict):
+    """An org's gate policy (``admin.get_gate_policy()`` and
+    ``set_gate_policy()``). The wire dict itself, keyed by the camelCase wire
+    names."""
+
+    orgId: str
+    routes: list[GatePolicyRoute]
+    """In order; the first route that matches a request decides."""
+    updatedAt: str | None
+    """When the list was last replaced; None when this org never had one."""
+    managedBy: Literal["provisioning"] | None
+    """``provisioning`` while the provisioning directory declares this list,
+    which refuses a replacement with 409."""
+    declaredUnapplied: str | None
+    """Why the list the provisioning directory last declared was not applied, or
+    None."""
+    checksRefused: bool
+    """True while the org has no list but a declared one that was refused: every
+    gate check answers ``gate-unavailable``."""
+    nextSteps: NotRequired[list[dict[str, Any]]]

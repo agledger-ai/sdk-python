@@ -112,6 +112,7 @@ from agledger.verify.verify_export import (
     KeyCache,
     RegisteredKey,
     VerdictCap,
+    _extract_actor_claim,  # pyright: ignore[reportPrivateUsage]
     _host_computes_key,  # pyright: ignore[reportPrivateUsage]
     _with_consequences,  # pyright: ignore[reportPrivateUsage]
     agent_jwk_thumbprint,
@@ -1476,18 +1477,56 @@ def _verify_one_org_admin_reads_log(
             )
             return  # a tampered leaf stops the whole org
         # The claim is what links each
-        # leaf to the one before it and to the record it says was read.
+        # leaf to the one before it and to the record it says was read. The
+        # row's other columns say who read, under which filter and in which
+        # context: each is signed in the leaf, so a row edited to name another
+        # key, org or kind of read disagrees with its own envelope.
         previous = None if i == 0 else leaves[i - 1].get("leaf_hash")
-        leaf_claim = _claim_disagreement(
-            leaf.get("cose_sign1"),
-            lambda c, previous=previous: [
-                ("position", c.position, i + 1),
+        leaf_parts = decode_cose_parts(envelope)
+        actor = _extract_actor_claim(leaf_parts[0]) if leaf_parts is not None else None
+        raw_caller = leaf.get("caller_key_id")
+        caller_key_id = raw_caller.lower() if isinstance(raw_caller, str) else None
+        caller_digest = _uuid_subject_digest(caller_key_id) if caller_key_id is not None else None
+        reader_key_id = caller_digest[:32] if caller_digest is not None else None
+
+        def leaf_fields(
+            c: _SignedClaim,
+            *,
+            leaf: Mapping[str, Any] = leaf,
+            position: int = i + 1,
+            previous: object = previous,
+            actor: tuple[str, str, str] | None = actor,
+            caller_key_id: str | None = caller_key_id,
+            reader_key_id: str | None = reader_key_id,
+        ) -> list[tuple[str, object, object]]:
+            raw_traces = c.predicate.get("traces")
+            traces: Mapping[str, Any] = cast("Mapping[str, Any]", raw_traces) if isinstance(raw_traces, Mapping) else {}
+            fields: list[tuple[str, object, object]] = [
+                ("position", c.position, position),
                 ("previous_hash", c.previous_hash, previous),
                 ("record_id", c.predicate.get("record_id", _MISSING), _row(leaf, "record_id")),
                 ("subject digest", c.subject_sha256, _uuid_subject_digest(leaf.get("record_id"))),
-            ],
-            ("read_at", leaf.get("read_at")),
-        )
+                ("read_context", traces.get("read_context", _MISSING), _row(leaf, "read_context")),
+                ("filter_applied", traces.get("filter_applied", _MISSING), _row(leaf, "filter_applied")),
+                ("export_batch_id", traces.get("export_batch_id"), leaf.get("export_batch_id")),
+                ("reader_key_id", c.predicate.get("reader_key_id", _MISSING), reader_key_id),
+                ("actor key_id", actor[0] if actor is not None else _MISSING, caller_key_id),
+            ]
+            # An agent's leaf signs the agent as its owner, so its org is not
+            # in the signed actor; any other reader's owner is the org the log
+            # is of.
+            if actor is None or actor[1] != "agent":
+                raw_org = _row(leaf, "org_id")
+                fields.append(
+                    (
+                        "actor owner_id (the org)",
+                        actor[2] if actor is not None else _MISSING,
+                        raw_org.lower() if isinstance(raw_org, str) else raw_org,
+                    )
+                )
+            return fields
+
+        leaf_claim = _claim_disagreement(leaf.get("cose_sign1"), leaf_fields, ("read_at", leaf.get("read_at")))
         if leaf_claim is not None:
             failures.append(
                 Failure(
@@ -1581,6 +1620,9 @@ def _verify_one_org_admin_reads_log(
                 ("count", c.predicate.get("count", _MISSING), tree_size),
                 ("subject digest", c.subject_sha256, _row(cp, "root_hash")),
                 ("kid", c.kid, _kid_column(cp)),
+                # The tree head signs the log it is of as CWT ``sub``: the org.
+                ("sub (the log)", c.sub, _row(cp, "log_id")),
+                ("sub (the org)", c.sub, _row(cp, "org_id")),
             ],
             ("checkpoint_at", cp.get("checkpoint_at")),
         )
