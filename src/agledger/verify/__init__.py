@@ -211,6 +211,7 @@ from agledger.verify.permit_evidence import (
     PermitEvidenceRedemption,
     PermitEvidenceRequest,
     PermitEvidenceRevocation,
+    PermitEvidenceTail,
     is_permit_export,
     verify_permit_evidence,
 )
@@ -447,6 +448,7 @@ __all__ = [
     "PermitEvidenceRedemption",
     "PermitEvidenceRequest",
     "PermitEvidenceRevocation",
+    "PermitEvidenceTail",
     "ReadTimeSource",
     "ReceiptCounts",
     "RewindAcknowledgement",

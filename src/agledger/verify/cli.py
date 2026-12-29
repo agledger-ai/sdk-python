@@ -4,7 +4,9 @@ Auto-detects the single positional argument:
   - a directory  -> full-vault NDJSON dump  -> load_dump + verify_dump
   - a file       -> a single /audit-export JSON document (object with
                     exportMetadata + entries), or the HTML export, read
-                    from the JSON it embeds -> verify_export
+                    from the JSON it embeds -> verify_export, and on a
+                    permit's export the permit's evidence, which the result
+                    is then judged by
 
 The key-policy flags (``--keys``, ``--require-key-id``,
 ``--require-supplied-keys``) apply to an ``/audit-export`` file only; a dump
@@ -40,11 +42,13 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
+from agledger._canonical_json import js_string
 from agledger._version import SDK_VERSION
 from agledger.verify.anchors import (
     AnchorDocumentInput,
     AnchorVerdict,
     anchor_object_key_of_path,
+    js_json,
     js_number,
 )
 from agledger.verify.attestation import read_compliance_records
@@ -61,6 +65,11 @@ from agledger.verify.key_statements import (
     pin_predates_detail,
 )
 from agledger.verify.loader import DumpLoadError, load_dump
+from agledger.verify.permit_evidence import (
+    PermitEvidence,
+    PermitEvidenceActor,
+    read_permit_evidence,
+)
 from agledger.verify.types import (
     AccountedEntry,
     Failure,
@@ -1193,10 +1202,12 @@ def _export_evidence_lines(result: VerifyExportResult, list_all: bool = False) -
     """The checkpoint-coverage, acknowledgement, anchor and attestation lines of an export's text report."""
     lines: list[str] = []
     cov = result.checkpoint_coverage
+    embedded = result.checkpoint_evidence.position is not None
+    against = "the entries and the checkpoint" if embedded else "the entries (the export embeds no checkpoint)"
     lines.append(
         "  coverage          : "
         + (
-            f"{', '.join(cov.checked)} held to the entries and the checkpoint"
+            f"{', '.join(cov.checked)} held to {against}"
             if cov.applicability == "applied"
             else "the export states none"
         )
@@ -1994,6 +2005,7 @@ def _format_export_text(
     federation_keys_given: bool = False,
     expected_entry_count: int | None = None,
     list_anchors: bool = False,
+    permit_failed_checks: Sequence[str] = (),
 ) -> str:
     lines: list[str] = [
         *headline(
@@ -2006,6 +2018,7 @@ def _format_export_text(
             result.uncomputable,
             result.capped,
         ),
+        *(_wrapped(_permit_failure_line(permit_failed_checks), "  ") if permit_failed_checks else []),
         "",
     ]
     lines.append(f"  record            : {result.record_id}")
@@ -2104,6 +2117,114 @@ def _format_export_text(
             'was held to the hash its entry signs; see "evidence bodies" above.'
         )
     return "\n".join(lines)
+
+
+def _camel_json(value: object, leave_out: Sequence[str] = ()) -> Any:
+    """A dataclass as the JSON report prints it, its field names in camelCase,
+    less the fields ``leave_out`` names. A mapping the export carries
+    (``criteria``, ``requestedBy``) keeps its own keys."""
+    if dataclasses.is_dataclass(value):
+        return {
+            re.sub(r"_([a-z])", lambda m: m.group(1).upper(), f.name): _camel_json(getattr(value, f.name))
+            for f in dataclasses.fields(value)
+            if f.name not in leave_out
+        }
+    if isinstance(value, list):
+        return [_camel_json(v) for v in cast("list[object]", value)]
+    return value
+
+
+def _permit_failure_line(failed_checks: Sequence[str]) -> str:
+    """The line under a FAIL headline when a permit check is what failed."""
+    evidence_checks = [name for name in failed_checks if name != "chain_intact"]
+    if not evidence_checks:
+        return "The permit's chain does not verify, so what its entries say is not proven."
+    return (
+        f"What the entries say about the permit does not hold: {', '.join(evidence_checks)} failed. Each is listed "
+        'under "Permit" below.'
+    )
+
+
+_PERMIT_OVERALL = {"consistent": "CONSISTENT", "inconsistent": "INCONSISTENT", "unproven": "NOT PROVEN"}
+_PERMIT_MARK = {"passed": "ok  ", "failed": "FAIL", "not_established": "?   "}
+
+
+def _permit_headline(permit: PermitEvidence) -> str:
+    """The permit headline: its consistency, then its status where the export
+    establishes one."""
+    overall = _PERMIT_OVERALL[permit.overall]
+    if permit.status is not None:
+        return f"Permit: {overall}, {permit.status}"
+    if permit.last_entry_status is None:
+        return f"Permit: {overall}"
+    last = "" if permit.tail.last_position is None else f" (entry {permit.tail.last_position})"
+    return (
+        f"Permit: {overall}, {permit.last_entry_status} at the last entry this export holds{last}; "
+        "a later entry is not ruled out"
+    )
+
+
+def _actor_phrase(actor: PermitEvidenceActor | None) -> str:
+    """Who wrote a permit entry, in one phrase."""
+    if actor is None:
+        return "an actor the entry does not name"
+    if actor.oidc_sub is not None:
+        who = actor.oidc_sub + (f" ({actor.oidc_iss})" if actor.oidc_iss is not None else "")
+    else:
+        named = actor.owner_id if actor.owner_id is not None else actor.key_id
+        who = f"{'key' if actor.role is None else actor.role} {'unknown' if named is None else named}"
+    party = actor.on_behalf_of
+    return who if party is None else f"{who}, on behalf of {party.sub} ({party.iss})"
+
+
+def _permit_lines(permit: PermitEvidence) -> list[str]:
+    """The permit section of the text report: the action, who asked, who
+    decided, each use, and the named checks over the chain, with the same check
+    names as ``GET /v1/records/{id}/permit-evidence``. As ``@agledger/verify``
+    prints it."""
+    no_time = "at a time the entry does not give"
+    lines = ["", _permit_headline(permit)]
+    if permit.action_digest is not None:
+        lines.append(f"       Action digest: {permit.action_digest}")
+    requester = permit.requested_by
+    if requester is not None:
+        subject, issuer = requester.get("subject"), requester.get("issuer")
+        lines.append(
+            f"       Requested by: {subject if isinstance(subject, str) else js_json(requester)}"
+            + (f" ({issuer})" if isinstance(issuer, str) else "")
+        )
+    if permit.request is not None:
+        lines.append(f"       Created: {permit.request.requested_at or no_time} by {_actor_phrase(permit.request.actor)}")
+    d = permit.decision
+    if d.outcome == "none":
+        lines.append("       Decision: none")
+    else:
+        lines.append(
+            f"       Decision: {d.outcome}{f' {d.decided_at}' if d.decided_at else ''} by {_actor_phrase(d.actor)}"
+            + (f": {js_string(d.statement)}" if d.statement is not None else "")
+        )
+    if d.outcome == "approved":
+        uses = "an unstated number of" if d.redemptions_allowed is None else d.redemptions_allowed
+        lines.append(f"       Approval: {uses} use(s){f', until {d.deadline}' if d.deadline else ''}")
+    for r in permit.redemptions:
+        number = "?" if r.redemption_number is None else r.redemption_number
+        request = "unnamed" if r.request_id is None else r.request_id
+        lines.append(f"       Use {number}: {r.redeemed_at or no_time}, request {request}")
+    revoked = permit.revocation
+    if revoked is not None:
+        lines.append(
+            f"       Revoked:{f' {revoked.revoked_at}' if revoked.revoked_at else ''} by {_actor_phrase(revoked.actor)}"
+            + (f": {js_string(revoked.reason)}" if revoked.reason is not None else "")
+        )
+    expiry = permit.expiry
+    if expiry is not None:
+        lines.append(
+            f"       Expired:{f' {expiry.expired_at}' if expiry.expired_at else ''}"
+            + (f" (was {expiry.previous_status})" if expiry.previous_status is not None else "")
+        )
+    lines.extend(f"       {_PERMIT_MARK[c.outcome]}  {c.name}: {c.detail}" for c in permit.checks)
+    lines.extend(f"       --    {n.name}: {n.detail}" for n in permit.not_checked)
+    return lines
 
 
 def _federation_flag_message(message: str) -> str:
@@ -2578,18 +2699,41 @@ def run_cli(argv: Sequence[str]) -> int:
         return _cannot_verify(
             f"{target}: {re.sub(r'^verify_export: ', '', _flag_wording(_flag_message(str(err))))}", report_format
         )
-    verdict = result.verdict
+    # A permit's export also answers who asked for the action, who decided and
+    # each use, read off the same verified chain.
+    permit = read_permit_evidence(cast("Mapping[str, Any]", parsed), result, args.expected_entry_count)
     # verify_export's result, with its advice naming the flags.
     result = _export_result_with_flags(result)
+    if permit is not None:
+        permit = dataclasses.replace(
+            permit, checks=[dataclasses.replace(c, detail=_flag_wording(c.detail)) for c in permit.checks]
+        )
+        if permit.failed_checks:
+            # A permit's export is judged as a permit: the chain can hold while
+            # what it says about the permit does not, and that reads FAIL.
+            result = dataclasses.replace(
+                result, valid=False, unverifiable=False, pin_not_met=False, pin_predates_successors=False
+            )
     if report_format == "json":
-        print(json.dumps(_export_to_json(result), indent=2))
+        report = _export_to_json(result)
+        if permit is not None:
+            # The chain result and the verdict are the report's own top level.
+            report["permit"] = _camel_json(permit, leave_out=("chain", "verdict", "valid"))
+        print(json.dumps(report, indent=2))
     else:
         print(
             _format_export_text(
-                result, agent_keys is not None, federation_keys is not None, args.expected_entry_count, args.list_anchors
+                result,
+                agent_keys is not None,
+                federation_keys is not None,
+                args.expected_entry_count,
+                args.list_anchors,
+                () if permit is None else permit.failed_checks,
             )
         )
-    return _exit_code_for(verdict, bool(trust_anchors))
+        if permit is not None:
+            print("\n".join(_permit_lines(permit)))
+    return _exit_code_for(result.verdict, bool(trust_anchors))
 
 
 class _ClosedPipeTolerantStdout:

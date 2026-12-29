@@ -69,7 +69,21 @@ def _js_integer(value: int) -> str:
         return "null"
 
 
-def _js_string(value: str) -> str:
+def same_number(a: float, b: float) -> bool:
+    """Whether two numbers are one value to a reader of JSON, which holds a
+    number as a double. An integer past 2**53 is signed as the double it is and
+    comes back as a float, while the JSON row prints that double's shortest
+    digits, which parse to an int of another value: the pair is compared as
+    doubles. Two ints, or two floats, compare as they are."""
+    if isinstance(a, float) != isinstance(b, float):
+        try:
+            return float(a) == float(b)
+        except OverflowError:
+            return False
+    return a == b
+
+
+def js_string(value: str) -> str:
     """A string as ECMAScript's ``JSON.stringify`` writes it, a lone surrogate
     as its ``\\uXXXX`` escape."""
     text = json.dumps(value, ensure_ascii=False)
@@ -89,20 +103,49 @@ def canonicalize_json(value: object) -> str:
     if isinstance(value, float):
         return _js_number(value)
     if isinstance(value, str):
-        return _js_string(value)
+        return js_string(value)
     if isinstance(value, (list, tuple)):
         items = cast("Sequence[object]", value)
         return "[" + ",".join(canonicalize_json(v) for v in items) + "]"
     if isinstance(value, Mapping):
         obj = cast("Mapping[object, object]", value)
         keys = sorted((k for k in obj if isinstance(k, str)), key=lambda k: k.encode("utf-16-be", "surrogatepass"))
-        return "{" + ",".join(_js_string(k) + ":" + canonicalize_json(obj[k]) for k in keys) + "}"
+        return "{" + ",".join(js_string(k) + ":" + canonicalize_json(obj[k]) for k in keys) + "}"
     return "null"
 
 
 def digest_of(value: object) -> str:
     """SHA-256, lowercase hex, over the canonical form of parsed JSON."""
     return hashlib.sha256(canonicalize_json(value).encode("utf-8")).hexdigest()
+
+
+def _refuse_inexact(value: object, path: str) -> None:
+    """Raise ``ValueError`` naming the first int in parsed JSON that a double
+    does not hold exactly."""
+    if isinstance(value, dict):
+        for key, member in cast("dict[str, object]", value).items():
+            _refuse_inexact(member, f"{path}.{key}")
+    elif isinstance(value, list):
+        for i, item in enumerate(cast("list[object]", value)):
+            _refuse_inexact(item, f"{path}[{i}]")
+    elif isinstance(value, int):
+        try:
+            held = int(float(value))
+        except OverflowError:
+            held = None
+        # The Server's rule for an integer literal: it is held when the double
+        # is the literal to the precision it is written in, within half a unit
+        # of its last significant digit. `12345678901234567000` is the double
+        # `12345678901234567168` written to seventeen digits, and is held.
+        unit = 1
+        while value != 0 and value % (unit * 10) == 0:
+            unit *= 10
+        if held is None or abs(held - value) * 2 > unit:
+            reads = "is past the largest double" if held is None else f"is {value}, which a double holds as {held}"
+            raise ValueError(
+                f"action_digest: {path} {reads}, so another integer has the same digest. Send digits that must all be "
+                "kept as a string, or give the float the member stands for."
+            )
 
 
 def action_digest(criteria: Mapping[str, Any]) -> str:
@@ -113,9 +156,16 @@ def action_digest(criteria: Mapping[str, Any]) -> str:
 
     Raises ``TypeError`` when ``criteria`` is not a mapping or holds a value
     JSON has no form for, and ``ValueError`` on ``nan`` or an infinity, as
-    ``records.create()`` does with the same ``criteria``."""
+    ``records.create()`` does with the same ``criteria``. Raises ``ValueError``
+    naming the member on an int the Server refuses as inexact, such as
+    ``2**53 + 1``: JSON numbers are read as doubles, so it would share its
+    digest with a neighbor. An int is held when a double is that int to the
+    digits it is written in: ``2**53``, ``2**64`` and
+    ``12345678901234567000`` are."""
     if not isinstance(criteria, Mapping):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise TypeError("action_digest: criteria must be a JSON object.")
     # Through the JSON the client sends, so a key or value json.dumps writes
     # in another form (an int key, a str enum) digests as the Server reads it.
-    return digest_of(json.loads(json.dumps(dict(criteria), allow_nan=False)))
+    sent: object = json.loads(json.dumps(dict(criteria), allow_nan=False))
+    _refuse_inexact(sent, "criteria")
+    return digest_of(sent)

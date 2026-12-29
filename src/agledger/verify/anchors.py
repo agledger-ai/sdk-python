@@ -31,6 +31,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
+from agledger._canonical_json import same_number
 from agledger.verify._host_refusal import assuming
 from agledger.verify.failures import FailureCode
 from agledger.verify.history_seal import PLATFORM_OPS_CHAIN_KEY
@@ -161,7 +162,7 @@ def _strict_eq(a: object, b: object) -> bool:
     if isinstance(a, bool) or isinstance(b, bool):
         return type(a) is type(b) and a == b
     if _is_number(a) and _is_number(b):
-        return a == b
+        return same_number(cast("float", a), cast("float", b))
     if a is None or b is None:
         return a is b
     if isinstance(a, (Mapping, list, tuple)) or isinstance(b, (Mapping, list, tuple)):

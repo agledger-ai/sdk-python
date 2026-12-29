@@ -56,6 +56,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel
 
+from agledger._canonical_json import same_number
 from agledger._runtime_crypto import (
     NO_PROVIDER_REMEDY,
     active_openssl_conf,
@@ -303,7 +304,7 @@ def strict_eq(a: object, b: object) -> bool:
     if isinstance(a, bool) or isinstance(b, bool):
         return a is b
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
-        return a == b
+        return same_number(a, b)
     if isinstance(a, str) and isinstance(b, str):
         return a == b
     return a is b
@@ -3753,7 +3754,7 @@ def deep_equal(a: object, b: object) -> bool:
     if isinstance(a, bool) or isinstance(b, bool):
         return type(a) is type(b) and a == b
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
-        return a == b  # one JSON number type
+        return same_number(a, b)  # one JSON number type
     if isinstance(a, Mapping) and isinstance(b, Mapping):
         am, bm = cast("Mapping[Any, Any]", a), cast("Mapping[Any, Any]", b)
         return am.keys() == bm.keys() and all(deep_equal(am[k], bm[k]) for k in am)

@@ -14,7 +14,8 @@ API-key use works against an AGLedger Server 2.0 or later; the fields and method
 ## Install
 
 ```bash
-pip install agledger
+pip install agledger              # the API client
+pip install 'agledger[verify]'    # with the offline verifier: agledger.verify and agledger-verify
 ```
 
 The client runs on Python 3.11 or later wherever `httpx` imports, which
@@ -433,6 +434,11 @@ it was legitimate.
 
 Verify a Record's hash-chained, signed audit export without calling the API. The
 examples here use `client` from Configuration and `record` from the Quick Start.
+The verifier needs the `[verify]` extra:
+
+```bash
+pip install 'agledger[verify]'
+```
 
 ```python
 from agledger.verify import verify_export
@@ -1377,6 +1383,22 @@ agledger-verify bulk-walk/ --trust-anchor "$PIN"   # every page of the bulk expo
 agledger-verify schema-page-1.json schema-page-2.json --trust-anchor "$PIN"
 ```
 
+For a permit's export (see [Permits](#permits)) the report goes on to the
+permit, read off the same entries: the action digest, who asked, who decided and
+when, each use of the approval, and the named checks
+`GET /v1/records/{id}/permit-evidence` runs. It is the `permit` object under
+`--report-format json`. A permit's export is judged as a permit: a failed check
+reads `[FAIL]` (`verdict: "failed"`, `valid: false`) and exits `1`, on a chain
+whose every signature verifies under your pin too, and a pin that is not met
+exits `3` as on any export, with `permit.overall: "unproven"`. The permit's
+status is reported when the export's end is held, by `--expected-entry-count <n>`
+(the number of entries the Server reports for the record) or by an embedded
+checkpoint that signs its last entry, or when an entry ended the permit. A chain
+cut from its end still verifies entry by entry, so otherwise the report gives the
+status at the last entry it holds and says a later entry, such as a revocation,
+is not ruled out: `permit.status` is `null` and `permit.lastEntryStatus` carries
+that last status.
+
 The pages of a walk are put in walk order whatever the files are named or the
 order they are given in (by the cursor each was requested with, or by what
 they hold on pages from a Server before 4.0.0), and verified as
@@ -1521,7 +1543,8 @@ JSON, a directory that holds no `.json` file, or a flag given to the wrong
 kind of target is exit `2`.
 
 The exit code is `0` for a pass with no `--trust-anchor` (read the verdict),
-or one anchored to the pin; `1` for a failed verification; `3` when a
+or one anchored to the pin; `1` for a failed verification, a failed check on a
+permit's export included; `3` when a
 `--trust-anchor` was given and not met (`[VERIFIED, NOT ANCHORED]` with a pin,
 or `[NOT ANCHORED]`: the pin reaches none of the keys, but nothing fails
 without it, as for an artifact from another Server than the one pinned, or
@@ -1810,7 +1833,10 @@ print(use.redemption_number, use.redemptions_remaining, use.status)  # 1 0 REDEE
 canonical form of `criteria`, which is what the Server stores as the permit's
 `action_digest`. Compute it from the action you are about to run: a redeem whose
 digest differs from the approved one is refused, so an approval covers exactly
-the action the approver read. `records.search(action_digest=..., status="APPROVED")`
+the action the approver read. JSON numbers are read as doubles, so an `int` that no
+double is to the digits it is written in, such as `2**53 + 1`, raises `ValueError`
+naming the member, as the Server refuses it on create: send digits that must all
+be kept as a string. `records.search(action_digest=..., status="APPROVED")`
 finds an approval that already covers an action.
 
 A permit Type declares `approval`: how long a request waits for a decision
@@ -1826,6 +1852,10 @@ signed chain (`overall` is `consistent` when every one passed). It needs
 `audit:read`, as an admin key has. The same checks run offline over the permit's
 audit export, with the `[verify]` extra:
 
+```bash
+pip install 'agledger[verify]'
+```
+
 ```python
 import os
 import sys
@@ -1839,12 +1869,33 @@ admin = AgledgerClient(api_key=os.environ["AGLEDGER_ADMIN_API_KEY"], base_url=os
 print(admin.records.get_permit_evidence(permit_id).overall)
 
 exported = admin.records.get_audit_export(permit_id)
-evidence = verify_permit_evidence(exported)  # takes verify_export's options: pass trust_anchors to pin the Server's key
+# Takes verify_export's options. Pin the Server's key, and give the entry count you hold for
+# this record from the Server, not the export's own: 3 for a permit approved and used once.
+evidence = verify_permit_evidence(
+    exported,
+    trust_anchors=["sha256:15d63684b387235c47fe3a81e3004b928f4ea535236a2c1b47465ce5fdd7ce0e"],
+    expected_entry_count=3,
+)
 if evidence is not None:  # None when the export is not a permit's
-    print(evidence.overall, evidence.decision.outcome, len(evidence.redemptions))
+    print(evidence.verdict, evidence.overall, evidence.status)
+    print(evidence.decision.outcome, len(evidence.redemptions))
     for check in evidence.checks:
-        print(check.name, check.passed, check.detail)
+        print(check.name, check.outcome, check.detail)
 ```
+
+Report `evidence.verdict` and `evidence.valid` for a permit's export, in place of
+the chain's own (`evidence.chain`). The verdict is `failed` when any check fails,
+on a chain whose signatures verify under your pin too, and the chain's verdict
+otherwise. `overall` is `consistent`, `inconsistent` (`failed_checks` names what
+failed) or `unproven`: a pin that is not met reads `unanchored` and `unproven`,
+with `chain_intact` at `outcome` `not_established`.
+
+`evidence.tail` says whether something holds the export's last entry:
+`expected_entry_count`, or an embedded checkpoint that verified and signs that
+entry. `status` is set when the tail is `pinned` or an entry ended the permit
+(denied, revoked, expired). A chain cut from its end still verifies entry by
+entry, so otherwise `status` is `None` and `last_entry_status` is the last one
+the export holds. `agledger-verify permit-export.json` prints the same evidence.
 
 An API gateway can ask the Server whether a request needs an approval before
 forwarding it. Which requests it holds is the org's gate policy:

@@ -12,14 +12,14 @@ Two of the Server's checks compare the chain with rows only its database holds
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Final, Literal, cast
 
 from pydantic import BaseModel
 
 from agledger._canonical_json import digest_of
 from agledger.verify.anchors import AnchorDocumentInput
-from agledger.verify.key_statements import DistrustedKey, rfc3339_ms
+from agledger.verify.key_statements import DistrustedKey, Verdict, rfc3339_ms
 from agledger.verify.verify_dump import (
     _decode_signed_claim,  # pyright: ignore[reportPrivateUsage]
     _SignedClaim,  # pyright: ignore[reportPrivateUsage]
@@ -61,9 +61,30 @@ REDEMPTION_MAX_LEAD_SECONDS: Final = 30
 
 @dataclass
 class PermitEvidenceCheck:
+    """One named check and what it found."""
+
     name: PermitEvidenceCheckName
+    #: True only for ``outcome`` ``passed``.
     passed: bool
+    #: ``failed``: the entries contradict the check. ``not_established``, on
+    #: ``chain_intact`` alone: the chain is not refuted and not proven either,
+    #: because a pin was not met or this host could not compute a signature.
+    outcome: Literal["passed", "failed", "not_established"]
     detail: str
+
+
+@dataclass(frozen=True)
+class PermitEvidenceTail:
+    """What holds the export's last entry to the chain's last entry. A chain
+    cut from the end still verifies entry by entry, so without one of these a
+    later entry (a revocation, say) can be missing from the export unseen."""
+
+    #: True when the caller gave ``expected_entry_count``, or the export's
+    #: embedded checkpoint verified and signs the last entry held.
+    pinned: bool
+    by: Literal["expected_entry_count", "checkpoint"] | None
+    #: The position of the last entry the export holds.
+    last_position: int | None
 
 
 @dataclass
@@ -155,26 +176,45 @@ class PermitEvidence:
     """What a permit's export shows (:func:`verify_permit_evidence`)."""
 
     record_id: str
-    overall: Literal["consistent", "inconsistent"]
-    #: The Server's display status the last entry sets, or None when no entry names one.
+    #: The verdict on the export as a permit: ``failed`` when any check fails,
+    #: whatever the chain's own verdict, and the chain's verdict otherwise.
+    #: Report this one; ``chain.verdict`` speaks for the signatures and links
+    #: alone.
+    verdict: Verdict
+    #: True when the chain is valid and no check failed.
+    valid: bool
+    #: ``inconsistent`` when a check failed. ``unproven`` when none failed and
+    #: the chain under the entries is not established (``chain_intact`` reads
+    #: ``not_established``). ``consistent`` otherwise.
+    overall: Literal["consistent", "inconsistent", "unproven"]
+    #: The names of the checks that failed, in report order.
+    failed_checks: list[PermitEvidenceCheckName]
+    #: The permit's display status, when the export establishes it: an entry
+    #: ended the permit (denied, revoked, expired), or the tail is pinned and
+    #: the last entry's status therefore stands. None otherwise.
     status: str | None
+    #: The display status the last entry in this export sets, or None when no
+    #: entry names one. With an unpinned tail a later entry is not ruled out.
+    last_entry_status: str | None
+    tail: PermitEvidenceTail
     action_digest: str | None
     criteria: dict[str, Any] | None
     requested_by: dict[str, Any] | None
     principal_agent_id: str | None
     request: PermitEvidenceRequest | None
     decision: PermitEvidenceDecision
+    redemptions: list[PermitEvidenceRedemption]
     revocation: PermitEvidenceRevocation | None
     expiry: PermitEvidenceExpiry | None
+    checks: list[PermitEvidenceCheck]
+    not_checked: list[PermitEvidenceNotChecked]
     #: The chain verification the checks rest on.
     chain: VerifyExportResult
-    redemptions: list[PermitEvidenceRedemption] = field(default_factory=list[PermitEvidenceRedemption])
-    checks: list[PermitEvidenceCheck] = field(default_factory=list[PermitEvidenceCheck])
-    not_checked: list[PermitEvidenceNotChecked] = field(default_factory=list[PermitEvidenceNotChecked])
 
 
 _Entry = Mapping[str, Any]
-_Verdict = tuple[bool, str]
+#: Whether a check passed, and its detail.
+_Finding = tuple[bool, str]
 
 
 def _mapping(value: object) -> Mapping[str, Any] | None:
@@ -289,13 +329,23 @@ def _read_chain(entries: Sequence[_Entry]) -> _PermitChain:
     )
 
 
-def _chain_intact(chain: VerifyExportResult, total: int) -> _Verdict:
+def _chain_intact(chain: VerifyExportResult, total: int) -> _Finding:
     if chain.valid:
         return True, (
             f"{_count(total, 'entry', 'entries')} at consecutive positions, each linked to the hash of the one "
             "before it, and no signature on them fails."
         )
     where = f" (`{chain.broken_at.code}` at position {chain.broken_at.position})" if chain.broken_at else ""
+    if chain.verdict == "unanchored":
+        return False, (
+            f"The trust anchor given reaches none of the keys that signed these entries{where}, so what they say here "
+            "is not proven. Nothing fails without the pin."
+        )
+    if chain.verdict == "unverifiable":
+        return False, (
+            f"This host could not compute every signature on the chain{where}, so what its entries say here is not "
+            "proven."
+        )
     return False, f"The chain does not verify{where}, so what its entries say here is not proven."
 
 
@@ -304,7 +354,7 @@ def _credential_identity(entry: _Entry) -> PermitEvidenceIdentity | None:
     return PermitEvidenceIdentity(iss, sub) if iss is not None and sub is not None else None
 
 
-def _decider_is_separate(read: _PermitChain) -> _Verdict:
+def _decider_is_separate(read: _PermitChain) -> _Finding:
     """The approve call's own rule, over the identities the entries record."""
     if read.approved is None:
         return True, (
@@ -332,7 +382,12 @@ def _decider_is_separate(read: _PermitChain) -> _Verdict:
         return False, (
             "The approval was made by the agent that created the permit, or by the identity its creation entry records."
         )
-    if (agent_id is not None and agent_id == approver_id) or any(
+    # An agent is the requester by `agentId`, or by a `subject` that is its own
+    # agent id in any letter case.
+    is_requester_agent = approver_id is not None and (
+        agent_id == approver_id or (approver.role == "agent" and subject.lower() == approver_id)
+    )
+    if is_requester_agent or any(
         subject == identity.sub and issuer in (None, identity.iss) for identity in identities
     ):
         return False, "The approval was made by the party `requestedBy` names."
@@ -341,7 +396,7 @@ def _decider_is_separate(read: _PermitChain) -> _Verdict:
     )
 
 
-def _action_digest_consistent(entries: Sequence[_Entry], read: _PermitChain) -> _Verdict:
+def _action_digest_consistent(entries: Sequence[_Entry], read: _PermitChain) -> _Finding:
     signed = _payload_of(read.created)
     digest = _text(signed.get("actionDigest"))
     criteria = _mapping(signed.get("criteria"))
@@ -357,7 +412,7 @@ def _action_digest_consistent(entries: Sequence[_Entry], read: _PermitChain) -> 
     )
 
 
-def _redemptions_within_approval(read: _PermitChain) -> _Verdict:
+def _redemptions_within_approval(read: _PermitChain) -> _Finding:
     if not read.redeemed:
         return True, "The permit was never redeemed."
     if read.approved is None:
@@ -386,7 +441,7 @@ def _redemptions_within_approval(read: _PermitChain) -> _Verdict:
     )
 
 
-def _redemption_numbers_complete(read: _PermitChain) -> _Verdict:
+def _redemption_numbers_complete(read: _PermitChain) -> _Finding:
     numbers = [safe_int(_payload_of(e).get("redemptionNumber")) for e in read.redeemed]
     used = len(numbers)
     if numbers != list(range(1, used + 1)):
@@ -404,11 +459,35 @@ def _redemption_numbers_complete(read: _PermitChain) -> _Verdict:
     return True, f"Numbered 1 to {used} with no gap or repeat, of {allowed} allowed."
 
 
-def _no_redemption_after_end(read: _PermitChain) -> _Verdict:
-    ends = [_position_of(e) for e in (read.denied, read.revoked, read.expired) if e is not None]
-    if not ends:
-        return True, "The permit was not denied, revoked or expired."
-    end = min(ends)
+def _end_of(read: _PermitChain) -> int | None:
+    """The position of the entry that ended the permit, or None."""
+    return min((_position_of(e) for e in (read.denied, read.revoked, read.expired) if e is not None), default=None)
+
+
+def _tail_of(
+    entries: Sequence[_Entry], chain: VerifyExportResult, expected_entry_count: int | None
+) -> PermitEvidenceTail:
+    """A caller-supplied count pins the tail; so does a verified embedded
+    checkpoint that signs the last entry held."""
+    last = _position_of(entries[-1]) if entries else None
+    if expected_entry_count is not None:
+        return PermitEvidenceTail(pinned=True, by="expected_entry_count", last_position=last)
+    checkpoint = chain.checkpoint_evidence
+    if checkpoint.state == "verified" and checkpoint.position is not None and checkpoint.position == last:
+        return PermitEvidenceTail(pinned=True, by="checkpoint", last_position=last)
+    return PermitEvidenceTail(pinned=False, by=None, last_position=last)
+
+
+def _no_redemption_after_end(read: _PermitChain, tail: PermitEvidenceTail) -> _Finding:
+    end = _end_of(read)
+    if end is None:
+        if tail.pinned:
+            return True, "The permit was not denied, revoked or expired."
+        return True, (
+            "This export holds no denial, revocation or expiry entry. Nothing pins its last entry, so a later entry "
+            "is not ruled out: verify with expected_entry_count set to the number of entries the Server reports for "
+            "this record."
+        )
     after = [_position_of(e) for e in read.redeemed if _position_of(e) > end]
     if after:
         return False, f"Chain {_at(after)} redeem the permit after entry {end} ended it."
@@ -460,9 +539,11 @@ def verify_permit_evidence(
 
     The options are :func:`~agledger.verify.verify_export`'s: the chain is
     verified with them and ``chain_intact`` reports the result, so pass
-    ``trust_anchors`` and keys here as for any export. ``overall`` rests on
-    ``chain.valid``; read ``chain.verdict`` for whether a pinned key anchors
-    it."""
+    ``trust_anchors`` and keys here as for any export. Report ``verdict`` and
+    ``valid`` for a permit's export, in place of the chain's own. Pass
+    ``expected_entry_count``, the number of entries the Server reports for the
+    record, to hold the export's last entry: ``status`` is given when
+    something does."""
     document = _as_document(export_data)
     chain = verify_export(
         document,
@@ -480,6 +561,14 @@ def verify_permit_evidence(
         export_date=export_date,
         acknowledgements=acknowledgements,
     )
+    return read_permit_evidence(document, chain, expected_entry_count)
+
+
+def read_permit_evidence(
+    document: Mapping[str, Any], chain: VerifyExportResult, expected_entry_count: int | None
+) -> PermitEvidence | None:
+    """:func:`verify_permit_evidence` over a chain already verified, with the
+    ``expected_entry_count`` it was verified with."""
     if not is_permit_export(document):
         return None
     entries = sorted(_entries_of(document), key=_position_of)
@@ -488,21 +577,33 @@ def verify_permit_evidence(
     approval = _payload_of(read.approved)
     decided = read.approved if read.approved is not None else read.denied
 
-    verdicts: dict[PermitEvidenceCheckName, _Verdict] = {
+    tail = _tail_of(entries, chain, expected_entry_count)
+    findings: dict[PermitEvidenceCheckName, _Finding] = {
         "chain_intact": _chain_intact(chain, len(entries)),
         "decider_is_separate": _decider_is_separate(read),
         "action_digest_consistent": _action_digest_consistent(entries, read),
         "redemptions_within_approval": _redemptions_within_approval(read),
         "redemption_numbers_complete": _redemption_numbers_complete(read),
-        "no_redemption_after_end": _no_redemption_after_end(read),
+        "no_redemption_after_end": _no_redemption_after_end(read, tail),
     }
-    checks = [PermitEvidenceCheck(name, *verdicts[name]) for name in PERMIT_EVIDENCE_CHECKS]
 
-    status: str | None = None
+    def check_of(name: PermitEvidenceCheckName) -> PermitEvidenceCheck:
+        passed, detail = findings[name]
+        refuted = name != "chain_intact" or chain.verdict == "failed"
+        return PermitEvidenceCheck(
+            name, passed, "passed" if passed else "failed" if refuted else "not_established", detail
+        )
+
+    checks = [check_of(name) for name in PERMIT_EVIDENCE_CHECKS]
+    failed_checks: list[PermitEvidenceCheckName] = [c.name for c in checks if c.outcome == "failed"]
+
+    last_status: str | None = None
     for entry in entries:
         payload = _payload_of(entry)
         named = _text(payload.get("newStatus"))
-        status = named if named is not None else _text(payload.get("status")) or status
+        if named is None:
+            named = _text(payload.get("status"))
+        last_status = named if named is not None else last_status
 
     note = approval.get("note")
     metadata = _mapping(document.get("exportMetadata")) or {}
@@ -545,8 +646,13 @@ def verify_permit_evidence(
 
     return PermitEvidence(
         record_id=record_id or "",
-        overall="consistent" if all(c.passed for c in checks) else "inconsistent",
-        status=status,
+        verdict="failed" if failed_checks else chain.verdict,
+        valid=chain.valid and not failed_checks,
+        overall="inconsistent" if failed_checks else "consistent" if all(c.passed for c in checks) else "unproven",
+        failed_checks=failed_checks,
+        status=last_status if tail.pinned or _end_of(read) is not None else None,
+        last_entry_status=last_status,
+        tail=tail,
         action_digest=_text(signed.get("actionDigest")),
         criteria=_dict_or_none(signed.get("criteria")),
         requested_by=_dict_or_none(signed.get("requestedBy")),

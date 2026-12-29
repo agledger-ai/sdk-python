@@ -47,6 +47,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
+from agledger._canonical_json import same_number
 from agledger.verify._host_refusal import (
     assuming,
     has_computable_anchor,
@@ -318,7 +319,7 @@ def _same(signed: object, row: object) -> bool:
     if isinstance(signed, bool) or isinstance(row, bool):
         return type(signed) is type(row) and signed == row
     if _is_number(signed) and _is_number(row):
-        return signed == row
+        return same_number(cast("float", signed), cast("float", row))
     if signed is None or row is None:
         return signed is row
     return type(signed) is type(row) and signed == row
