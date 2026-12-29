@@ -242,6 +242,11 @@ class FederationResource:
     ) -> dict[str, Any]:
         """Relay a Settlement Signal (SETTLE / HOLD / RELEASE) to a counterparty peer.
 
+        ``applied`` on the answer is True when the receiver projected the
+        signal, or already held this same one (``reason: "same_state"``), which
+        counts as delivered. False comes with ``reason`` ``peer_unbound``,
+        ``org_deactivated`` or ``superseded``.
+
         A receiver that registered the record's type with
         ``coSignRequired: true`` refuses a signal without ``counter_signature``
         with 422, ``retryable: false``, reason ``co_sign_required``.

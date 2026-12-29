@@ -360,6 +360,8 @@ def _trusted_issuer_body(params: dict[str, Any]) -> dict[str, Any]:
         "auto_provision_max_agents": "autoProvisionMaxAgents",
         "jti_single_use": "jtiSingleUse",
         "subject_allowlist": "subjectAllowlist",
+        "subject_allowlist_add": "subjectAllowlistAdd",
+        "subject_allowlist_remove": "subjectAllowlistRemove",
         "label": "label",
         "enabled": "enabled",
     }
@@ -441,7 +443,20 @@ class AdminTrustedIssuersResource:
         return self._http.get(f"/v1/admin/trusted-issuers/{seg(issuer_id)}")
 
     def update(self, issuer_id: str, **params: Any) -> TrustedIssuer:
-        """Merge-update a trusted issuer (PATCH semantics)."""
+        """Merge-update a trusted issuer (PATCH semantics).
+
+        Takes the keywords :meth:`create` takes except ``org_id``. A list sent
+        here replaces the stored one. To change single subjects instead, send
+        ``subject_allowlist_add`` or ``subject_allowlist_remove`` (1 to 1000
+        each): the Server applies them to the stored list under a row lock, so
+        concurrent edits all land. Adding a subject already listed, or removing
+        one that is not, changes nothing. Neither goes with
+        ``subject_allowlist``, and a subject goes in one of the two only. A row
+        with no list admits every subject and answers 422
+        ``current_state="no_subject_allowlist"``; a removal that would empty the
+        list answers ``current_state="subject_allowlist_would_be_empty"``. A
+        removal binds new tokens: follow it with :meth:`revoke_certs` to bound
+        certs already minted."""
         return self._http.patch(
             f"/v1/admin/trusted-issuers/{seg(issuer_id)}",
             json=_trusted_issuer_body(params),
@@ -669,6 +684,9 @@ class AdminResource:
         ``display_name`` is the agent's name and is unique within the org; the
         route is ``additionalProperties: false`` and accepts no
         separate ``name``, so passing one is a 400 rather than an ignored field.
+        A name in use is a :class:`~agledger.ConflictError` whose
+        ``existing_id`` is the agent holding it; ``recovery_hint`` says whether
+        to use that agent or to send another name.
 
         Set ``oidc_iss`` and ``oidc_sub`` together to bind the agent to an
         external identity: with both set, ``POST /v1/auth/oidc/cert`` resolves
@@ -1067,7 +1085,9 @@ class AdminResource:
         return self._http.post("/v1/admin/provisioning/reload", json={})
 
     def get_provisioning_status(self) -> dict[str, Any]:
-        """Get the current static-provisioning status."""
+        """Get the current static-provisioning status. ``managed`` counts the
+        rows reconciled from the directory by resource (``orgs``, ``agents``,
+        ``webhooks``, ``schemas``, ``gatePolicies``, ``trustedIssuers``)."""
         return self._http.get("/v1/admin/provisioning/status")
 
     def reload_discovery(self) -> dict[str, Any]:

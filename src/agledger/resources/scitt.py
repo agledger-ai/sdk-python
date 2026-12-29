@@ -8,9 +8,11 @@ Transparency Service's COSE_KeySet is available at ``/.well-known/scitt-keys``
 for offline Receipt verification.
 
 Wire types are ``application/cose`` for entries and ``application/cose-key-set``
-for keys. 4xx / 5xx return ``application/concise-problem-details+cbor`` (RFC 9290)
-NOT JSON. The error body is captured on the raised exception's ``raw_body``
-attribute for the caller to decode.
+for keys. 4xx / 5xx return ``application/concise-problem-details+cbor`` (RFC 9290),
+which the client decodes with no extra installed: ``title``, ``detail`` and
+``type`` on the raised :class:`~agledger.APIError` are the Server's, ``code`` is
+``"unknown"`` (these bodies carry no code; branch on ``type``), and
+``raw_body`` holds the bytes.
 """
 
 from __future__ import annotations

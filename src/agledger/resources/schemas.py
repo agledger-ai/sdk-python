@@ -68,6 +68,12 @@ class SchemasResource:
         Two rows sharing a ``type`` under different ``publisher`` labels is the
         state that makes every other call on this resource ambiguous. Read
         ``publisher`` off the row you want and pass it back.
+
+        ``lifecycle`` (:data:`~agledger.types.SchemaLifecycle`) on a row says
+        what Records of the Type do, and ``approval``
+        (:class:`~agledger.types.SchemaApproval`) holds a permit Type's approval
+        terms, None on any other. ``defaultGateMode`` is the gate mode the Type
+        declares, or None when it declares none, which a gated Type may too.
         """
         params: dict[str, Any] = {}
         if org_id is not None: params["orgId"] = org_id
@@ -83,7 +89,9 @@ class SchemasResource:
         DISABLED through a type-level enable. ``lifecycle``
         (:data:`~agledger.types.SchemaLifecycle`) says what Records of the Type
         do, and ``approval`` (:class:`~agledger.types.SchemaApproval`) holds a
-        permit Type's approval terms.
+        permit Type's approval terms. ``quickStart`` holds example payloads to
+        copy; on a permit Type its ``requestedBy`` is the object the create
+        requires beside ``criteria``, with a placeholder ``subject``.
         """
         return self._http.get(f"/v1/schemas/{seg(type)}", params=_scope(publisher))
 

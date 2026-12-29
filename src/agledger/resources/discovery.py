@@ -42,9 +42,10 @@ class DiscoveryResource:
         (``GET /.well-known/agledger-federation-keys.json``, no auth).
 
         ``{"hubId", "anchoredFrom", "statementDomain", "keys", "statements"}``:
-        every federation signing key the Server has held, newest first, with
-        its ``activatedAt`` / ``retiredAt`` window, and the signed genesis and
-        succession statements linking them. A receiver uses it to verify an
+        the federation signing key the Server holds and the keys before it that
+        signed statements link it to, newest first, each with its
+        ``activatedAt`` / ``retiredAt`` window, and those signed genesis and
+        succession statements. A receiver uses it to verify an
         entry sealed under the publisher's earlier key. ``keys`` is empty while
         federation is not configured. Needs a Server 2.2 or later.
         """

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T19:55:19.500Z",
+  "generatedAt": "2026-12-29T15:37:08.305Z",
   "sourceKind": "local",
   "apiVersion": "4.1.0",
   "count": 223,
@@ -3133,7 +3133,9 @@
         "label",
         "managedBy",
         "maxCredentialTtlSeconds",
-        "subjectAllowlist"
+        "subjectAllowlist",
+        "subjectAllowlistAdd",
+        "subjectAllowlistRemove"
       ],
       "queryFields": [],
       "pathParams": [

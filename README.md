@@ -1592,14 +1592,18 @@ keys = client.verification_keys.list()
 reads = client.audit.org_reads_checkpoints
 
 heads = reads.list()
-head = heads.data[0]
-r = verify_org_read_checkpoint(head, public_keys=keys, trust_anchors=[PIN])
-print(r.verdict, r.checkpoint.state)  # trusted verified
+leaves = reads.list_reads(limit=200)
 
-leaves = reads.list_reads()
-proof = reads.proof(head.id, leaves.data[0].leaf_index)
-r = verify_org_read_proof(proof, head, leaves.data[0], public_keys=keys, trust_anchors=[PIN])
-print(r.verdict, r.inclusion)  # trusted included
+if heads.data:  # empty until the Server signs its first tree head
+    head = heads.data[0]
+    r = verify_org_read_checkpoint(head, public_keys=keys, trust_anchors=[PIN])
+    print(r.verdict, r.checkpoint.state)  # trusted verified
+
+    leaf = next((row for row in leaves.data if row.leaf_index < head.tree_size), None)
+    if leaf is not None:
+        proof = reads.proof(head.id, leaf.leaf_index)
+        r = verify_org_read_proof(proof, head, leaf, public_keys=keys, trust_anchors=[PIN])
+        print(r.verdict, r.inclusion)  # trusted included
 
 r = verify_org_read_log(leaves, heads, public_keys=keys, trust_anchors=[PIN])
 print(r.verdict, r.held_to.by, r.held_to.tree_size)  # trusted signed_checkpoint <its tree size>
@@ -1702,8 +1706,10 @@ keys = client.scitt.keys.list()
 ```
 
 Wire format is binary `application/cose`. The Server's own errors here are RFC
-9290 CBOR problem details, left on `APIError.raw_body` for you to decode, with
-the HTTP status text as the error's `detail`. A request refused before the
+9290 CBOR problem details, which the client decodes with no extra installed:
+`detail`, `title` and `type` on the error are the Server's, and the bytes stay on
+`raw_body`. They carry no code (`code` is `"unknown"`), so branch on `type`. A
+request refused before the
 handler, such as a malformed entry id, is answered in JSON and maps like any
 other error, `code` and `detail` included.
 

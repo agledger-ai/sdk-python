@@ -52,7 +52,7 @@ class APIError(AgledgerError):
       state it found, and what is allowed now
     - ``valid_transitions``: targets reachable now, on a 422 refusal (a Record's
       display states, or a dispute's statuses)
-    - ``existing_id``: the row a 409 collided with (e.g. TRUSTED_ISSUER_EXISTS)
+    - ``existing_id``: the row a 409 collided with (e.g. TRUSTED_ISSUER_EXISTS), or the permit a 422 names
     - ``refresh_url``: concrete GET URL to re-fetch state (e.g. on 422 INVALID_ACTION)
     - ``required_fields`` / ``optional_fields`` / ``example_payload`` / ``schema_url`` /
       ``record_type``: the rebuild kit a 400 carries when a Record or Completion body
@@ -118,8 +118,8 @@ class APIError(AgledgerError):
     (a verdict ``signature_meaning`` sent on an API key or with
     ``on_behalf_of``) or ``signature_requires_signer_name`` (the IdP token
     carried no name). Not every 409 names one (a duplicate agent
-    ``displayName`` answers ``error: CONFLICT`` with no reason today), so branch
-    on ``code`` first and on ``reason`` when present."""
+    ``displayName`` answers ``error: CONFLICT`` with ``existing_id`` and no
+    reason), so branch on ``code`` first and on ``reason`` when present."""
     current_state: str | None
     """State the resource was in when the request was refused, forwarded from
     the body. Some refusals name their precondition here instead, such as the
@@ -133,8 +133,11 @@ class APIError(AgledgerError):
     dispute's own target statuses on a refused dispute move."""
     existing_id: str | None
     """ID of the row already holding the unique key this request collided
-    with. Present on 409 ``TRUSTED_ISSUER_EXISTS``: read or PATCH that row
-    rather than creating another."""
+    with. Present on 409 ``TRUSTED_ISSUER_EXISTS`` (read or PATCH that row
+    rather than creating another), on the 409 of an agent created under a
+    display name in use (the agent holding it; ``recovery_hint`` says whether
+    it can be used), and on a 422 that names an existing permit
+    (``permit_denied_recently``, ``permit_live_under_other_type``)."""
     refresh_url: str | None
     """Concrete GET URL to re-fetch: fresh state on a 422 ``INVALID_ACTION``, or
     what the first attempt wrote on a 409 ``IDEMPOTENT_WRITE_COMMITTED``."""
@@ -208,12 +211,13 @@ class APIError(AgledgerError):
     body: dict[str, Any]
     """The error body as the Server sent it, parsed, every field included.
     Everything this class names is a typed view onto it; read this for a
-    field the view does not name yet. Empty for a body that was not JSON."""
+    field the view does not name yet. The CBOR problem details of a SCITT route
+    are decoded into it, and it is empty for any other body that was not JSON."""
     raw_body: bytes | None
     """The response body's bytes, when it was not a JSON object. On a binary
-    endpoint (``application/cose``, ``application/concise-problem-details+cbor``)
-    every error sets it: decode SCITT problem details (RFC 9290) with
-    ``cbor2``. On a JSON route it is set when something in front of the
+    endpoint (the SCITT and attestation routes) every error sets it; the CBOR
+    problem details (RFC 9290) of a SCITT route are also decoded onto ``body``,
+    ``title``, ``detail`` and ``type``. On a JSON route it is set when something in front of the
     Server answered instead (a load balancer's 502 page). Also set on an
     ``/a2a`` JSON-RPC error, whose envelope is kept whole."""
 

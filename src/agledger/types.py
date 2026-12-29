@@ -372,6 +372,7 @@ FederationLegStatus = Literal["delivered", "failed", "pending"]
 """Delivery state of one federation leg."""
 
 FederationLegErrorReason = Literal[
+    "ack_signature_invalid",
     "co_sign_failed",
     "co_sign_rejected",
     "co_sign_signature_invalid",
@@ -383,8 +384,11 @@ FederationLegErrorReason = Literal[
     "peer_rejected",
     "transport_error",
 ]
-"""Why a leg's last delivery attempt failed (``last_error_reason``). Fields that
-carry it add ``| str`` so a reason a newer Server adds parses instead of raising."""
+"""Why a leg's last delivery attempt failed (``last_error_reason``).
+``ack_signature_invalid``: the peer answered 2xx with a ``serverSignature`` that
+is absent or does not verify under the key registered for it, so the answer was
+not acted on and the leg retries; peer again when the peer's federation key
+changed since the handshake. Fields that carry it add ``| str`` so a reason a newer Server adds parses instead of raising."""
 
 RecordCountGroupBy = Literal[
     "category",
@@ -443,10 +447,14 @@ class PermitRequesterInput(TypedDict):
     names."""
 
     subject: str
-    """The requesting party, as the identity provider or gateway that
-    authenticated it names it."""
+    """The requesting party, exactly as the token of the identity provider that
+    authenticated it carries ``sub``: the approver check compares it character
+    for character. A comma-separated list with an empty member, or one name
+    repeated (a header sent twice), is refused with 422
+    ``permit_requester_named_twice``."""
     issuer: NotRequired[str]
-    """URI of the identity provider ``subject`` is a name in. Without it, an
+    """URI of the identity provider ``subject`` is a name in, exactly as its
+    token carries ``iss``. Without it, an
     approver carrying this ``subject`` at any issuer is taken to be this party."""
     agentId: NotRequired[str]
     """The AGLedger agent this party is, when it is one. An agent in the
@@ -739,7 +747,7 @@ class _RecordRowFields(BaseModel):
     operating_mode: OperatingMode | str | None = Field(None, alias="operatingMode")
     """Operating mode: cleartext (default) or encrypted."""
     gate_mode: GateMode | str | None = Field(None, alias="gateMode")
-    """Gate mode: auto (auto-settles against the principal's pre-configured predicates) or principal (Server advisory pass, then the principal renders accept/reject). Either way the verdict is the principal's; AGLedger holds the signed decision and never renders it."""
+    """Gate mode: auto (auto-settles against the principal's pre-configured predicates) or principal (Server advisory pass, then the principal renders accept/reject). Either way the verdict is the principal's; AGLedger holds the signed decision and never renders it. None on a notarize-only Record and on a permit, which have no gate, and on a Record projected from a federation peer (``federation_origin`` set), whose gate ran on the peer."""
     risk_classification: RiskClassification | str | None = Field(
         None, alias="riskClassification"
     )
@@ -757,16 +765,20 @@ class _RecordRowFields(BaseModel):
     project_ref: str | None = Field(None, alias="projectRef")
     """Project grouping reference for related Records."""
     parent_record_id: str | None = Field(None, alias="parentRecordId")
-    """Parent Record ID in a delegation chain."""
+    """Parent Record ID in a delegation chain. On a Record projected from a
+    federation peer it is the parent's id as the peer projected it."""
     root_record_id: str | None = Field(None, alias="rootRecordId")
-    """Root Record ID at the top of the delegation chain."""
+    """Root Record ID at the top of the delegation chain, read from the
+    projection as ``parent_record_id`` is."""
     chain_depth: int | None = Field(None, alias="chainDepth")
     """Depth in the delegation chain (0 = root)."""
     child_record_ids: list[str] | None = Field(None, alias="childRecordIds")
     """IDs of child Records in the delegation chain, OLDEST first by creation
     time. Do not read ``[0]`` as the latest child: for the newest child of a
     type, use ``records.search(parent_record_id=..., type=...)``, which returns
-    newest first."""
+    newest first. Children projected from a federation peer appear here and in
+    that search (for an agent key, those the agent is a party to);
+    ``records.get_sub_records()`` walks the local parent link alone."""
     supersedes_record_id: str | None = Field(None, alias="supersedesRecordId")
     """The earlier Record this one replaces, asserted by the writer at create and
     immutable thereafter. Orthogonal to delegation: ``parent_record_id`` says
@@ -895,7 +907,11 @@ class _RecordRowFields(BaseModel):
     """Which role the Record is currently awaiting, or None when not blocked.
     ``approver`` is a permit waiting for its decision."""
     terminal_reason: str | None = Field(None, alias="terminalReason")
-    """Terminal-state reason string, or None while non-terminal."""
+    """Terminal-state reason string, or None while non-terminal. A FULFILLED
+    Record projected from a federation peer reads the ``reasonCode`` of the
+    SETTLE signal the peer sent, None until that signal arrives. One the peer
+    fulfilled by overturning a rejection in a dispute gets a RELEASE instead and
+    stays None: read ``settlement_signal.reason_code`` for it."""
     expired_at: str | None = Field(None, alias="expiredAt")
     """ISO 8601 timestamp when the Record expired, or None."""
     imported: bool | None = None
@@ -3553,7 +3569,9 @@ class GateStatus(BaseModel):
     than settling it. None while pending, while the record is DISPUTED, and on a
     federation projection."""
     gate_mode: Literal["auto", "principal"] | None = Field(None, alias="gateMode")
-    """Whether the Server renders the verdict or a principal does."""
+    """Whether the Server renders the verdict or a principal does. None on a
+    notarize-only Record, which has no gate, and on a Record projected from a
+    federation peer, whose gate ran on the peer."""
     reporter_type: Literal["system", "principal", "accessor"] | None = Field(
         None, alias="reporterType"
     )

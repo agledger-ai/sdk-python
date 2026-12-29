@@ -167,6 +167,8 @@ def test_trusted_issuer_create_and_update_take_jti_single_use_and_subject_allowl
     }
     client.admin.trusted_issuers.update("ti-1", jti_single_use=False)
     assert _body(update) == {"jtiSingleUse": False}
+    client.admin.trusted_issuers.update("ti-1", subject_allowlist_add=["svc-c"], subject_allowlist_remove=["svc-a"])
+    assert _body(update) == {"subjectAllowlistAdd": ["svc-c"], "subjectAllowlistRemove": ["svc-a"]}
 
 
 # --- recordRead on the reads that log an org-admin read ---

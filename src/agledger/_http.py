@@ -45,6 +45,10 @@ from agledger._errors import (
     StreamHeldBackError,
     UnprocessableError,
 )
+from agledger._problem_details import (
+    CONCISE_PROBLEM_DETAILS,
+    read_concise_problem_details,
+)
 from agledger._version import SDK_VERSION
 
 # No default base URL. A placeholder resolved nowhere, so a client built
@@ -199,8 +203,16 @@ def _jsonrpc_error_body(parsed: Any) -> dict[str, Any] | None:
     }
 
 
+def _media_type(response: httpx.Response) -> str:
+    """The response's media type, lowercase and without parameters."""
+    return response.headers.get("content-type", "").split(";")[0].strip().lower()
+
+
 def _parse_error_body(response: httpx.Response) -> dict[str, Any] | None:
-    """The error body when it is a JSON object, else None."""
+    """The error body when it is a JSON object or CBOR problem details (the
+    SCITT routes), else None."""
+    if _media_type(response) == CONCISE_PROBLEM_DETAILS:
+        return read_concise_problem_details(response.content)
     try:
         parsed = response.json()
     except Exception:
@@ -210,9 +222,8 @@ def _parse_error_body(response: httpx.Response) -> dict[str, Any] | None:
 
 def _fallback_error_body(response: httpx.Response) -> dict[str, Any]:
     # A text body (a proxy's error page) is the best message there is. A
-    # binary one, such as the CBOR problem details the SCITT routes answer
-    # with, is not text: the status names the error.
-    content_type = response.headers.get("content-type", "").split(";")[0].strip().lower()
+    # binary one is not text: the status names the error.
+    content_type = _media_type(response)
     if response.text and (not content_type or content_type.startswith("text/")):
         return {"detail": response.text}
     return {"detail": response.reason_phrase or f"HTTP {response.status_code}"}
@@ -344,10 +355,10 @@ def build_error(response: httpx.Response) -> APIError:
         kwargs["missing_scopes"] = _str_list_or_none(body.get("missingScopes")) or []
 
     error = cls(status, **kwargs) if cls is APIError else cls(**kwargs)
-    if rpc_error or (parsed is None and response.content):
-        # A JSON-RPC envelope carries more than the mapped fields, and a body
-        # that is not a JSON object (a load balancer's 502 page) has no parsed
-        # form at all: keep either whole.
+    if rpc_error or (parsed is None and response.content) or _media_type(response) == CONCISE_PROBLEM_DETAILS:
+        # A JSON-RPC envelope carries more than the mapped fields, a body that
+        # is not a JSON object (a load balancer's 502 page) has no parsed form
+        # at all, and CBOR problem details are binary: keep each whole.
         error.raw_body = response.content
     return error
 
@@ -834,8 +845,9 @@ class HttpClient:
         ``application/cose`` / ``application/cose-sequence`` flows.
 
         Errors: the response body is captured on the raised ``APIError.raw_body``
-        attribute (SCITT errors are ``application/concise-problem-details+cbor``
-        per RFC 9290, not JSON).
+        attribute, and a JSON or CBOR problem body
+        (``application/concise-problem-details+cbor``, RFC 9290, on SCITT
+        routes) also fills the error's fields.
         """
         return self._request_bytes("GET", path, accept=accept, params=params, auth_override=auth_override)
 

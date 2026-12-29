@@ -19,8 +19,13 @@ Permits, on a Server that serves them (`GET /lifecycle` lists `PENDING_APPROVAL`
 - The scopes `permits:approve` and `permits:redeem`, and the scope profiles `agent-approver` and `agent-checker`. `admin-standard` holds both scopes, as the Server's does.
 - `caller_agent_id` on an org-read log entry, `cooldown_seconds` on an API error, and the break reasons `actor_drift`, `leaf_actor_drift` and `leaf_context_drift`.
 
+- `admin.trusted_issuers.update()` takes `subject_allowlist_add` and `subject_allowlist_remove`, which change single subjects of the list the row holds, so concurrent edits all land.
+- `FederationLegErrorReason` names `ack_signature_invalid`: a peer answered with a signature that is absent or does not verify.
+
 ### Fixed
 
+- An error on a SCITT route carries the Server's `title`, `detail` and `type`, decoded from its CBOR problem details (RFC 9290) with no extra installed. The error read only the HTTP status text, with the bytes on `raw_body`, where they still are.
+- The README's org-read example runs on a Server that has no signed tree head yet. It raised `IndexError` there.
 - A permit can be read. `RecordRow` raised `ValidationError` on every one: `requested_by` was typed as a string, and `awaiting_actor` did not name `approver`. `awaiting_actor` now also takes a role a later Server adds.
 - `verify_org_read_log` and `verify_org_read_proof` read a leaf written for an agent reader, such as a permit's approver. That leaf signs the agent as its owner, and it was reported `TENANT_READ_CLAIM_MISMATCH` against the org.
 - A dump's read-log rows are held to everything their envelopes sign (`agledger-verify` on a dump, `verify_dump`). A leaf row whose `caller_key_id`, `filter_applied`, `read_context`, `export_batch_id` or `org_id` was edited after the leaf was signed verified as genuine, because only the position, the previous hash and the record id were compared; so did a tree head row whose `org_id` or `log_id` named another log. Each now fails `TENANT_READ_CLAIM_MISMATCH` or `TENANT_CHECKPOINT_CLAIM_MISMATCH`, naming the signed value and the row's.

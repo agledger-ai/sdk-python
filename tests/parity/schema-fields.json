@@ -881,6 +881,7 @@
     },
     "FederationLegErrorReason": {
       "values": [
+        "ack_signature_invalid",
         "co_sign_failed",
         "co_sign_rejected",
         "co_sign_signature_invalid",
