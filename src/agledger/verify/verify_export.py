@@ -4240,7 +4240,7 @@ def check_agent_signature(
     cose = as_mapping(entry.get("integrity")).get("coseSign1")
     if not isinstance(cose, str):
         return result
-    parts = _decode_cose_sign1(base64.b64decode(cose))
+    parts = _decode_cose_sign1(_b64decode(cose))
     if parts is None:
         return result
     predicate = _decode_predicate(parts[1])

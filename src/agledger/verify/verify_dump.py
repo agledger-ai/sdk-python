@@ -693,7 +693,7 @@ def _harvest_cert_keys(
         if result.signature != "ok":
             continue
         cose = row.get("cose_sign1")
-        predicate = decode_cose_predicate(base64.b64decode(cose)) if isinstance(cose, str) else None
+        predicate = decode_cose_predicate(_envelope_bytes(cose)) if isinstance(cose, str) else None
         if predicate is None or predicate.get("entry_type") != _CERT_ISSUED:
             continue
         jwk = as_mapping(predicate.get("payload")).get("publicKeyJwk")
