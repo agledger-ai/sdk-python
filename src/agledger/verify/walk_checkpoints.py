@@ -14,14 +14,13 @@ Mirrors verify-core's ``walk-checkpoints.ts``.
 
 from __future__ import annotations
 
-import base64
-import binascii
 import hashlib
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify.anchors import entry_run, js_json
 from agledger.verify.failures import FailureCode
 from agledger.verify.verify_export import js_text, safe_int
@@ -142,13 +141,6 @@ class ListedCheckpointsJudgement:
     capped: list[str] = field(default_factory=list[str])
 
 
-def _b64(value: str) -> bytes:
-    try:
-        return base64.b64decode(value + "=" * (-len(value) % 4), validate=False)
-    except (binascii.Error, ValueError):
-        return b""
-
-
 def held_by_pages(last_position: int) -> ChainHeldTo:
     """How far a chain is held when no listed checkpoint was given for it."""
     return ChainHeldTo(
@@ -258,7 +250,7 @@ def judge_listed_checkpoints(
                     best = HeldCheckpoint(row_id, p, source)
             continue
         # Above the last position held.
-        claim = _decode_signed_claim(_b64(cose))
+        claim = _decode_signed_claim(b64decode_lenient(cose))
         iat = claim.iat if claim is not None else None
         if not view.tip_established:
             out(
@@ -334,5 +326,5 @@ def listed_envelope_shas(listed: Sequence[tuple[Mapping[str, Any], str]]) -> lis
         cose: object = row.get("coseSign1")
         pos = safe_int(row.get("chainPosition"))
         if isinstance(cose, str) and pos is not None:
-            out.append((pos, hashlib.sha256(_b64(cose)).hexdigest()))
+            out.append((pos, hashlib.sha256(b64decode_lenient(cose)).hexdigest()))
     return out

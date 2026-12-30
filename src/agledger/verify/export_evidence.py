@@ -13,12 +13,12 @@ detail strings are the same.
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify.anchors import VAULT_CHECKPOINT_PREDICATE_TYPE, place_signed_iat
 from agledger.verify.failures import FailureCode
 from agledger.verify.verify_dump import (
@@ -48,13 +48,8 @@ from agledger.verify.verify_export import (
 )
 
 
-def _b64(value: object) -> bytes:
-    if not isinstance(value, str):
-        return b""
-    try:
-        return base64.b64decode(value)
-    except ValueError:
-        return b""
+def _bytes_or_empty(value: object) -> bytes:
+    return b64decode_lenient(value) if isinstance(value, str) else b""
 
 
 def _is_safe_positive_int(value: object) -> bool:
@@ -154,7 +149,7 @@ def verify_export_checkpoint(
             "CHECKPOINT_HASH_MISMATCH",
             f"{label}: chainTipHash {json.dumps(tip_raw)} is not the payloadHash of the entry there.",
         )
-    data = _b64(cp.get("coseSign1"))
+    data = _bytes_or_empty(cp.get("coseSign1"))
     if "coseSign1Sha256" in cp and cp["coseSign1Sha256"] != hashlib.sha256(data).hexdigest():
         return fail(at, "CHECKPOINT_CLAIM_MISMATCH", f"{label}: coseSign1Sha256 is not the sha256 of coseSign1.")
     key_id = cp.get("signingKeyId")
@@ -315,7 +310,7 @@ def verify_export_receipts(
             )
         if not isinstance(receipt_raw, str) or not isinstance(cose_sign1, str):
             return fail(position, f"Entry {at}: receipt is not base64 text.")
-        receipt = _b64(receipt_raw)
+        receipt = b64decode_lenient(receipt_raw)
         kid = decode_cose_kid(receipt)
         if kid is None:
             return fail(position, f"Entry {at}: receipt does not decode as a COSE_Sign1 with a kid.")
@@ -340,7 +335,7 @@ def verify_export_receipts(
                 f"Entry {at}: receipt names leaf {shown_leaf} of a {shown_size}-leaf tree, not leaf {expect_leaf} "
                 f"of this {len(entries)}-entry chain.",
             )
-        outcome = _verify_receipt(receipt, _b64(cose_sign1), key)
+        outcome = _verify_receipt(receipt, b64decode_lenient(cose_sign1), key)
         if outcome == "unsupported-algorithm":
             return fail(
                 position,

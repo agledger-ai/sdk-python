@@ -30,12 +30,13 @@ Internal: not part of the public API. Mirrors verify-core's
 
 from __future__ import annotations
 
-import base64
 import hashlib
 from collections.abc import Callable, Generator, Iterable, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
+
+from agledger.verify._base64 import b64decode_lenient
 
 
 @dataclass(frozen=True)
@@ -147,11 +148,7 @@ def anchored_among(anchors: Sequence[str] | None, public_keys: Iterable[str]) ->
     if not wanted:
         return []
     for spki in public_keys:
-        try:
-            raw = base64.b64decode(spki)
-        except Exception:
-            continue
-        if hashlib.sha256(raw).hexdigest() in wanted:
+        if hashlib.sha256(b64decode_lenient(spki)).hexdigest() in wanted:
             out[spki] = None
     return list(out)
 

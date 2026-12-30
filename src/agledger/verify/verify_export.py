@@ -67,6 +67,7 @@ from agledger._runtime_crypto import (
     runtime_can_compute,
     runtime_computes_nothing,
 )
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify._host_refusal import (
     anchored_among,
     assuming,
@@ -101,7 +102,6 @@ from agledger.verify.key_statements import (
     KeyTrustState,
     TrustKeyInput,
     Verdict,
-    _b64decode,  # pyright: ignore[reportPrivateUsage]
     _statements_from_map,  # pyright: ignore[reportPrivateUsage]
     assert_not_pinned_and_distrusted,
     compute_key_trust,
@@ -1898,7 +1898,7 @@ def _signed_record_id(meta: Mapping[str, Any], entries: Sequence[Mapping[str, An
         cose = as_mapping(raw.get("integrity")).get("coseSign1")
         if not isinstance(cose, str):
             continue
-        parts = _decode_cose_sign1(_b64decode(cose))
+        parts = _decode_cose_sign1(b64decode_lenient(cose))
         predicate = _decode_predicate(parts[1]) if parts is not None else None
         signed = predicate.get("record_id") if predicate is not None else None
         if isinstance(signed, str):
@@ -1967,10 +1967,7 @@ def _finite(value: object) -> bool:
 
 
 def _b64_or_empty(value: str) -> bytes:
-    try:
-        return base64.b64decode(value + "=" * (-len(value) % 4), validate=False)
-    except (binascii.Error, ValueError):
-        return b""
+    return b64decode_lenient(value)
 
 
 def iso_of_iat(iat: int | float) -> str:
@@ -2183,7 +2180,7 @@ def _resolve_on_host(
         return cached
     resolved: KeyAlgorithm | Literal["unparseable", "unrecognized"]
     try:
-        loaded = _load_der_public_key(base64.b64decode(spki_base64))
+        loaded = _load_der_public_key(b64decode_lenient(spki_base64))
     except Exception:
         loaded = None
     if loaded is None:
@@ -2227,10 +2224,7 @@ def _runtime_refused_key(spki_base64: str) -> KeyAlgorithm | None:
     key material still reads as tamper on every host, and both verifiers agree
     on garbage bytes. On a host that CAN compute Ed25519 this is always False.
     """
-    try:
-        raw = base64.b64decode(spki_base64)
-    except Exception:
-        raw = b""
+    raw = b64decode_lenient(spki_base64)
     declared = _ALGORITHMS_BY_NAME.get(declared_key_algorithm(raw) or "")
     if declared is None or _runtime_can_compute(declared):
         return None
@@ -2815,8 +2809,10 @@ def _trust_keys_of(meta: Mapping[str, Any], supplied: Mapping[str, _SuppliedKey]
     windows = as_mapping(meta.get("signingKeyWindows"))
     for key_id, public_key in embedded.items():
         window = windows.get(key_id)
-        if isinstance(window, Mapping):
-            w = cast("Mapping[str, Any]", window)
+        # An array stands where an object does and states no member, so its key
+        # reads as listed retired with no instant.
+        if isinstance(window, (Mapping, list)):
+            w = as_mapping(cast("object", window))
             active = "retiredAt" in w and w["retiredAt"] is None
             since = w.get("distrustedFrom")
             out.append(
@@ -3039,7 +3035,7 @@ class KeyCache:
         if entry is None:
             return None
         try:
-            loaded = _load_der_public_key(base64.b64decode(entry.spki_base64))
+            loaded = _load_der_public_key(b64decode_lenient(entry.spki_base64))
         except Exception:
             return None
         if not isinstance(
@@ -3126,7 +3122,7 @@ def verify_entry(
             detail="Entry is missing coseSign1 or payloadHash, or carries one that is not a string.",
         )
 
-    envelope = _b64decode(cose_sign1_b64)
+    envelope = b64decode_lenient(cose_sign1_b64)
     recomputed = hashlib.sha256(envelope).hexdigest()
     if recomputed != payload_hash:
         return EntryVerificationResult(
@@ -3955,10 +3951,7 @@ def agent_key_algorithm(spki_base64: str) -> KeyAlgorithm | None:
     """The algorithm an agent cert key signs with, or ``None`` when the key is
     not an agent key. Read from the key's structure first, so an ML-DSA or
     Ed25519 key reads as itself on a host that cannot load it."""
-    try:
-        raw = base64.b64decode(spki_base64)
-    except (binascii.Error, ValueError):
-        raw = b""
+    raw = b64decode_lenient(spki_base64)
     declared = _ALGORITHMS_BY_NAME.get(declared_key_algorithm(raw) or "")
     alg = declared if declared is not None else _resolve_key_algorithm(spki_base64)
     return alg if isinstance(alg, KeyAlgorithm) and alg.name in _AGENT_SIGNATURE_ALG else None
@@ -3972,7 +3965,7 @@ def verify_spki_signature(spki_base64: str, message: bytes, signature: bytes) ->
     if not isinstance(alg, KeyAlgorithm) or not alg.verifiable:
         return False
     try:
-        key: Any = _load_der_public_key(base64.b64decode(spki_base64))
+        key: Any = _load_der_public_key(b64decode_lenient(spki_base64))
         return _verify_signature_bytes(key, alg, message, signature) == "ok"
     except Exception:
         return False
@@ -4240,7 +4233,7 @@ def check_agent_signature(
     cose = as_mapping(entry.get("integrity")).get("coseSign1")
     if not isinstance(cose, str):
         return result
-    parts = _decode_cose_sign1(_b64decode(cose))
+    parts = _decode_cose_sign1(b64decode_lenient(cose))
     if parts is None:
         return result
     predicate = _decode_predicate(parts[1])
@@ -4758,7 +4751,7 @@ def _verify_cose_signature(
         public_key = loader.public_key(key_id)
     else:
         try:
-            loaded = _load_der_public_key(base64.b64decode(key.spki_base64))
+            loaded = _load_der_public_key(b64decode_lenient(key.spki_base64))
         except Exception:
             loaded = None
         public_key = (

@@ -18,8 +18,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify.anchors import (
-    _b64_bytes,  # pyright: ignore[reportPrivateUsage]
     _plain,  # pyright: ignore[reportPrivateUsage]
     js_json,
     js_number,
@@ -210,7 +210,7 @@ def verify_attestations(
     named: set[str] = set()
 
     for e in entries:
-        claim = _decode_signed_claim(_b64_bytes(e.cose_sign1)) if isinstance(e.cose_sign1, str) else None
+        claim = _decode_signed_claim(b64decode_lenient(e.cose_sign1)) if isinstance(e.cose_sign1, str) else None
         entry_type = claim.predicate.get("entry_type") if claim is not None else None
         if claim is None or not isinstance(entry_type, str) or entry_type not in CONTENT_BOUND_ENTRY_TYPES:
             continue

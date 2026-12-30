@@ -30,8 +30,6 @@ checkpoint signs is whole through it. Mirrors verify-core's
 
 from __future__ import annotations
 
-import base64
-import binascii
 import hashlib
 import json
 import re
@@ -41,6 +39,7 @@ from typing import Any, Literal, cast
 
 from pydantic import BaseModel
 
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify.acknowledgements import read_acknowledgement_sources
 from agledger.verify.anchors import (
     AcknowledgementReport,
@@ -1040,11 +1039,7 @@ def _judge_unheld_chains(
         cose = item[0].get("coseSign1")
         if not isinstance(cose, str):
             return None
-        try:
-            data = base64.b64decode(cose + "=" * (-len(cose) % 4), validate=False)
-        except (binascii.Error, ValueError):
-            return None
-        claim = _decode_signed_claim(data)
+        claim = _decode_signed_claim(b64decode_lenient(cose))
         return claim.iat if claim is not None else None
 
     def refused(code: str) -> bool:

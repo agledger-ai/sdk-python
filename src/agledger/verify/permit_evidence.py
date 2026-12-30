@@ -191,12 +191,15 @@ class PermitEvidence:
     overall: Literal["consistent", "inconsistent", "unproven"]
     #: The names of the checks that failed, in report order.
     failed_checks: list[PermitEvidenceCheckName]
-    #: The permit's display status, when the export establishes it: an entry
-    #: ended the permit (denied, revoked, expired), or the tail is pinned and
-    #: the last entry's status therefore stands. None otherwise.
+    #: The permit's display status, when the export establishes it:
+    #: ``chain_intact`` passed, and either an entry ended the permit (denied,
+    #: revoked, expired, or redeemed for the last time; the status is that
+    #: entry's) or the tail is pinned and the last entry's status therefore
+    #: stands. None otherwise.
     status: str | None
     #: The display status the last entry in this export sets, or None when no
-    #: entry names one. With an unpinned tail a later entry is not ruled out.
+    #: entry names one or ``chain_intact`` did not pass. With an unpinned tail
+    #: a later entry is not ruled out.
     last_entry_status: str | None
     tail: PermitEvidenceTail
     action_digest: str | None
@@ -384,6 +387,8 @@ def _decider_is_separate(read: _PermitChain) -> _Finding:
     if approver_id is None and not identities:
         return False, "The approval entry names no actor to compare with the party that asked."
     creator_id = _lower(_text(creation.get("principalAgentId")))
+    if creator_id is None and _credential_identity(read.created) is None:
+        return False, "The creation entry names no creator to compare the approver with."
     if (creator_id is not None and creator_id == approver_id) or _credential_identity(read.created) in identities:
         return False, (
             "The approval was made by the agent that created the permit, or by the identity its creation entry records."
@@ -465,30 +470,53 @@ def _redemption_numbers_complete(read: _PermitChain) -> _Finding:
     return True, f"Numbered 1 to {used} with no gap or repeat, of {allowed} allowed."
 
 
-def _end_of(read: _PermitChain) -> int | None:
-    """The position of the entry that ended the permit, or None."""
-    return min((_position_of(e) for e in (read.denied, read.revoked, read.expired) if e is not None), default=None)
+def _exhausted_by(read: _PermitChain) -> _Entry | None:
+    """The redemption that used the last use the approval allowed, after which
+    the Server takes no call on the permit."""
+    allowed = safe_int(_payload_of(read.approved).get("redemptionsAllowed")) if read.approved is not None else None
+    if allowed is None:
+        return None
+    return next((e for e in read.redeemed if safe_int(_payload_of(e).get("redemptionNumber")) == allowed), None)
 
 
-def _tail_of(entries: Sequence[_Entry], expected_entry_count: int | None) -> PermitEvidenceTail:
-    """A caller-supplied count that the export meets pins the tail. Nothing in
-    the export does: its counts are unsigned, and its checkpoint is a floor."""
+def _end_of(read: _PermitChain) -> _Entry | None:
+    """The entry after which the permit takes nothing more: a denial,
+    revocation or expiry, or the redemption that used its last use."""
+    ends = [e for e in (read.denied, read.revoked, read.expired, _exhausted_by(read)) if e is not None]
+    return min(ends, key=_position_of, default=None)
+
+
+def _tail_of(entries: Sequence[_Entry], expected_entry_count: int | None, intact: bool) -> PermitEvidenceTail:
+    """A caller-supplied count that an intact chain meets pins the tail.
+    Nothing in the export does: its counts are unsigned, and its checkpoint is
+    a floor."""
     last = _position_of(entries[-1]) if entries else None
-    if expected_entry_count is not None and expected_entry_count == len(entries):
+    if intact and expected_entry_count is not None and expected_entry_count == len(entries):
         return PermitEvidenceTail(pinned=True, by="expected_entry_count", last_position=last)
     return PermitEvidenceTail(pinned=False, by=None, last_position=last)
 
 
-def _no_redemption_after_end(read: _PermitChain, tail: PermitEvidenceTail) -> _Finding:
-    end = _end_of(read)
-    if end is None:
+def _no_redemption_after_end(
+    read: _PermitChain, tail: PermitEvidenceTail, entries: int, expected: int | None
+) -> _Finding:
+    ended = _end_of(read)
+    if ended is None:
         if tail.pinned:
-            return True, "The permit was not denied, revoked or expired."
-        return True, (
-            "This export holds no denial, revocation or expiry entry. Nothing pins its last entry, so a later entry "
-            "is not ruled out: a checkpoint shows the chain was at least that long, not that it ends there. Verify "
-            "with expected_entry_count set to the number of entries the Server reports for this record."
+            return True, "The permit was not denied, revoked, expired or used up."
+        unheld = (
+            "This export holds no entry that ends the permit (a denial, a revocation, an expiry or its last "
+            "redemption), and nothing holds its last entry to the chain's, so a later entry is not ruled out: a "
+            "checkpoint shows the chain was at least that long, not that it ends there."
         )
+        if expected is None:
+            return True, (
+                f"{unheld} Verify with expected_entry_count set to the number of entries the Server reports for "
+                "this record."
+            )
+        if expected == entries:
+            return True, f"{unheld} The count given is met, and holds nothing while the chain under it is not established."
+        return True, f"{unheld} The export holds {_count(entries, 'entry', 'entries')} where expected_entry_count is {expected}."
+    end = _position_of(ended)
     after = [_position_of(e) for e in read.redeemed if _position_of(e) > end]
     if after:
         return False, f"Chain {_at(after)} redeem the permit after entry {end} ended it."
@@ -496,7 +524,7 @@ def _no_redemption_after_end(read: _PermitChain, tail: PermitEvidenceTail) -> _F
     approved_after = [_position_of(e) for e in read.approvals if _position_of(e) > end]
     if approved_after:
         return False, f"Chain {_at(approved_after)} approve the permit after entry {end} ended it."
-    return True, f"Nothing was redeemed after chain entry {end} ended the permit."
+    return True, f"Nothing was redeemed or approved after chain entry {end} ended the permit."
 
 
 def _entries_of(export_data: Mapping[str, Any]) -> list[_Entry]:
@@ -582,14 +610,15 @@ def read_permit_evidence(
     approval = _payload_of(read.approved)
     decided = read.approved if read.approved is not None else read.denied
 
-    tail = _tail_of(entries, expected_entry_count)
+    intact = _chain_intact(chain, len(entries))
+    tail = _tail_of(entries, expected_entry_count, intact[0])
     findings: dict[PermitEvidenceCheckName, _Finding] = {
-        "chain_intact": _chain_intact(chain, len(entries)),
+        "chain_intact": intact,
         "decider_is_separate": _decider_is_separate(read),
         "action_digest_consistent": _action_digest_consistent(entries, read),
         "redemptions_within_approval": _redemptions_within_approval(read),
         "redemption_numbers_complete": _redemption_numbers_complete(read),
-        "no_redemption_after_end": _no_redemption_after_end(read, tail),
+        "no_redemption_after_end": _no_redemption_after_end(read, tail, len(entries), expected_entry_count),
     }
 
     def check_of(name: PermitEvidenceCheckName) -> PermitEvidenceCheck:
@@ -607,12 +636,12 @@ def read_permit_evidence(
         named = _text(payload.get("newStatus"))
         return named if named is not None else _text(payload.get("status"))
 
+    # An entry's status is read off its payload, which is the signed one only when the chain verifies.
     last_status: str | None = None
-    for entry in entries:
+    for entry in entries if intact[0] else ():
         named = status_of(entry)
         last_status = named if named is not None else last_status
-    end = _end_of(read)
-    ended = next((e for e in entries if _position_of(e) == end), None) if end is not None else None
+    ended = _end_of(read) if intact[0] else None
     ended_status = (status_of(ended) or last_status) if ended is not None else None
 
     note = approval.get("note")

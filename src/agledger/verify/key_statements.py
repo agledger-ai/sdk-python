@@ -55,7 +55,6 @@ every edge out of its key whatever the order.
 from __future__ import annotations
 
 import base64
-import binascii
 import hashlib
 import io
 import re
@@ -66,6 +65,7 @@ from functools import cmp_to_key
 from typing import Any, Literal, Protocol, cast
 
 from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify._host_refusal import (
     host_refused,
     is_data_only_rerun,
@@ -782,21 +782,9 @@ def _instant_us(instant: object) -> tuple[float, bool]:
     return (float(ms * 1000 + int(frac[3:6].ljust(3, "0"))), len(frac) >= 6)
 
 
-def _b64decode(value: str) -> bytes:
-    """Decode base64 the way Node's ``Buffer.from(value, 'base64')`` does:
-    tolerant of missing padding and of the URL-safe alphabet."""
-    cleaned = re.sub(r"[^A-Za-z0-9+/\-_]", "", value.split("=", 1)[0]).replace("-", "+").replace("_", "/")
-    if len(cleaned) % 4 == 1:
-        cleaned = cleaned[:-1]
-    try:
-        return base64.b64decode(cleaned + "=" * (-len(cleaned) % 4))
-    except (binascii.Error, ValueError):
-        return b""
-
-
 def spki_sha256(spki_base64: str) -> str:
     """The full SHA-256 of a base64 SPKI DER, lowercase hex."""
-    return hashlib.sha256(_b64decode(spki_base64)).hexdigest()
+    return hashlib.sha256(b64decode_lenient(spki_base64)).hexdigest()
 
 
 # --- Parsing the out-of-band inputs ---
@@ -1001,7 +989,7 @@ def _to_bytes(v: object) -> bytes | None:
     if isinstance(v, (bytes, bytearray)):
         return bytes(v)
     if isinstance(v, str) and _BASE64.fullmatch(v) is not None:
-        return _b64decode(v)
+        return b64decode_lenient(v)
     return None
 
 
@@ -1218,7 +1206,7 @@ def _load_key(spki_base64: str) -> Any:
     try:
         # Looked up at call time, so a host that refuses to load a key is the
         # host this runs on (and a test can stand one in).
-        return _serialization.load_der_public_key(_b64decode(spki_base64))
+        return _serialization.load_der_public_key(b64decode_lenient(spki_base64))
     except Exception:
         return None
 
@@ -1306,7 +1294,7 @@ def _check_signature(sign1: _Sign1, key: _Material, expect_kid: str) -> Literal[
         return "bad"
     # Checks that need no computation run before the host's capability is
     # asked, so a malformed half reads ``bad`` on every host.
-    named = (_statement_algorithm_of(spki) or declared_key_algorithm(_b64decode(spki))) if alg == "unsupported" else alg
+    named = (_statement_algorithm_of(spki) or declared_key_algorithm(b64decode_lenient(spki))) if alg == "unsupported" else alg
     if named is not None:
         if sign1.cty != KEY_STATEMENT_CTY or sign1.kid != expect_kid or sign1.alg != _STATEMENT_COSE_ALG.get(named):
             return "bad"

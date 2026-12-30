@@ -16,14 +16,13 @@ and judge the chains. Mirrors verify-core's ``export-pages.ts``.
 
 from __future__ import annotations
 
-import base64
-import binascii
 import json
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Literal, cast
 
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify.anchors import js_json
 from agledger.verify.batch import BATCH_PENDING_GRACE_SECONDS
 from agledger.verify.failures import FailureCode
@@ -859,9 +858,8 @@ def decode_cursor(cursor: object) -> dict[str, Any] | None:
     if not isinstance(cursor, str) or cursor == "":
         return None
     try:
-        text = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode("utf-8", errors="replace")
-        value: object = json.loads(text)
-    except (binascii.Error, ValueError):
+        value: object = json.loads(b64decode_lenient(cursor).decode("utf-8", errors="replace"))
+    except ValueError:
         return None
     return cast("dict[str, Any]", value) if isinstance(value, dict) else None
 
@@ -1016,11 +1014,7 @@ def row_iat(row: Mapping[str, Any]) -> int | float | None:
     cose = row.get("coseSign1")
     if not isinstance(cose, str):
         return None
-    try:
-        data = base64.b64decode(cose + "=" * (-len(cose) % 4), validate=False)
-    except (binascii.Error, ValueError):
-        return None
-    claim = _decode_signed_claim(data)
+    claim = _decode_signed_claim(b64decode_lenient(cose))
     iat = claim.iat if claim is not None else None
     if not isinstance(iat, (int, float)) or isinstance(iat, bool) or iat != iat or abs(iat) >= 8.64e12:
         return None

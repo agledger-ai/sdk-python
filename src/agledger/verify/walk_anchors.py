@@ -15,12 +15,11 @@ when the walk holds it whole. Mirrors verify-core's ``walk-anchors.ts``.
 
 from __future__ import annotations
 
-import base64
-import binascii
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Literal, cast
 
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify.anchors import (
     AnchorDocumentInput,
     AnchorVerdict,
@@ -229,13 +228,6 @@ def read_checkpoint_pages(fn: str, value: object) -> dict[str, list[tuple[Mappin
     return out
 
 
-def _b64(value: str) -> bytes:
-    try:
-        return base64.b64decode(value + "=" * (-len(value) % 4), validate=False)
-    except (binascii.Error, ValueError):
-        return b""
-
-
 def platform_ops_acknowledgements(
     rows: Sequence[Mapping[str, Any]], result: VerifyExportResult
 ) -> list[RewindAcknowledgement]:
@@ -267,7 +259,7 @@ def platform_ops_acknowledgements(
         if state is None:
             continue
         row_id: object = row.get("id")
-        ack = rewind_acknowledgement_of(_b64(cose), row_id if isinstance(row_id, str) else None, state, True)
+        ack = rewind_acknowledgement_of(b64decode_lenient(cose), row_id if isinstance(row_id, str) else None, state, True)
         if ack is not None:
             out.append(ack)
     return out

@@ -119,6 +119,19 @@ def digest_of(value: object) -> str:
     return hashlib.sha256(canonicalize_json(value).encode("utf-8")).hexdigest()
 
 
+def _members_once(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """A parsed JSON object, or ``ValueError`` when a member name repeats."""
+    members = dict(pairs)
+    if len(members) != len(pairs):
+        seen: set[str] = set()
+        repeated = next(name for name, _ in pairs if name in seen or seen.add(name))
+        raise ValueError(
+            f"action_digest: two keys are sent as the member {repeated!r}, so the body names it twice. "
+            "Give each member one key."
+        )
+    return members
+
+
 def _refuse_inexact(value: object, path: str) -> None:
     """Raise ``ValueError`` naming the first int in parsed JSON that a double
     does not hold exactly."""
@@ -161,11 +174,14 @@ def action_digest(criteria: Mapping[str, Any]) -> str:
     ``2**53 + 1``: JSON numbers are read as doubles, so it would share its
     digest with a neighbor. An int is held when a double is that int to the
     digits it is written in: ``2**53``, ``2**64`` and
-    ``12345678901234567000`` are."""
+    ``12345678901234567000`` are. Raises ``ValueError`` too when two keys are
+    sent under one member name, such as ``1`` and ``"1"``: a JSON object with a
+    repeated name has no one reading."""
     if not isinstance(criteria, Mapping):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise TypeError("action_digest: criteria must be a JSON object.")
     # Through the JSON the client sends, so a key or value json.dumps writes
     # in another form (an int key, a str enum) digests as the Server reads it.
-    sent: object = json.loads(json.dumps(dict(criteria), allow_nan=False))
+    body = criteria if isinstance(criteria, dict) else dict(criteria)
+    sent: object = json.loads(json.dumps(body, allow_nan=False), object_pairs_hook=_members_once)
     _refuse_inexact(sent, "criteria")
     return digest_of(sent)

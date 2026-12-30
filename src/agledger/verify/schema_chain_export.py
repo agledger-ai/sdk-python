@@ -20,8 +20,6 @@ verify-core's ``schema-chain-export.ts``.
 
 from __future__ import annotations
 
-import base64
-import binascii
 import hashlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -29,6 +27,7 @@ from typing import Any, Literal, cast
 
 from pydantic import BaseModel
 
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify.anchors import (
     AnchorDocumentInput,
     AnchorVerdict,
@@ -716,18 +715,11 @@ def verify_schema_chain_export(
     )
 
 
-def _b64(value: str) -> bytes:
-    try:
-        return base64.b64decode(value + "=" * (-len(value) % 4), validate=False)
-    except (binascii.Error, ValueError):
-        return b""
-
-
 def _signed_statement(cose_sign1: object) -> Mapping[str, Any] | None:
     """An entry's signed in-toto Statement, or None when the envelope does not decode."""
     if not isinstance(cose_sign1, str):
         return None
-    parts = decode_cose_parts(_b64(cose_sign1))
+    parts = decode_cose_parts(b64decode_lenient(cose_sign1))
     if parts is None:
         return None
     try:

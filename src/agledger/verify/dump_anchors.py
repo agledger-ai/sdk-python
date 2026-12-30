@@ -19,13 +19,13 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify.anchors import (
     AnchorChainView,
     AnchorCounts,
     AnchorDocumentInput,
     AnchorVerdict,
     RewindAcknowledgement,
-    _b64_bytes,  # pyright: ignore[reportPrivateUsage]
     _is_safe_integer,  # pyright: ignore[reportPrivateUsage]
     _plain,  # pyright: ignore[reportPrivateUsage]
     _position_key,  # pyright: ignore[reportPrivateUsage]
@@ -180,7 +180,7 @@ class DumpAnchors:
                 continue
             self._by_chain.setdefault(chain_key, []).append(d)
             doc = cast("Mapping[str, Any]", d.document)
-            claim = _decode_signed_claim(_b64_bytes(cast("str", doc["coseSign1"])))
+            claim = _decode_signed_claim(b64decode_lenient(cast("str", doc["coseSign1"])))
             if claim is not None:
                 self._positions.setdefault(chain_key, set()).add(_key(claim.position))
 
@@ -217,7 +217,7 @@ class DumpAnchors:
                     continue
                 entry_id = row.get("id")
                 ack = rewind_acknowledgement_of(
-                    _b64_bytes(_js_string(row.get("cose_sign1"))),
+                    b64decode_lenient(_js_string(row.get("cose_sign1"))),
                     entry_id if isinstance(entry_id, str) else None if entry_id is None else str(entry_id),
                     state,
                     True,
@@ -238,7 +238,7 @@ class DumpAnchors:
             ],
             last_entry_position=max(cast("list[int]", positions)) if positions else None,
             checkpoints=[
-                (c.get("chain_position"), hashlib.sha256(_b64_bytes(cast("str", c.get("cose_sign1")))).hexdigest())
+                (c.get("chain_position"), hashlib.sha256(b64decode_lenient(cast("str", c.get("cose_sign1")))).hexdigest())
                 for c in checkpoints
                 if isinstance(c.get("cose_sign1"), str) and _is_safe_integer(c.get("chain_position"))
             ],

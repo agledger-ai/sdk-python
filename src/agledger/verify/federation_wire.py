@@ -41,6 +41,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 
 from agledger._canonical_json import canonicalize_json as canonicalize_json
 from agledger._runtime_crypto import declared_key_algorithm, runtime_can_compute
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify._host_refusal import host_refused, judging_key_statements
 from agledger.verify.key_statements import rfc3339_ms
 
@@ -80,10 +81,7 @@ def _federation_key_algorithm(spki_base64: str) -> KeyAlgorithm | None:
         _resolve_key_algorithm,  # pyright: ignore[reportPrivateUsage]
     )
 
-    try:
-        raw = base64.b64decode(spki_base64)
-    except (binascii.Error, ValueError):
-        raw = b""
+    raw = b64decode_lenient(spki_base64)
     declared = _ALGORITHMS_BY_NAME.get(declared_key_algorithm(raw) or "")
     alg = declared if declared is not None else _resolve_key_algorithm(spki_base64)
     return alg if isinstance(alg, KeyAlgorithm) and alg.name in _FEDERATION_ALGORITHMS else None
@@ -200,10 +198,7 @@ def normalize_federation_key(public_key_base64: object) -> str | None:
     nothing under it)."""
     if not isinstance(public_key_base64, str) or not public_key_base64:
         return None
-    try:
-        raw = base64.b64decode(public_key_base64, validate=False)
-    except (binascii.Error, ValueError):
-        return None
+    raw = b64decode_lenient(public_key_base64)
     if len(raw) == 32:
         return base64.b64encode(_ED25519_SPKI_PREFIX + raw).decode()
     spki = base64.b64encode(raw).decode()
@@ -237,7 +232,7 @@ class _Statement:
 
 
 def _spki_sha256(spki_base64: str) -> str:
-    return hashlib.sha256(base64.b64decode(spki_base64)).hexdigest()
+    return hashlib.sha256(b64decode_lenient(spki_base64)).hexdigest()
 
 
 def _key_ref(value: object, extra: str) -> Mapping[str, Any] | None:

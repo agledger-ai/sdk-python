@@ -1398,7 +1398,9 @@ least that long, not that it ends there. A chain
 cut from its end still verifies entry by entry, so otherwise the report gives the
 status at the last entry it holds and says a later entry, such as a revocation,
 is not ruled out: `permit.status` is `null` and `permit.lastEntryStatus` carries
-that last status.
+that last status. An entry that ends a permit is a denial, a revocation, an
+expiry or its last redemption. A status is read from a chain that verifies: on
+one that does not, both fields are `null`.
 
 The pages of a walk are put in walk order whatever the files are named or the
 order they are given in (by the cursor each was requested with, or by what
@@ -1837,7 +1839,8 @@ digest differs from the approved one is refused, so an approval covers exactly
 the action the approver read. JSON numbers are read as doubles, so an `int` that no
 double is to the digits it is written in, such as `2**53 + 1`, raises `ValueError`
 naming the member, as the Server refuses it on create: send digits that must all
-be kept as a string. `records.search(action_digest=..., status="APPROVED")`
+be kept as a string. Two keys sent under one member name, such as `1` and
+`"1"`, raise `ValueError` too. `records.search(action_digest=..., status="APPROVED")`
 finds an approval that already covers an action.
 
 A permit Type declares `approval`: how long a request waits for a decision
@@ -1891,12 +1894,14 @@ otherwise. `overall` is `consistent`, `inconsistent` (`failed_checks` names what
 failed) or `unproven`: a pin that is not met reads `unanchored` and `unproven`,
 with `chain_intact` at `outcome` `not_established`.
 
-`evidence.tail` says whether something holds the export's last entry:
-`expected_entry_count`, or an embedded checkpoint that verified and signs that
-entry. `status` is set when the tail is `pinned` or an entry ended the permit
-(denied, revoked, expired). A chain cut from its end still verifies entry by
-entry, so otherwise `status` is `None` and `last_entry_status` is the last one
-the export holds. `agledger-verify permit-export.json` prints the same evidence.
+`evidence.tail` says whether something holds the export's last entry: an
+`expected_entry_count` the export meets, on a chain that verifies. A signed
+checkpoint shows the chain was at least that long, not that it ends there.
+`status` is set when the tail is `pinned` or an entry ended the permit (denied,
+revoked, expired, or redeemed for the last time). A chain cut from its end
+still verifies entry by entry, so otherwise `status` is `None` and
+`last_entry_status` is the last one the export holds. Both are `None` on a
+chain that does not verify. `agledger-verify permit-export.json` prints the same evidence.
 
 An API gateway can ask the Server whether a request needs an approval before
 forwarding it. Which requests it holds is the org's gate policy:

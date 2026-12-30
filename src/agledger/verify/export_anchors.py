@@ -12,6 +12,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify.anchors import (
     AcknowledgementReport,
     AnchorChainView,
@@ -20,7 +21,6 @@ from agledger.verify.anchors import (
     AnchorFinding,
     HeldInPart,
     RewindAcknowledgement,
-    _b64_bytes,  # pyright: ignore[reportPrivateUsage]
     _is_number,  # pyright: ignore[reportPrivateUsage]
     _is_safe_integer,  # pyright: ignore[reportPrivateUsage]
     _strict_eq,  # pyright: ignore[reportPrivateUsage]
@@ -230,7 +230,7 @@ def verify_export_anchors(
     cp = cast("Mapping[str, Any]", cp_raw) if isinstance(cp_raw, Mapping) else None
     cp_at = cast("int", cp["chainPosition"]) if cp is not None and _is_safe_integer(cp.get("chainPosition")) else None
     cp_sha = (
-        hashlib.sha256(_b64_bytes(cp["coseSign1"])).hexdigest()
+        hashlib.sha256(b64decode_lenient(cp["coseSign1"])).hexdigest()
         if cp is not None and isinstance(cp.get("coseSign1"), str)
         else None
     )

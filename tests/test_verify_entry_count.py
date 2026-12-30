@@ -87,7 +87,8 @@ def test_an_export_that_states_neither_count_is_held_to_nothing() -> None:
 def test_the_report_says_what_the_count_was_held_to() -> None:
     signed = CheckpointEvidenceReport(position=7, state="verified")
     assert _entry_count_summary(EntryCount(7, 9), 9, None, signed) == (
-        "held to the signed checkpoint at position 7; 2 newer than it"
+        "at least 7, held by the signed checkpoint at position 7; 2 here newer than it. A checkpoint is a floor: "
+        "entries written after the last one here are not ruled out"
     )
     assert _entry_count_summary(EntryCount(7, 7), 4, None, signed) == "4 where the signed checkpoint at position 7 anchors 7"
     # The export's own expectedEntries is unsigned: with no signed checkpoint it holds nothing.
@@ -96,7 +97,7 @@ def test_the_report_says_what_the_count_was_held_to() -> None:
         "from the end with it edited would pass. Hold it to a count you took out of band with --expected-entry-count"
     )
     assert _entry_count_summary(EntryCount(7, 7), 4) == (
-        "4 where the export states expectedEntries 7, unsigned: no signed checkpoint here holds it"
+        "4 where the export states expectedEntries 7, unsigned: no signed checkpoint here holds the count"
     )
     assert _entry_count_summary(EntryCount(None, 9), 9) == (
         "9, as the export states, unsigned; it names no checkpoint for this record yet, so a chain cut from the end "

@@ -73,6 +73,19 @@ def _cut() -> Any:
     return export
 
 
+def _read(export: Any, expected_entry_count: int | None = None) -> PermitEvidence:
+    """The evidence on `export` over a chain that verifies: what the holder of
+    the vault key can write is a chain of any entries, signed and linked."""
+    evidence = read_permit_evidence(export, verify_export(_load()), expected_entry_count)
+    assert evidence is not None
+    return evidence
+
+
+def _revocation(export: Any, position: int) -> dict[str, Any]:
+    payload = {"actionDigest": DIGEST, "reason": "withdrawn", "newState": "PERMIT_REVOKED", "newStatus": "REVOKED"}
+    return {**export["entries"][1], "chainPosition": position, "entryType": "PERMIT_REVOKED", "payload": payload}
+
+
 def _saved(tmp_path: Path, value: Any) -> str:
     file = tmp_path / "export.json"
     file.write_text(json.dumps(value))
@@ -143,6 +156,12 @@ def test_the_canonical_form_writes_what_a_reader_of_the_json_holds() -> None:
     assert action_digest(keyed) == action_digest({"1": "x"})
 
 
+def test_the_action_digest_refuses_two_keys_sent_under_one_member_name() -> None:
+    for twice in ({1: "mallory", "1": "alice"}, {True: 1, "true": 2}, {None: 1, "null": 2}):
+        with pytest.raises(ValueError, match="names it twice"):
+            action_digest({"parameters": twice})
+
+
 def test_who_asked_who_decided_and_each_use_read_off_a_real_export() -> None:
     e = _evidence(_load())
     assert e.overall == "consistent"
@@ -207,7 +226,7 @@ def test_a_cut_export_gives_no_standing_status() -> None:
     assert e.tail == PermitEvidenceTail(pinned=False, by=None, last_position=2)
     assert (e.status, e.last_entry_status) == (None, "APPROVED")
     detail = _check(e, "no_redemption_after_end").detail
-    assert "holds no denial, revocation or expiry entry" in detail
+    assert "holds no entry that ends the permit" in detail
     assert "a later entry is not ruled out: a checkpoint shows the chain was at least that long" in detail
     assert "Verify with expected_entry_count set to" in detail
 
@@ -216,7 +235,7 @@ def test_an_expected_entry_count_holds_the_tail() -> None:
     held = _evidence(_cut(), expected_entry_count=2)
     assert held.tail == PermitEvidenceTail(pinned=True, by="expected_entry_count", last_position=2)
     assert held.status == "APPROVED"
-    assert _check(held, "no_redemption_after_end").detail == "The permit was not denied, revoked or expired."
+    assert _check(held, "no_redemption_after_end").detail == "The permit was not denied, revoked, expired or used up."
     short = _evidence(_cut(), expected_entry_count=3)
     assert (short.verdict, short.valid, short.failed_checks) == ("failed", False, ["chain_intact"])
 
@@ -224,33 +243,89 @@ def test_an_expected_entry_count_holds_the_tail() -> None:
 @pytest.mark.parametrize(("position", "state"), [(3, "verified"), (2, "verified"), (3, "failed")])
 def test_a_checkpoint_is_a_floor_and_holds_no_tail(position: int, state: Any) -> None:
     # A checkpoint that verified at the last entry held: entries written after it can be cut away under it.
-    document = _load()
+    document = _cut()
     chain = dataclasses.replace(
         verify_export(document), checkpoint_evidence=CheckpointEvidenceReport(position=position, state=state)
     )
     e = read_permit_evidence(document, chain, None)
     assert e is not None
-    assert (e.tail.pinned, e.tail.by, e.status, e.last_entry_status) == (False, None, None, "REDEEMED")
+    assert (e.tail.pinned, e.tail.by, e.status, e.last_entry_status) == (False, None, None, "APPROVED")
 
 
 def test_an_expected_count_the_export_does_not_meet_holds_nothing() -> None:
     e = verify_permit_evidence(_cut(), expected_entry_count=3)
     assert e is not None
-    assert (e.verdict, e.tail.pinned, e.tail.by, e.status, e.last_entry_status) == ("failed", False, None, None, "APPROVED")
-    assert "was not denied, revoked or expired" not in _check(e, "no_redemption_after_end").detail
+    assert (e.verdict, e.tail.pinned, e.tail.by, e.status, e.last_entry_status) == ("failed", False, None, None, None)
+    assert "holds 2 entries where expected_entry_count is 3" in _check(e, "no_redemption_after_end").detail
 
 
 def test_an_approval_after_the_end_fails_and_the_ended_status_stands() -> None:
     export = _cut()
+    revocation = _revocation(export, 2)
     approval = export["entries"].pop()
-    export["entries"].append(
-        {**approval, "entryType": "PERMIT_REVOKED", "payload": {"actionDigest": DIGEST, "newStatus": "REVOKED"}}
+    export["entries"] += [revocation, {**approval, "chainPosition": 3}]
+    e = _read(export, 3)
+    assert e.failed_checks == ["no_redemption_after_end"]
+    assert _check(e, "no_redemption_after_end").detail == "Chain entry 3 approve the permit after entry 2 ended it."
+    assert (e.verdict, e.status, e.last_entry_status) == ("failed", "REVOKED", "APPROVED")
+
+
+def test_an_approval_after_the_last_redemption_allowed_fails() -> None:
+    export = _load()
+    export["entries"].append({**export["entries"][1], "chainPosition": 4})
+    e = _read(export, 4)
+    assert e.failed_checks == ["no_redemption_after_end"]
+    assert _check(e, "no_redemption_after_end").detail == "Chain entry 4 approve the permit after entry 3 ended it."
+    assert (e.status, e.last_entry_status) == ("REDEEMED", "APPROVED")
+
+
+def test_a_permit_redeemed_for_the_last_time_reads_as_ended() -> None:
+    e = _evidence(_load())
+    assert (e.overall, e.status, e.tail.pinned) == ("consistent", "REDEEMED", False)
+    detail = _check(e, "no_redemption_after_end").detail
+    assert detail == "Nothing was redeemed or approved after chain entry 3 ended the permit."
+
+
+def test_a_chain_that_does_not_verify_gives_no_status_and_holds_no_tail() -> None:
+    # The unsigned copy of a revocation's status edited, and deleted, under a count the export meets.
+    for edit in ({"newStatus": "APPROVED"}, {}):
+        export = _cut()
+        export["entries"].append(_revocation(export, 3))
+        export["entries"][2]["payload"] = {"actionDigest": DIGEST, **edit}
+        e = _evidence(export, expected_entry_count=3)
+        assert "chain_intact" in e.failed_checks
+        assert (e.verdict, e.status, e.last_entry_status, e.tail.pinned, e.tail.by) == ("failed", None, None, False, None)
+
+
+def test_an_unmet_pin_gives_no_status() -> None:
+    e = _evidence(_load(), trust_anchors=[OTHER_PIN], expected_entry_count=3)
+    assert (e.verdict, e.overall, e.status, e.last_entry_status, e.tail.pinned) == (
+        "unanchored", "unproven", None, None, False,
     )
-    export["entries"].append({**approval, "chainPosition": 3})
+
+
+def test_the_ending_entry_is_the_entry_not_the_first_at_its_position() -> None:
+    # A revoked permit whose approval is written at the revocation's position.
+    export = _cut()
+    export["entries"].append(_revocation(export, 3))
+    export["entries"][1]["chainPosition"] = 3
+    e = _read(export)
+    assert (e.status, e.last_entry_status) == ("REVOKED", "REVOKED")
+
+
+def test_an_approval_fails_when_the_creation_entry_names_no_creator() -> None:
+    export = _load()
+    del export["entries"][0]["payload"]["principalAgentId"]
+    e = _read(export)
+    assert e.failed_checks == ["decider_is_separate"]
+    assert _check(e, "decider_is_separate").detail == "The creation entry names no creator to compare the approver with."
+
+
+def test_an_entry_whose_type_is_no_string_is_an_entry_of_no_permit_type() -> None:
+    export = _load()
+    export["entries"][1]["entryType"] = ["PERMIT_APPROVED"]
     e = _evidence(export)
-    assert "no_redemption_after_end" in e.failed_checks
-    assert "entry 3 approve the permit after entry 2 ended it" in _check(e, "no_redemption_after_end").detail
-    assert (e.status, e.last_entry_status) == ("REVOKED", "APPROVED")
+    assert (e.verdict, e.status) == ("failed", None)
 
 
 def test_an_approval_that_names_no_actor_fails() -> None:
@@ -280,15 +355,10 @@ def test_an_envelope_with_a_stray_trailing_character_is_read_as_node_reads_it(
 
 def test_an_entry_that_ended_the_permit_gives_the_status_on_any_tail() -> None:
     export = _cut()
-    export["entries"].append(
-        {
-            **export["entries"][1], "chainPosition": 3, "entryType": "PERMIT_REVOKED",
-            "payload": {"actionDigest": DIGEST, "reason": "withdrawn", "newStatus": "REVOKED"},
-        }
-    )
-    e = _evidence(export)
+    export["entries"].append(_revocation(export, 3))
+    e = _read(export)
     assert not e.tail.pinned
-    assert e.status == "REVOKED"
+    assert (e.overall, e.status) == ("consistent", "REVOKED")
 
 
 def test_an_export_that_is_not_a_permits_reads_as_none() -> None:
@@ -393,7 +463,7 @@ def test_the_command_reports_the_permit_after_the_chain(capsys: pytest.CaptureFi
     assert chain.startswith("[VERIFIED, NOT ANCHORED] ")
     assert "held to the entries (the export embeds no checkpoint)" in chain
     lines = permit.splitlines()
-    assert lines[0] == "CONSISTENT, REDEEMED at the last entry this export holds (entry 3); a later entry is not ruled out"
+    assert lines[0] == "CONSISTENT, REDEEMED"
     e = _evidence(_load())
     assert f"       Decision: approved {e.decision.decided_at} by agent {APPROVER_AGENT}: \"ok\"" in lines
     assert f"       Action digest: {DIGEST}" in lines
@@ -444,7 +514,7 @@ def test_the_command_exits_3_on_a_permit_under_a_pin_that_is_not_met(capsys: pyt
     code, out = _cli(capsys, str(FIXTURE), "--trust-anchor", OTHER_PIN)
     assert code == 3
     assert out.startswith("[NOT ANCHORED] ")
-    assert "\nPermit: NOT PROVEN, " in out
+    assert "\nPermit: NOT PROVEN\n" in out
     assert "       ?     chain_intact: " in out
     assert "FAIL  chain_intact" not in out
 
@@ -460,7 +530,7 @@ def test_the_command_says_when_a_later_entry_is_not_ruled_out(
         in out
     )
     assert "Verify with --expected-entry-count set to the number of entries the Server reports" in out
-    assert "was not denied, revoked or expired" not in out
+    assert "was not denied" not in out
     permit = _cli_json(capsys, file)[1]["permit"]
     assert (permit["status"], permit["lastEntryStatus"], permit["tail"]["pinned"]) == (None, "APPROVED", False)
     assert "--expected-entry-count" in permit["checks"][-1]["detail"]
@@ -470,7 +540,7 @@ def test_the_command_says_when_a_later_entry_is_not_ruled_out(
     code, out = _cli(capsys, file, "--expected-entry-count", "2")
     assert code == 0
     assert "\nPermit: CONSISTENT, APPROVED\n" in out
-    assert "The permit was not denied, revoked or expired." in out
+    assert "The permit was not denied, revoked, expired or used up." in out
 
 
 def test_the_command_names_a_revocation_and_the_party_it_was_made_for(
@@ -487,5 +557,5 @@ def test_the_command_names_a_revocation_and_the_party_it_was_made_for(
     code, out = _cli(capsys, _saved(tmp_path, export))
     assert code == 1
     assert "The permit's chain does not verify, so what its entries say is not proven." in out
-    assert "\nPermit: INCONSISTENT, REVOKED\n" in out
+    assert "\nPermit: INCONSISTENT\n" in out
     assert 'by carol (https://idp.example.com): "No \\"longer\\" needed"\n' in out

@@ -29,7 +29,6 @@ with only the fields the response carried. Mirrors verify-core's
 
 from __future__ import annotations
 
-import base64
 import binascii
 import re
 from collections.abc import Callable, Mapping, Sequence
@@ -38,6 +37,7 @@ from typing import Any, Literal, cast
 
 from pydantic import BaseModel
 
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify._host_refusal import (
     assuming,
     has_computable_anchor,
@@ -632,9 +632,7 @@ def _bytes_of(value: object) -> bytes:
     """``Buffer.from(value, 'base64')`` for a string; no bytes otherwise."""
     if not isinstance(value, str):
         return b""
-    from agledger.verify.anchors import _b64_bytes  # pyright: ignore[reportPrivateUsage]
-
-    return _b64_bytes(value)
+    return b64decode_lenient(value)
 
 
 _HEX_TEXT = re.compile(r"[0-9a-fA-F]+")
@@ -697,7 +695,7 @@ _ECDSA_HALF = {"ES256": 32, "ES384": 48}
 
 def _verify_witness_bytes(spki: str, key_alg: KeyAlgorithm, message: bytes, signature: bytes) -> bool:
     try:
-        public_key: Any = _load_der_public_key(base64.b64decode(spki))  # pyright: ignore[reportPrivateUsage]
+        public_key: Any = _load_der_public_key(b64decode_lenient(spki))  # pyright: ignore[reportPrivateUsage]
     except (ValueError, binascii.Error, TypeError):
         return False
     except Exception:

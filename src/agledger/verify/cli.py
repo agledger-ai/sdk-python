@@ -952,13 +952,19 @@ def _entry_count_summary(
         at = checkpoint.position
         if held < at:
             return f"{held} where the signed checkpoint at position {at} anchors {at}"
-        return f"held to the signed checkpoint at position {at}; {held - at} newer than it"
+        return (
+            f"at least {at}, held by the signed checkpoint at position {at}; {held - at} here newer than it. "
+            "A checkpoint is a floor: entries written after the last one here are not ruled out"
+        )
     if count.expected_entries is not None:
         expected = count.expected_entries
+        unheld = "no signed checkpoint here holds the count"
+        if checkpoint is not None and checkpoint.state == "failed":
+            unheld = f"the checkpoint here at position {checkpoint.position if checkpoint.position is not None else '?'} failed"
         if held < expected:
-            return f"{held} where the export states expectedEntries {expected}, unsigned: no signed checkpoint here holds it"
+            return f"{held} where the export states expectedEntries {expected}, unsigned: {unheld}"
         return (
-            f"{held}; the export states expectedEntries {expected}, unsigned: no signed checkpoint here holds the count, "
+            f"{held}; the export states expectedEntries {expected}, unsigned: {unheld}, "
             "so a chain cut from the end with it edited would pass. Hold it to a count you took out of band with "
             "--expected-entry-count"
         )

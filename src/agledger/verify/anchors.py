@@ -20,8 +20,6 @@ Mirrors verify-core ``anchors.ts``."""
 
 from __future__ import annotations
 
-import base64
-import binascii
 import dataclasses
 import hashlib
 import json
@@ -32,6 +30,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
 from agledger._canonical_json import same_number
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify._host_refusal import assuming
 from agledger.verify.failures import FailureCode
 from agledger.verify.history_seal import PLATFORM_OPS_CHAIN_KEY
@@ -218,16 +217,6 @@ def entry_run(first: int | float, last: int | float, verb: Literal["were", "are"
 
 def _is_record(value: object) -> bool:
     return isinstance(value, Mapping)
-
-
-def _b64_bytes(value: str) -> bytes:
-    """``Buffer.from(value, 'base64')``: lenient, never raises."""
-    cleaned = re.sub(r"[^A-Za-z0-9+/\-_]", "", value.split("=", 1)[0]).replace("-", "+").replace("_", "/")
-    cleaned = cleaned[: len(cleaned) - (len(cleaned) % 4 == 1)]
-    try:
-        return base64.b64decode(cleaned + "=" * (-len(cleaned) % 4))
-    except (binascii.Error, ValueError):
-        return b""
 
 
 def _sha256_hex(data: bytes) -> str:
@@ -627,7 +616,7 @@ def _read_document(item: AnchorDocumentInput) -> _ReadDocument | _Unread:
                 f"its instanceId, recordId and chainPosition do not name the key it was stored under "
                 f"({item.object_key}), so it is no anchor of that position",
             )
-    data = _b64_bytes(cast("str", doc["coseSign1"]))
+    data = b64decode_lenient(cast("str", doc["coseSign1"]))
     claim = _decode_signed_claim(data)
     if claim is None:
         return _Unread("not_a_checkpoint", "its coseSign1 does not decode as a signed AGLedger claim")
@@ -1294,7 +1283,7 @@ def page_acknowledgement_copy_disagreement(item: object, page_chain_keys: set[st
     cose = m.get("coseSign1")
     if not isinstance(cose, str):
         return None
-    claim = _decode_signed_claim(_b64_bytes(cose))
+    claim = _decode_signed_claim(b64decode_lenient(cose))
     signed = None if claim is None else _signed_covered_findings(claim)
     if signed is None:
         return None
@@ -1401,7 +1390,7 @@ def verify_rewind_acknowledgements(
                 f"{'' if supplied else ', coveredRanges'} }}."
             )
             continue
-        data = _b64_bytes(cast("str", item["coseSign1"]))
+        data = b64decode_lenient(cast("str", item["coseSign1"]))
         claim = _decode_signed_claim(data)
         signed = None if claim is None else _signed_covered_findings(claim)
         if claim is None or signed is None:

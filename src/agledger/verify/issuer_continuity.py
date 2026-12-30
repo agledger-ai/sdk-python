@@ -17,12 +17,12 @@ Every value read here comes from the signed envelope, never the row. Mirrors
 
 from __future__ import annotations
 
-import base64
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, cast
 
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify.types import DumpRow, Failure
 from agledger.verify.verify_export import (
     _instant_ms,  # pyright: ignore[reportPrivateUsage]
@@ -58,12 +58,7 @@ def signed_issuer(envelope: bytes) -> str | None:
 
 
 def _bytes(value: object) -> bytes:
-    if not isinstance(value, str):
-        return b""
-    try:
-        return base64.b64decode(value)
-    except ValueError:
-        return b""
+    return b64decode_lenient(value) if isinstance(value, str) else b""
 
 
 def _time_of(value: object) -> int | None:

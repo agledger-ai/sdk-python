@@ -38,7 +38,6 @@ best-effort). Mirrors ``verifyDump`` in ``@agledger/verify``.
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import json
 import math
@@ -48,6 +47,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, cast
 
 from agledger._canonical_json import same_number
+from agledger.verify._base64 import b64decode_lenient
 from agledger.verify._host_refusal import (
     assuming,
     has_computable_anchor,
@@ -333,12 +333,7 @@ def _envelope_bytes(cose_sign1: object) -> bytes:
     """The bytes of a row's cose_sign1 column. The Server never writes it null,
     so a row without one was edited: it reads as empty bytes, which no leaf hash
     matches and no claim decodes from, rather than raising out of the walk."""
-    if not isinstance(cose_sign1, str):
-        return b""
-    try:
-        return base64.b64decode(cose_sign1)
-    except ValueError:
-        return b""
+    return b64decode_lenient(cose_sign1) if isinstance(cose_sign1, str) else b""
 
 
 def _claim_disagreement(
