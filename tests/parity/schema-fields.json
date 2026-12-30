@@ -1,6 +1,6 @@
 {
   "generatedFrom": "components.schemas",
-  "apiVersion": "4.1.0",
+  "apiVersion": "4.2.0",
   "schemaCount": 17,
   "schemas": {
     "A2aBatchItem": [

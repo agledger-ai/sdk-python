@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [4.2.0] - 2026-12-24
 
-Permits, on a Server that serves them (`GET /lifecycle` lists `PENDING_APPROVAL`). Everything else works with the same Servers as 4.1.0.
+Built for AGLedger Server 4.2.0. Permits need a 4.2.0 Server; everything else works with the same Servers as 4.1.0.
 
 ### Added
 

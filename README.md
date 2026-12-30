@@ -1790,7 +1790,8 @@ before it runs, an approver's signed decision on it, and each use of the
 approval. The agent in front of the action (a gateway, a tool wrapper) creates
 the permit and names the party that asked; an approver that is neither of them
 approves or denies it; the creating agent redeems it just before the action
-runs. Every step is a signed entry on the permit's chain.
+runs. Every step is a signed entry on the permit's chain. Permits need
+AGLedger Server 4.2.0 or later.
 
 ```python
 import os
