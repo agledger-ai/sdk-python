@@ -4,7 +4,7 @@ All notable changes to the AGLedger Python SDK will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [4.2.0] - 2026-12-24
+## [4.2.0] - 2026-12-30
 
 Built for AGLedger Server 4.2.0. Permits need a 4.2.0 Server; everything else works with the same Servers as 4.1.0.
 
